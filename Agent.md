@@ -28,9 +28,16 @@ LiaisonEleveEtablissement, Classe, Matiere, Note, Trimestre,
 MaquettePedagogique, PlanEtude, Ressource, RecommandationIA,
 EmploiDuTemps, Notification, Professeur, Parent.
 
-ÉTAPE ACTUELLE : [Phase 3 — Cœur élève autonome 
-Étape 3.1 — Backend : Classe et Matière
-]
+ROADMAP : `GradeTrack_Evolve_Rapport_Etat_et_Relais_Codage_FR.md`
+
+ÉTAT / ÉTAPE ACTUELLE :
+- Jalon A : stabiliser le parcours élève et vérifier le socle avant d’élargir le produit.
+- Phases 3.1 et 3.2 : réalisées selon le rapport de reprise ; leurs tests restent à relancer.
+- Phase 3.3 : saisie et liste des notes livrées ; parcours manuel connexion → saisie → affichage → rechargement à vérifier.
+- Phase 3.4 : à réaliser après validation de 3.3 ; tableau de bord alimenté par les vraies notes.
+- Ensuite : phase 3.5, phases 4 à 8 ; piste IA parallèle AI-0 à AI-7, sans remplacer les phases originales.
+
+PROCHAINE ACTION : suivre l’Étape 0 du rapport de reprise (audit lecture seule du dépôt, des changements existants, de la configuration API sans révéler les secrets, des routes notes et du provisionnement). Ne pas modifier le code pendant cette étape. Puis effectuer le test manuel 3.3 avant de commencer 3.4.
 
 MÉTHODE :
 1. Si un point n'est pas clair, demande une précision avant de coder.

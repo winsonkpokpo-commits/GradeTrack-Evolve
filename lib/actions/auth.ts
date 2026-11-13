@@ -65,6 +65,7 @@ export async function signup(
   });
 
   if (error) {
+    console.error("Supabase signup failed:", error.message);
     return { error: "Impossible de créer le compte. Réessayez ou contactez le support." };
   }
 
