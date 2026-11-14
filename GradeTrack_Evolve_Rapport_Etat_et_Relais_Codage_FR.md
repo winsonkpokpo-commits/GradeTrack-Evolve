@@ -1,8 +1,16 @@
 # GradeTrack Evolve
 ## Rapport d’état du projet et guide de reprise du codage
 
-**État observé le 13 novembre 2026**  
+**État observé le 14 novembre 2026**
 **Objet :** situer le projet par rapport à la roadmap unifiée, définir l’étape suivante et permettre à Cline, Antigravity ou un agent VS Code de reprendre des tâches courtes sans perdre le cap.
+
+## Mise a jour du 14 novembre 2026
+
+- L'utilisateur confirme que la connexion et l'authentification sont fluides. Cette confirmation couvre le parcours d'authentification, pas encore la phase 3.3 (creation, affichage et persistance d'une note).
+- L'audit confirme que `/dashboard/notes` utilise le formulaire et la liste existants, qui appellent l'API FastAPI via `NEXT_PUBLIC_API_URL`.
+- La valeur locale de `NEXT_PUBLIC_API_URL` pointait vers `http://localhost:3001`, alors que `.env.example` configure l'API sur `http://localhost:8000`. La valeur de `.env.local` a ete corrigee vers `http://localhost:8000` (ce fichier reste ignore par Git).
+- Le navigateur controle ici n'a pas de session authentifiee et aucun serveur n'ecoutait sur les ports 3000, 3001 ou 8000 au moment du controle. Le test manuel de 3.3 reste donc a faire dans la session de test de l'utilisateur. Le backend autorise par defaut CORS sur le port 3000 ; si Next.js tourne sur 3001, ajouter cette origine a `CORS_ORIGINES` avant le test.
+- A la demande de l'utilisateur, le travail 3.4 a demarre avant la confirmation manuelle de 3.3. `app/dashboard/page.tsx` et `components/dashboard/progression-dashboard.tsx` affichent maintenant les moyennes ponderees reelles, les moyennes par matiere, l'evolution chronologique et les etats chargement/erreur/vide. Ne pas declarer 3.3 ou 3.4 validees sans parcours navigateur et resultats connus.
 
 ## 1. Conclusion rapide
 
