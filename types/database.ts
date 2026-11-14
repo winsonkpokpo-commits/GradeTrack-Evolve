@@ -423,6 +423,7 @@ export type Database = {
           categorie: string | null;
           description: string | null;
           matiere_id: string | null;
+          tags: string[];
           created_at: string;
           updated_at: string;
         };
@@ -433,6 +434,7 @@ export type Database = {
           categorie?: string | null;
           description?: string | null;
           matiere_id?: string | null;
+          tags?: string[];
           created_at?: string;
           updated_at?: string;
         };
@@ -443,6 +445,33 @@ export type Database = {
           categorie?: string | null;
           description?: string | null;
           matiere_id?: string | null;
+          tags?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      feedback_ressource: {
+        Row: {
+          id: string;
+          eleve_id: string;
+          ressource_id: string;
+          utile: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          eleve_id: string;
+          ressource_id: string;
+          utile: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          eleve_id?: string;
+          ressource_id?: string;
+          utile?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -519,6 +548,79 @@ export type Database = {
           heure_debut?: string;
           heure_fin?: string;
           salle?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      disponibilite_eleve: {
+        Row: {
+          id: string;
+          eleve_id: string;
+          type_recurrence: "hebdomadaire" | "ponctuelle";
+          jour_semaine: number | null;
+          date_disponible: string | null;
+          heure_debut: string;
+          heure_fin: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          eleve_id: string;
+          type_recurrence: "hebdomadaire" | "ponctuelle";
+          jour_semaine?: number | null;
+          date_disponible?: string | null;
+          heure_debut: string;
+          heure_fin: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          eleve_id?: string;
+          type_recurrence?: "hebdomadaire" | "ponctuelle";
+          jour_semaine?: number | null;
+          date_disponible?: string | null;
+          heure_debut?: string;
+          heure_fin?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      seance_etude: {
+        Row: {
+          id: string;
+          plan_etude_id: string;
+          titre: string;
+          objectif: string | null;
+          date_session: string;
+          heure_debut: string;
+          heure_fin: string;
+          statut: "prevue" | "terminee" | "annulee";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          plan_etude_id: string;
+          titre: string;
+          objectif?: string | null;
+          date_session: string;
+          heure_debut: string;
+          heure_fin: string;
+          statut?: "prevue" | "terminee" | "annulee";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          plan_etude_id?: string;
+          titre?: string;
+          objectif?: string | null;
+          date_session?: string;
+          heure_debut?: string;
+          heure_fin?: string;
+          statut?: "prevue" | "terminee" | "annulee";
           created_at?: string;
           updated_at?: string;
         };

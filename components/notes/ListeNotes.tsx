@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   fetchMatieres,
   fetchNotes,
   fetchTrimestres,
+  supprimerNote,
   souscrireAuxMisesAJourNotes,
   type FiltresNotes,
   type MatiereOption,
@@ -35,6 +36,12 @@ export function ListeNotes() {
 
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [noteASupprimer, setNoteASupprimer] = useState<NoteDetail | null>(null);
+  const [suppressionEnCours, setSuppressionEnCours] = useState(false);
+  const [erreurSuppression, setErreurSuppression] = useState<string | null>(
+    null,
+  );
+  const dialogueSuppression = useRef<HTMLDialogElement>(null);
 
   const chargerMenus = useCallback(async () => {
     try {
@@ -103,6 +110,36 @@ export function ListeNotes() {
         : (trimestres.find((t) => t.id === id)?.nom ?? "—"),
     [trimestres],
   );
+
+  const ouvrirConfirmationSuppression = useCallback((note: NoteDetail) => {
+    setErreurSuppression(null);
+    setNoteASupprimer(note);
+    if (!dialogueSuppression.current?.open) {
+      dialogueSuppression.current?.showModal();
+    }
+  }, []);
+
+  const confirmerSuppression = useCallback(async () => {
+    if (!noteASupprimer || suppressionEnCours) return;
+
+    setSuppressionEnCours(true);
+    setErreurSuppression(null);
+    try {
+      await supprimerNote(noteASupprimer.id);
+      setNotes((actuelles) =>
+        actuelles.filter((note) => note.id !== noteASupprimer.id),
+      );
+      dialogueSuppression.current?.close();
+    } catch (erreurSuppression) {
+      setErreurSuppression(
+        erreurSuppression instanceof Error
+          ? erreurSuppression.message
+          : "Impossible de supprimer cette note.",
+      );
+    } finally {
+      setSuppressionEnCours(false);
+    }
+  }, [noteASupprimer, suppressionEnCours]);
 
   const telechargerCsv = useCallback(() => {
     const lignes = notes.map((note) => ({
@@ -210,16 +247,32 @@ export function ListeNotes() {
       </p>
 
       {erreur ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {erreur}
-        </p>
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          <p>{erreur}</p>
+          <button
+            type="button"
+            disabled={chargement}
+            onClick={() =>
+              void chargerNotes({
+                matiereId: filtreMatiereId || undefined,
+                trimestreId: filtreTrimestreId || undefined,
+              })
+            }
+            className="mt-2 font-medium underline disabled:opacity-60"
+          >
+            Réessayer
+          </button>
+        </div>
       ) : null}
 
       {chargement ? (
         <p className="text-sm text-slate-500">Chargement des notes…</p>
-      ) : notes.length === 0 ? (
+      ) : erreur !== null ? null : notes.length === 0 ? (
         <p className="text-sm text-slate-500">
-          Aucune note pour le moment{erreur === null ? " avec ces filtres." : "."}
+          Aucune note pour le moment avec ces filtres.
         </p>
       ) : (
         <div
@@ -247,6 +300,7 @@ export function ListeNotes() {
                 <th className="px-4 py-2 font-medium">Type</th>
                 <th className="px-4 py-2 font-medium">Date</th>
                 <th className="px-4 py-2 font-medium">Commentaire</th>
+                <th className="px-4 py-2 font-medium print:hidden">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -276,12 +330,83 @@ export function ListeNotes() {
                   <td className="px-4 py-2 text-slate-600">
                     {note.commentaire ?? "—"}
                   </td>
+                  <td className="px-4 py-2 print:hidden">
+                    <button
+                      type="button"
+                      aria-label={`Supprimer la note de ${nomMatiere(note.matiereId)} du ${formatDate.format(new Date(note.dateEvaluation))}`}
+                      onClick={() => ouvrirConfirmationSuppression(note)}
+                      className="rounded px-2 py-1 text-sm font-medium text-red-700 underline underline-offset-2 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                    >
+                      Supprimer
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      <dialog
+        ref={dialogueSuppression}
+        aria-labelledby="titre-confirmation-suppression-note"
+        className="notes-delete-dialog m-auto max-h-[calc(100vh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl"
+        onCancel={(event) => {
+          if (suppressionEnCours) {
+            event.preventDefault();
+            setErreurSuppression(
+              "Suppression en cours. Veuillez patienter avant de fermer.",
+            );
+          }
+        }}
+        onClose={() => {
+          setNoteASupprimer(null);
+          setErreurSuppression(null);
+        }}
+      >
+        <h2
+          className="text-lg font-semibold"
+          id="titre-confirmation-suppression-note"
+        >
+          Supprimer cette note ?
+        </h2>
+        <p className="mt-2 text-sm text-slate-700">
+          {noteASupprimer
+            ? `La note de ${nomMatiere(noteASupprimer.matiereId)} sera supprimée définitivement.`
+            : "Cette note sera supprimée définitivement."}
+        </p>
+        {erreurSuppression && (
+          <p
+            className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900"
+            id="erreur-suppression-note"
+            role="alert"
+          >
+            {erreurSuppression}
+          </p>
+        )}
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            autoFocus
+            className="min-h-11 rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60"
+            disabled={suppressionEnCours}
+            onClick={() => dialogueSuppression.current?.close()}
+            type="button"
+          >
+            Annuler
+          </button>
+          <button
+            aria-describedby={
+              erreurSuppression ? "erreur-suppression-note" : undefined
+            }
+            className="min-h-11 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={suppressionEnCours}
+            onClick={() => void confirmerSuppression()}
+            type="button"
+          >
+            {suppressionEnCours ? "Suppression…" : "Supprimer la note"}
+          </button>
+        </div>
+      </dialog>
     </section>
   );
 }

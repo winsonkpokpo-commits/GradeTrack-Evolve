@@ -1,11 +1,35 @@
 # GradeTrack Evolve
 ## Rapport d’état du projet et guide de reprise du codage
 
-**État observé le 14 novembre 2026**
+**État observé le 15 novembre 2026**
 **Objet :** situer le projet par rapport à la roadmap unifiée, définir l’étape suivante et permettre à Cline, Antigravity ou un agent VS Code de reprendre des tâches courtes sans perdre le cap.
+
+## Mise à jour du 15 novembre 2026 — interface de consentement scolaire
+
+- L'utilisateur rapporte avoir exécuté manuellement les migrations 0012 et 0013 dans Supabase ; leur état distant n'a pas été vérifié indépendamment. Ne pas les rejouer et ne pas utiliser `db push` tant que le ledger n'est pas réconcilié.
+- Les routes backend d'invitation sont raccordées à `/ecole` : l'élève peut consulter le nom de l'établissement/de la classe et accepter ; le professeur ou l'admin autorisé peut choisir une classe gérée, créer ou annuler une invitation. L'endpoint backend de révocation existe, mais son interface de gestion des liaisons actives reste à faire.
+- La migration 0014 ajoute deux RPC `SECURITY DEFINER` strictement bornées pour ne retourner que les invitations adressées à l'e-mail vérifié ou celles des classes gérées, ainsi que les classes effectivement gérables. Elle est préparée localement et n'a pas été appliquée ; son exécution manuelle est requise avant d'utiliser ces listes.
+- Validation locale : 21 tests backend ciblés et 7 tests UI passent ; `npm.cmd run typecheck` et `git diff --check` passent. Le test pgTAP `mode_scolaire_rls_test.sql` contient 20 assertions mais n'a pas été exécuté.
+- Next.js répond 200 sur `http://127.0.0.1:3000`, FastAPI `/health` répond 200 sur le port 8000. Le navigateur sans session est redirigé vers `/login` ; aucun compte ni invitation réelle n'a été testé.
+
+## Mise à jour — migrations vérifiées, fetch et suppression de note
+
+- L'utilisateur a relancé les migrations 0010/0011 et a vu des erreurs « already exists ». Les pages réelles confirment maintenant que les migrations sont présentes : Planification charge son état vide ; Ressources affiche les deux ressources et les tags. Ne pas rejouer ces migrations ponctuelles. Les tests pgTAP n'ont toutefois pas été exécutés.
+- La Phase 6 est livrée : catalogue avec tags, recherche/filtres, feedback utile/pas utile, API FastAPI, navigation et tests.
+- Le test UI du feedback a été corrigé pour cibler le message « Merci pour votre avis. » plutôt qu'une région `status` ambiguë. Après le raccordement de la suppression de note, la suite frontend complète passe (42 tests), la suite backend complète passe (72 tests) et `npm.cmd run typecheck` passe.
+- Le « fetch » des notes échouait parce que FastAPI n'était pas démarré sur le port 8000 ; aucun refus CORS n'a été démontré. Les erreurs réseau affichent maintenant l'URL et des pistes backend/CORS, l'état vide trompeur est supprimé après échec et une relance est proposée.
+- FastAPI a été démarré depuis la racine du dépôt avec une commande à chemins relatifs : `/health` répond 200 et `/dashboard/notes` affiche de nouveau les menus et notes existantes. Le serveur peut s'arrêter à la fermeture de la session ; relancer avec la commande du handoff.
+- `/dashboard/ressources` affiche les deux ressources initiales, tags compris ; `/dashboard/planification` charge les créneaux et plans vides. Ces vérifications prouvent que les colonnes/tables utilisées par les migrations 0010 et 0011 sont accessibles au compte courant.
+- La page Notes offre maintenant une suppression explicite par ligne, protégée par une confirmation native. Le bouton Annuler a été testé dans le navigateur ; aucune note de production n'a été supprimée.
+- Le formulaire de note ne rend plus obligatoire le champ « Nom de la période » lorsque son panneau est masqué. Le test de régression couvre l'enregistrement d'une note sans période nouvelle et la validation requise à l'ouverture du panneau : 9 tests du formulaire passent et le typecheck passe. Aucune note réelle n'a été soumise pendant cette correction.
+- Décision Phase 7 précisée : en mode autonome, l'élève définit ses matières, types d'évaluation et périodes, puis saisit ses notes. Dès qu'une liaison est active, les référentiels de classe et notes officielles sont définis/chargés par les administrateurs et professeurs autorisés ; la saisie de notes par l'élève est désactivée, il suit sa progression et crée des plans d'étude. Ses notes personnelles antérieures restent conservées et distinctes. Chaque liaison doit être acceptée dans GradeTrack depuis un compte avec l'adresse e-mail invitée et vérifiée. Plusieurs établissements peuvent être liés avec des données/référentiels cloisonnés. L'emploi du temps officiel est prioritaire et non modifiable par l'élève. À la révocation, couper les accès futurs et conserver l'historique avec sa provenance. La migration 0003 reste un garde-fou contre l'auto-affectation.
 
 ## Mise a jour du 14 novembre 2026
 
+- L'utilisateur confirme avoir execute manuellement la migration 0009 dans Supabase. L'historique distant et les policies/grants effectifs n'ont pas ete verifies ; ne pas reappliquer cette migration ni lancer `db push` avant reconciliation de l'historique.
+- Le panneau de recommandations est maintenant integre au dashboard eleve : chargement via `GET /recommandations`, generation via `POST /recommandations/generer`, etats chargement/vide/erreur et rechargement apres generation. Les tests cibles passent (11/11) et le typecheck frontend passe.
+- Le dashboard authentifie a ete verifie dans le navigateur : affichage de l'etat vide et retour sans nouvelle recommandation apres generation, car les moyennes observees (14/20 et 16/20) sont au-dessus du seuil de 10/20.
+- La navigation eleve comporte maintenant des liens visibles entre « Ma progression » et « Mes notes », avec `aria-current="page"` pour signaler la page active. Le test cible passe.
 - La saisie et la persistance d'une note, ainsi que la creation d'une periode personnelle, ont ete verifiees dans le navigateur. Les migrations 0006 a 0008 ont ete appliquees a Supabase avec l'accord de l'utilisateur ; celui-ci avait indique avoir execute 0005.
 - La phase 3.4 a ete verifiee avec des notes reelles connues : moyenne ponderee 15/20, moyennes par matiere 14 et 16, deux points d'evolution.
 - La phase 3.5 est implementee : export CSV des notes chargees avec les filtres actifs et impression au format PDF via le navigateur.
@@ -19,7 +43,7 @@
 
 Les phases **3.3 (saisie, liste et persistance), 3.4 (tableau de bord) et 3.5 (exports)** sont implementees et validees selon les preuves consignees ci-dessous. Le parcours de notes est accessible depuis `/dashboard/notes`, et le tableau de bord est alimente par les donnees reelles.
 
-La décision d'accès de phase 4 est prise : seuls l'élève concerné et l'admin système peuvent lire les recommandations ; l'API authentifiée les génère de façon déterministe à partir des notes de l'élève courant. La migration 0009 est locale et ne doit pas être appliquée à Supabase production sans autorisation distincte. Cette phase originale reste distincte du Notebook AI-1 à AI-7.
+La décision d'accès de phase 4 est prise : seuls l'élève concerné et l'admin système peuvent lire les recommandations ; l'API authentifiée les génère de façon déterministe à partir des notes de l'élève courant. L'utilisateur confirme que 0009 a ete appliquee manuellement a Supabase ; son historique distant et ses policies/grants effectifs restent a verifier. Cette phase originale reste distincte du Notebook AI-1 à AI-7.
 
 ## 2. Verification observee dans cette reprise
 
@@ -30,10 +54,11 @@ La décision d'accès de phase 4 est prise : seuls l'élève concerné et l'admi
 | Export CSV 3.5 | Les tests du composant activent le filtre de periode et verifient que le fichier Blob ne contient que les notes retournees pour ce filtre. Les tests de format couvrent les colonnes, l'echappement, la neutralisation des formules, les dates, les commentaires et le BOM UTF-8. | L'export respecte les donnees deja chargees par l'API authentifiee et les filtres actifs. |
 | Export PDF 3.5 | Le bouton declenche `window.print()` ; la feuille d'impression limite le document a la table des notes et inclut les coefficients/commentaires. | L'utilisateur peut utiliser « Enregistrer au format PDF » dans la boite d'impression du navigateur. Le dialogue et le fichier final ne sont pas valides manuellement. |
 | Confidentialite notes | `pytest backend/tests/test_note.py -q` : 22 tests passent, dont la lecture interdite d'une note appartenant a un autre eleve. | L'export client ne cree pas de nouvel endpoint : il utilise le meme `/notes` avec jeton et controles backend/RLS existants. |
-| API recommandations Phase 4 | Suite backend complète : 57 tests passent, dont 8 tests de génération, idempotence séquentielle, authentification, droits élève/admin et refus parent/personnel. | Le calcul utilise les notes de l'élève résolu depuis le JWT ; la génération ne reçoit pas d'identifiant d'élève du client. Le test SQL RLS/grants est préparé mais non exécuté. |
-| Tests frontend | Les tests cibles de la liste et du CSV : 9/9 passent ; `npm.cmd run typecheck` passe. | Le code cible est type et teste. Le build complet n'a pas ete relance. |
-| Services | `http://localhost:3000` repond 200 ; `http://localhost:8000/health` repond 200 ; la page authentifiee `/dashboard/notes` affiche les actions d'export. | Frontend et API sont accessibles au dernier controle ; ne pas relancer une instance sur un port deja occupe. |
-| Migrations | L'utilisateur indique avoir execute 0005 ; 0006 a 0008 ont ete appliquees avec son accord et l'historique 0001 a 0008 a ete enregistre. | Ne pas reappliquer ni modifier la base de production pour refaire la validation. |
+| API recommandations Phase 4 | Suite backend complète : 57 tests passent, dont les tests de génération, idempotence séquentielle, authentification, droits élève/admin et refus parent/personnel. L'utilisateur confirme l'application manuelle de 0009. | Le calcul utilise les notes de l'élève résolu depuis le JWT ; la génération ne reçoit pas d'identifiant d'élève du client. Test SQL non exécuté ; historique distant et policies/grants effectifs non vérifiés. |
+| Interface recommandations Phase 4 | 11 tests cibles passent : appels authentifiés GET/POST, chargement, vide, erreurs, génération et relecture. Le dashboard authentifie affiche l'état vide et la génération retourne 0 conseil avec les moyennes réelles au-dessus de 10/20. | Les recommandations persistées sont relues après génération, car le POST renvoie uniquement les lignes nouvellement créées. |
+| Tests frontend | Suite complete : 42 tests passent ; `npm.cmd run typecheck` passe. | Le build complet n'a pas ete relance. |
+| Services | Next.js repond 200 sur `http://localhost:3000` ; FastAPI `/health` repond 200 sur le port 8000. Notes, planification et catalogue de ressources se chargent dans le navigateur. | Les chemins API utilisés par ces pages fonctionnent pour le compte courant. |
+| Migrations | L'utilisateur indique avoir execute 0005 ; 0006 a 0008 ont ete appliquees avec son accord ; il confirme avoir execute 0009 manuellement. 0010 et 0011 sont verifiees par les pages qui interrogent leurs tables/colonnes. | L'historique distant et les policies/grants de 0009 ne sont pas verifies ici ; les tests pgTAP 0010/0011 ne sont pas executes. Ne pas rejouer les migrations existantes. |
 
 Ne jamais imprimer les valeurs de `.env.local` ; ce fichier reste ignore par Git. Utiliser la racine du depot ouverte dans le workspace au lieu d'un chemin absolu lie au profil d'une machine.
 
@@ -51,10 +76,10 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 | Phase 3.4 — visualisation du tableau de bord | Implementee et validee sur des notes reelles connues | Moyenne ponderee 15/20, moyennes par matiere 14 et 16, evolution sur deux points. |
 | Phase 3.5 — export CSV/PDF | Implemente ; tests cibles passes (9/9) | CSV filtre par matiere/periode avec colonnes controlees et protection formule ; PDF via impression navigateur. Les tests backend confirment l'interdiction de lire la note d'un autre eleve (22/22). |
 | Extension après stabilisation de 3.3–3.5 — modèle académique configurable | À cadrer, sans bloquer la stabilisation actuelle | Permettre le choix du calendrier (trimestre, semestre ou période personnalisée), la personnalisation des matières et des types d’évaluation (dont examen blanc), puis prévoir un parcours supérieur avec UE, ECUE et crédits. Définir les règles de calcul, les rôles autorisés à personnaliser et l’impact sur les moyennes avant toute migration de schéma. |
-| Phase 4 — IA légère originale (stats, recommandation, persistance, erreurs) | Tranche backend locale préparée ; vérification SQL et raccordement UI à faire | Décision : lecture élève concerné/admin ; génération déterministe et insertion limitée à l'élève courant. API `GET /recommandations` et `POST /recommandations/generer`, migration 0009 et tests sont ajoutés ; rien n'a été appliqué à Supabase production. |
-| Phase 5 — disponibilité et plans d’étude | Pas commencée selon le handover | Les plans restent des données privées de l’élève. Les sessions proposées doivent respecter les créneaux choisis. |
-| Phase 6 — ressources extrascolaires | Pas commencée selon le handover | Amorçage du catalogue, correspondance par tags, affichage et feedback. |
-| Phase 7 — établissement, professeur, liaison et temps réel | Pas commencée selon le handover | Revue humaine des accès RLS avant l’ouverture des données de notes aux rôles scolaires. |
+| Phase 4 — IA légère originale (stats, recommandation, persistance, erreurs) | Backend et UI raccordes ; application de 0009 rapportee par l'utilisateur | Lecture élève concerné/admin ; génération déterministe et insertion limitée à l'élève courant. L'historique distant, les policies/grants effectifs et le test SQL restent à vérifier sans cibler la production. |
+| Phase 5 — disponibilité et plans d’étude | Code et migration 0010 vérifiés sur Supabase via la page élève | Créneaux hebdomadaires/ponctuels, plans et séances ; la page charge son état vide sans erreur. Les contraintes API/trigger protègent les créations. Le test pgTAP est préparé mais non exécuté. |
+| Phase 6 — ressources extrascolaires | Code et migration 0011 vérifiés sur Supabase via le catalogue | Deux ressources et leurs tags sont affichés ; feedback élève disponible. Tests ressources inclus dans les suites (5 backend, 4 UI) ; pgTAP non exécuté. |
+| Phase 7 — établissement, professeur, liaison et temps réel | Fondations 0012/0013 rapportées exécutées par l'utilisateur ; API et interface d'invitation implémentées localement ; contexte de noms en attente de 0014 | L'élève peut accepter une invitation appariée à son e-mail vérifié ; personnel autorisé peut créer/annuler les invitations. L'application manuelle de 0014 et le test pgTAP restent à faire. L'interface de révocation n'est pas encore raccordée. Ne pas rejouer 0012/0013 ni utiliser `db push` avant réconciliation du ledger. |
 | Phase 8 — parents, audit RLS, charge et migration d’hébergement | Pas commencée selon le handover | Accès parent en lecture seule, consentement/lien élève-parent et audit rôle par rôle. |
 | AI-0 — cadrage produit et architecture IA | À cadrer | Choisir la première matière et le groupe d’élèves ; décider consentement, stockage, suppression, limites de fichiers et frontière fournisseur avant d’envoyer des documents à un modèle. |
 | AI-1 à AI-7 — Notebook, ingestion/RAG, diagnostic, tutorat adaptatif, maîtrise, intégration et pilote | Pas de réalisation démontrée dans les éléments consultés | Construire des tranches verticales mesurables et liées aux sources ; ces travaux complètent les phases originales et ne les remplacent pas. |
@@ -64,6 +89,7 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 - **TypeScript / build :** `npm.cmd run typecheck` passe dans cette reprise. Le build complet n'a pas ete relance ; ne pas le presenter comme valide.
 - **Provisionnement Supabase :** le handover historique a decrit des chemins d'inscription a revoir. Les parcours existants sont utilisables, mais aucun audit exhaustif de tous les modes de confirmation ou roles n'a ete refait ici. Ne pas relancer de suppression ou de modification SQL en production pour tester.
 - **Accès et confidentialité :** toute donnée de note, de plan, de recommandation et tout document de cours doit rester attaché au bon élève et protégé par RLS. Avant d’ajouter le Notebook, lire les migrations SQL réelles et vérifier les politiques ; ne pas déduire un champ d’accès à partir du nom d’une table.
+- **Phase 5 / Supabase :** la page confirme que les objets 0010 sont présents et lisibles par le compte courant ; le test `supabase/tests/planification_test.sql` n'a pas été exécuté. Les séances utilisent des dates calendaires et heures murales locales, sans conversion en instant UTC. Ne pas rejouer 0010.
 - **Référentiel Matière :** l'utilisateur indique avoir applique `0005_seed_catalogue_matieres.sql`. Les migrations 0006 a 0008 ajoutent les matieres/periodes personnelles et les types libres ; elles ont ete appliquees avec son accord. Toute nouvelle migration doit respecter la possession et les regles de calcul.
 - **Vérification :** distinguer le code, les tests automatises et le controle navigateur. Pour 3.5, le CSV est teste dans Vitest ; l'impression PDF est testee par l'appel a `window.print()`, mais le dialogue et le fichier final restent a essayer sur le navigateur cible.
 - **Capacité et budget :** le contexte fourni décrit une machine limitée (4 Go de RAM, HDD) et un budget nul. Limiter les tâches aux fichiers nécessaires ; préférer les tests ciblés et un modèle cloud gratuit vérifié au moment de l’usage. Ne pas miser sur un modèle local lourd.
@@ -71,7 +97,24 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 
 ## 4. Prochaine étape concrète
 
-La file opérationnelle a clos les tâches 3.3 à 3.5. La décision Phase 4 est reçue ; `start-phase-4-ai` couvre la génération déterministe authentifiée et son isolation. La migration 0009 et les tests SQL sont préparés localement. Le document `.docx` original cité par les sources est absent du workspace ; les exigences disponibles sont celles résumées dans ce rapport.
+La prochaine étape immédiate est l'exécution manuelle de `supabase/migrations/0014_mode_scolaire_contexte_invitation.sql`, puis la vérification des listes d'invitations sur `/ecole` avec des comptes de test appropriés. Ne pas rejouer 0012/0013 ni lancer `db push` avant reconciliation du ledger. Le test pgTAP prévoit 20 assertions mais reste non exécuté. Ensuite, raccorder l'interface de révocation des liaisons actives et poursuivre la gestion des référentiels institutionnels/provenance des notes. Aucune modification de base distante ne doit être faite par l'agent sans autorisation explicite.
+
+### Décision produit — liaison scolaire avec consentement (Phase 7)
+
+- Le compte GradeTrack reste sous le contrôle de l'élève. En mode autonome, il définit ses référentiels et saisit ses notes. Une invitation ne donne aucun accès ; la liaison n'est active qu'après acceptation dans GradeTrack avec l'adresse e-mail invitée et vérifiée.
+- Un élève peut accepter plusieurs établissements simultanément. Chaque établissement conserve ses référentiels de classe et ses données officielles, cloisonnés des autres liaisons.
+- Dès qu'une liaison est active, les administrateurs et professeurs autorisés chargent/saisissent les notes institutionnelles et l'emploi du temps officiel ; la saisie de notes par l'élève est désactivée. L'élève consulte sa progression et génère ses plans. Les notes personnelles déjà enregistrées restent visibles séparément ; les données officielles gardent leur provenance.
+- L'emploi du temps institutionnel est la source prioritaire et l'élève ne peut pas le modifier. Les propositions de plan d'étude doivent s'adapter aux horaires de tous les établissements liés ; les conflits ne doivent jamais être résolus silencieusement.
+- À la révocation, couper les accès futurs et conserver l'historique visible par l'élève avec sa provenance. L'invitation in-app pour l'e-mail vérifié et les rôles admin/professeur sont décidés. Proposition de sécurité pour le premier incrément : invitation annulable par l'établissement et expirant après 30 jours ; tout horaire institutionnel est une contrainte dure, et les chevauchements sont signalés sans générer de proposition sur la plage ambiguë. Conserver les notes personnelles antérieures séparément. Auditer les policies existantes et préserver l'interdiction d'auto-affectation de 0003 ; aucun accès ne doit être ouvert avant tests RLS négatifs.
+- Écarts du schéma actuel à résoudre : `eleve.classe_id` ne permet qu'une classe, la liaison élève-établissement ne porte pas de classe, `note` ne stocke pas sa source établissement et `matiere` est globale. Les helpers RLS existants donnent au personnel lié un accès étudiant global plutôt que par source ; une migration et des policies spécifiques sont nécessaires avant l'activation du mode établissement.
+
+### Blueprint d'implémentation — Phase 7 (conception, non codé)
+
+1. **Liaison et inscription** : garder un consentement distinct par établissement et modéliser l'inscription de l'élève à une ou plusieurs classes. Une invitation en attente, présentée dans GradeTrack au compte dont l'e-mail est vérifié, ne donne aucun droit avant acceptation. L'acceptation doit être atomique et ne peut cibler qu'une invitation correspondant à l'utilisateur authentifié. Proposition : annulation par l'établissement et expiration après 30 jours.
+2. **Données institutionnelles** : rattacher les matières/référentiels aux classes (réutiliser `maquette_pedagogique` pour l'association matière/classe et ajouter le référentiel de types d'évaluation par classe), et chaque note officielle à son inscription/source d'établissement. Les notes personnelles déjà présentes restent distinctes. En mode B2B, seuls les admins et les professeurs autorisés pour la classe saisissent les notes officielles ; la saisie élève est désactivée tant qu'une liaison est active.
+3. **RLS** : remplacer les contrôles génériques d'accès au dossier élève pour ces tables par des contrôles fondés sur la liaison active, l'établissement et la classe de la ligne. L'élève lit ses données ; les admins gèrent leur établissement et les professeurs ne voient que les classes qui leur sont attribuées. La révocation ferme les accès futurs mais ne supprime pas l'historique.
+4. **Emploi du temps et plans** : les horaires de toutes les classes liées sont en lecture seule côté élève et constituent des contraintes dures pour les plans. Par défaut, les chevauchements sont signalés et bloquent les propositions sur les plages concernées ; aucune école n'est choisie silencieusement.
+5. **Tests avant déploiement** : couvrir acceptation avec e-mail vérifié, refus d'e-mail différent/non vérifié, invitation en attente sans accès, isolation entre deux établissements, refus d'insertion élève en mode connecté, accès du personnel non lié refusé, révocation, et lecture persistante de l'historique par l'élève. Tester en environnement local/staging seulement ; ne pas appliquer à la production sans autorisation explicite.
 
 ### Décision retenue — persistance des recommandations de phase 4
 
@@ -80,9 +123,9 @@ La table `recommandation_ia` est déjà dans `0001_schema_initial.sql`. La déci
 - **Génération :** `POST /recommandations/generer` ne prend pas d'identifiant d'élève ; il résout le profil à partir du JWT, calcule les moyennes pondérées générale et par matière, puis persiste un conseil pour toute moyenne sous 10/20. Les appels répétés évitent de réinsérer une recommandation au contenu identique.
 - **Lecture :** `GET /recommandations` liste les recommandations de l'élève courant. Un admin doit fournir `eleve_id` explicitement ; le filtre RLS demeure actif.
 - **Limite acceptée de l'option A :** un élève autorisé à insérer ses propres lignes peut aussi insérer directement du contenu arbitraire dans ces lignes via l'API Supabase avec son JWT. La règle garantit l'isolation inter-élèves, pas l'origine du texte. Aucun secret privilégié n'est utilisé.
-- **Suite UI :** aucune interface de consultation/génération n'a été modifiée dans cette tranche ; le raccordement UI reste à faire après validation des contrôles backend.
+- **Interface :** le dashboard élève présente les recommandations, permet leur génération et recharge la liste persistée après le POST. Les états chargement, vide et erreur sont couverts par tests ; la génération réelle du compte vérifié n'a rien créé puisque ses moyennes dépassent 10/20.
 
-La migration 0009 révoque les grants `PUBLIC`/`anon` et rétablit les privilèges SQL nécessaires au rôle `authenticated`, sous les policies RLS. Les grants réels de la base distante ne sont pas vérifiés ; la migration n'a pas été exécutée localement faute de CLI Supabase/Docker disponibles, et elle n'a pas été appliquée en production. Toute application à Supabase production demandera une autorisation séparée.
+La migration 0009 révoque les grants `PUBLIC`/`anon` et rétablit les privilèges SQL nécessaires au rôle `authenticated`, sous les policies RLS. L'utilisateur confirme l'avoir exécutée manuellement dans Supabase. L'historique, les grants réels et les policies distantes ne sont pas vérifiés ; le test pgTAP n'a pas ete execute faute d'outils locaux. Eviter toute reexecution directe ou `db push` avant reconciliation de l'historique.
 
 ### Résumé de recherche sécurité (14 novembre 2026)
 
@@ -137,22 +180,21 @@ Cela réduit le contexte répété, évite de payer deux modèles pour le même 
 
 ## 6. Prompts de reprise prêts à copier
 
-### Agent VS Code — suite de phase 4
+### Agent VS Code — cadrage de la phase 5
 
 ```text
 Projet : GradeTrack-Evolve, racine du dépôt ouverte dans le workspace.
-Objectif unique : raccorder l'API de recommandations déjà préparée à l'interface
-élève, puis valider les états chargement, vide, erreur et persistance.
+Objectif unique : cadrer la prochaine étape originale, phase 5 (disponibilités
+et plans d'étude), sans encore créer de schéma ni modifier les données.
 
-Le choix produit est confirmé : recommandations déterministes via l'API
-authentifiée, lecture limitée à l'élève concerné et à l'admin système, écriture
-élève sur ses propres lignes seulement. L'API n'utilise aucune clé privilégiée
-ni fournisseur externe. La migration 0009 et les tests backend/SQL sont déjà
-préparés localement ; ne les applique pas à Supabase production.
-
-Après implémentation, ajoute seulement les tests du comportement introduit,
-lance les contrôles ciblés, puis mets à jour le rapport, HANDOFF_VSCODE_AGENT.md
-et la file de tâches. Ne committe pas et ne masque pas un contrôle non exécuté.
+Lis le résumé de phase 5 dans le rapport, les modèles/API actuels et les
+instructions locales. Le document .docx original de roadmap manque au dépôt :
+sépare les exigences confirmées des décisions produit manquantes. Propose un
+parcours minimal élève, les règles de créneaux/conflits, le modèle de données
+privé avec RLS, les endpoints et les tests. N'invente pas de génération
+automatique ou de règles calendaires. Si une décision bloque le schéma, demande
+uniquement cette décision. Ne touche pas à Supabase production, ne committe pas
+et mets à jour le rapport, le handoff et la file après cadrage.
 ```
 
 > Les trois prompts qui suivent sont conservés comme historique de travail 3.3/3.4 ; ils ne sont plus les prochaines tâches.

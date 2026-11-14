@@ -8,7 +8,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.errors import AppError
-from app.routers import classe, matiere, note, recommandation, trimestre
+from app.routers import (
+    classe,
+    matiere,
+    note,
+    planification,
+    recommandation,
+    ressource,
+    trimestre,
+)
 
 
 def create_app() -> FastAPI:
@@ -46,6 +54,8 @@ def create_app() -> FastAPI:
     application.include_router(trimestre.router)
     application.include_router(note.router)
     application.include_router(recommandation.router)
+    application.include_router(planification.router)
+    application.include_router(ressource.router)
 
     @application.get("/health", tags=["systeme"], summary="Sonde de disponibilité")
     def health() -> dict[str, str]:

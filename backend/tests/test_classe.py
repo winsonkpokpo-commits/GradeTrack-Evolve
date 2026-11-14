@@ -5,9 +5,77 @@ reçoit une erreur 403 typée.
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
-from tests.conftest import CLASSE_A, CLASSE_B, ETABLISSEMENT, UTILISATEUR_A
+from app.core.errors import UpstreamError
+from app.db.rest_client import SupabaseRestClient
+from app.dependencies.auth import get_data_client
+from tests.conftest import (
+    CLASSE_A,
+    CLASSE_B,
+    CLASSES,
+    ETABLISSEMENT,
+    UTILISATEUR_A,
+    UTILISATEUR_ADMIN,
+    FakeSupabaseClient,
+)
+
+
+_INSCRIPTION_ID = "66666666-6666-6666-6666-666666666666"
+
+
+class _FakeSchoolClient(FakeSupabaseClient):
+    def __init__(
+        self,
+        tables: dict[str, list[dict[str, object]]],
+        *,
+        rpc_result: object = _INSCRIPTION_ID,
+        rpc_error: UpstreamError | None = None,
+        insert_error: UpstreamError | None = None,
+    ) -> None:
+        super().__init__(tables)
+        self.rpc_result = rpc_result
+        self.rpc_error = rpc_error
+        self.insert_error = insert_error
+        self.rpc_calls: list[tuple[str, dict[str, object]]] = []
+
+    def insert_one(self, table: str, payload: dict[str, object]) -> dict[str, object]:
+        if self.insert_error is not None:
+            raise self.insert_error
+        if table == "invitation_eleve_etablissement":
+            payload = dict(payload) | {
+                "statut": "en_attente",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+        return super().insert_one(table, payload)
+
+    def rpc(self, function_name: str, payload: dict[str, object]) -> object:
+        self.rpc_calls.append((function_name, payload))
+        if self.rpc_error is not None:
+            raise self.rpc_error
+        return self.rpc_result
+
+
+def _installer_client_ecole(
+    client: TestClient,
+    tables: dict[str, list[dict[str, object]]],
+    *,
+    rpc_result: object = _INSCRIPTION_ID,
+    rpc_error: UpstreamError | None = None,
+    insert_error: UpstreamError | None = None,
+) -> _FakeSchoolClient:
+    base = _FakeSchoolClient(
+        tables,
+        rpc_result=rpc_result,
+        rpc_error=rpc_error,
+        insert_error=insert_error,
+    )
+    client.app.dependency_overrides[get_data_client] = lambda: base
+    return base
 
 
 def test_eleve_consulte_sa_propre_classe(client_eleve_a: TestClient) -> None:
@@ -72,3 +140,207 @@ def test_details_d_acces_exposent_le_contexte(client_eleve_a: TestClient) -> Non
     assert erreur["details"]["classe_demandee"] == CLASSE_B
     # L'élève A reste bien le propriétaire légitime de CLASSE_A :
     assert UTILISATEUR_A  # garde-fou documentaire du scénario
+
+
+def test_liste_invitations_retourne_le_contexte_scolaire(
+    client_eleve_a: TestClient,
+) -> None:
+    maintenant = datetime.now(timezone.utc)
+    invitation = {
+        "id": "77777777-7777-7777-7777-777777777777",
+        "etablissement_id": ETABLISSEMENT,
+        "etablissement_nom": "Collège A",
+        "classe_id": CLASSE_A,
+        "classe_nom": "3ème A",
+        "email_invite": "eleve.a@example.test",
+        "statut": "en_attente",
+        "expire_le": (maintenant + timedelta(days=1)).isoformat(),
+        "created_at": maintenant.isoformat(),
+    }
+    base = _installer_client_ecole(
+        client_eleve_a,
+        {},
+        rpc_result=[invitation],
+    )
+
+    response = client_eleve_a.get("/classes/invitations")
+
+    assert response.status_code == 200
+    assert [row["id"] for row in response.json()] == [invitation["id"]]
+    assert response.json()[0]["etablissement_nom"] == "Collège A"
+    assert response.json()[0]["classe_nom"] == "3ème A"
+    assert base.rpc_calls == [("lister_invitations_scolaires", {})]
+
+
+def test_liste_classes_gerees_appelle_la_rpc(client_admin: TestClient) -> None:
+    classe = {
+        "id": CLASSE_A,
+        "etablissement_id": ETABLISSEMENT,
+        "etablissement_nom": "Collège A",
+        "nom": "3ème A",
+        "niveau": "3ème",
+        "annee_scolaire": "2025-2026",
+    }
+    base = _installer_client_ecole(client_admin, {}, rpc_result=[classe])
+
+    response = client_admin.get("/classes/managed")
+
+    assert response.status_code == 200
+    assert response.json() == [classe]
+    assert base.rpc_calls == [("lister_classes_scolaires_gerees", {})]
+
+
+def test_creation_invitation_normalise_email_et_derive_etablissement(
+    client_admin: TestClient,
+) -> None:
+    base = _installer_client_ecole(client_admin, {"classe": CLASSES})
+
+    response = client_admin.post(
+        "/classes/invitations",
+        json={
+            "classe_id": CLASSE_A,
+            "email_invite": "  Eleve.A@Example.Test ",
+            "expire_le": "2030-01-01T00:00:00Z",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["email_invite"] == "eleve.a@example.test"
+    assert response.json()["etablissement_id"] == ETABLISSEMENT
+    ligne = base._tables["invitation_eleve_etablissement"][0]
+    assert ligne["cree_par_utilisateur_id"] == UTILISATEUR_ADMIN
+
+
+def test_creation_invitation_refuse_email_invalide(client_admin: TestClient) -> None:
+    response = client_admin.post(
+        "/classes/invitations",
+        json={
+            "classe_id": CLASSE_A,
+            "email_invite": "pas-une-adresse",
+            "expire_le": "2030-01-01T00:00:00Z",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_creation_invitation_refuse_classe_non_autorisee(
+    client_admin: TestClient,
+) -> None:
+    _installer_client_ecole(
+        client_admin,
+        {"classe": CLASSES},
+        insert_error=UpstreamError(
+            "Supabase a répondu 403.",
+            details={"status_code": 403},
+        ),
+    )
+
+    response = client_admin.post(
+        "/classes/invitations",
+        json={
+            "classe_id": CLASSE_A,
+            "email_invite": "eleve.a@example.test",
+            "expire_le": "2030-01-01T00:00:00Z",
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden"
+
+
+def test_acceptation_appelle_la_rpc_et_renvoie_inscription(
+    client_eleve_a: TestClient,
+) -> None:
+    invitation_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    base = _installer_client_ecole(client_eleve_a, {})
+
+    response = client_eleve_a.post(
+        f"/classes/invitations/{invitation_id}/accept"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"inscription_id": _INSCRIPTION_ID}
+    assert base.rpc_calls == [
+        (
+            "accept_school_invitation",
+            {"p_invitation_id": invitation_id},
+        )
+    ]
+
+
+def test_acceptation_refuse_resultat_rpc_invalide(
+    client_eleve_a: TestClient,
+) -> None:
+    _installer_client_ecole(client_eleve_a, {}, rpc_result={"unexpected": True})
+
+    response = client_eleve_a.post(
+        "/classes/invitations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/accept"
+    )
+
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "upstream_error"
+
+
+def test_acceptation_repond_403_si_l_adresse_ne_correspond_pas(
+    client_eleve_a: TestClient,
+) -> None:
+    _installer_client_ecole(
+        client_eleve_a,
+        {},
+        rpc_error=UpstreamError(
+            "Supabase a répondu 403.",
+            details={"status_code": 403},
+        ),
+    )
+
+    response = client_eleve_a.post(
+        "/classes/invitations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/accept"
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden"
+
+
+def test_acceptation_sans_jeton_refusee(app_anonyme: TestClient) -> None:
+    response = app_anonyme.post(
+        "/classes/invitations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/accept"
+    )
+
+    assert response.status_code == 401  # garde-fou documentaire du scénario
+
+
+def test_annulation_invitation_appelle_la_rpc(client_admin: TestClient) -> None:
+    invitation_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    base = _installer_client_ecole(client_admin, {}, rpc_result=None)
+
+    response = client_admin.post(f"/classes/invitations/{invitation_id}/cancel")
+
+    assert response.status_code == 204
+    assert base.rpc_calls == [
+        ("cancel_school_invitation", {"p_invitation_id": invitation_id})
+    ]
+
+
+def test_revocation_liaison_appelle_la_rpc(client_admin: TestClient) -> None:
+    liaison_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+    base = _installer_client_ecole(client_admin, {}, rpc_result=None)
+
+    response = client_admin.post(f"/classes/liaisons/{liaison_id}/revoke")
+
+    assert response.status_code == 204
+    assert base.rpc_calls == [
+        ("revoke_school_link", {"p_liaison_id": liaison_id})
+    ]
+
+
+def test_rpc_void_accepte_une_reponse_http_204(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.db.rest_client.httpx.post",
+        lambda *args, **kwargs: httpx.Response(204),
+    )
+    client = SupabaseRestClient("https://example.supabase.co", "key", "token")
+
+    assert client.rpc("cancel_school_invitation", {}) is None

@@ -184,10 +184,26 @@ Table ressource {
   categorie   varchar   [note: 'programmation | ML | langues | ...']
   description text
   matiere_id  uuid      [ref: > matiere.id]
+  tags        varchar[]
   created_at  timestamp [not null]
   updated_at  timestamp [not null]
 
   Note: 'Ressource extrascolaire proposée aux élèves.'
+}
+
+Table feedback_ressource {
+  id            uuid      [pk]
+  eleve_id      uuid      [ref: > eleve.id, not null]
+  ressource_id  uuid      [ref: > ressource.id, not null]
+  utile         boolean   [not null]
+  created_at    timestamp [not null]
+  updated_at    timestamp [not null]
+
+  indexes {
+    (eleve_id, ressource_id) [unique]
+  }
+
+  Note: 'Retour prive d''un eleve sur l''utilite d''une ressource.'
 }
 
 Table recommandation_ia {

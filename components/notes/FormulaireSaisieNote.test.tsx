@@ -114,6 +114,27 @@ describe("FormulaireSaisieNote", () => {
     ).toBeInTheDocument();
   });
 
+  it("n'est pas bloqué par le champ obligatoire de période lorsqu'il est masqué", async () => {
+    await rendreFormulaire();
+    const nomPeriode = document.querySelector<HTMLInputElement>(
+      '[name="trimestre_personnel_nom"]',
+    );
+    expect(nomPeriode).not.toBeNull();
+    expect(nomPeriode).not.toBeRequired();
+
+    fireEvent.change(screen.getByLabelText("Matière"), {
+      target: { value: "m1" },
+    });
+    fireEvent.change(screen.getByLabelText("Valeur"), {
+      target: { value: "15" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enregistrer la note" }),
+    );
+
+    await waitFor(() => expect(mocks.creerNote).toHaveBeenCalledTimes(1));
+  });
+
   it("soumet un type d'évaluation personnalisé", async () => {
     await rendreFormulaire();
 
@@ -203,6 +224,11 @@ describe("FormulaireSaisieNote", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Ajouter une période personnelle" }),
     );
+    expect(
+      document.querySelector<HTMLInputElement>(
+        '[name="trimestre_personnel_nom"]',
+      ),
+    ).toBeRequired();
     fireEvent.change(screen.getByLabelText("Nom de la période"), {
       target: { value: "  Semestre personnel  " },
     });

@@ -115,6 +115,19 @@ class SupabaseRestClient:
         )
         _raise_for_status(response, table)
 
+    def rpc(self, function_name: str, payload: dict[str, Any]) -> Any:
+        """Appelle une fonction Postgres avec le JWT courant pour conserver la RLS."""
+        response = httpx.post(
+            f"{self._base_url}/rest/v1/rpc/{function_name}",
+            json=payload,
+            headers=self._headers,
+            timeout=_TIMEOUT_SECONDS,
+        )
+        _raise_for_status(response, f"rpc/{function_name}")
+        if response.status_code == 204 or not response.content:
+            return None
+        return response.json()
+
     # ------------------------------------------------------------------ AUTH
 
     def get_authenticated_user(self) -> dict[str, Any]:

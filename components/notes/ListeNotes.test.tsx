@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
     fetchMatieres: vi.fn(),
     fetchTrimestres: vi.fn(),
     fetchNotes: vi.fn(),
+    supprimerNote: vi.fn(),
     souscrireAuxMisesAJourNotes: vi.fn((auditeur: () => void) => {
       auditeurActif = auditeur;
       return () => {
@@ -31,6 +32,7 @@ vi.mock("@/lib/api/notes", () => ({
   fetchMatieres: mocks.fetchMatieres,
   fetchNotes: mocks.fetchNotes,
   fetchTrimestres: mocks.fetchTrimestres,
+  supprimerNote: mocks.supprimerNote,
   souscrireAuxMisesAJourNotes: mocks.souscrireAuxMisesAJourNotes,
 }));
 
@@ -66,6 +68,21 @@ beforeEach(() => {
     { id: "t1", nom: "T1", dateDebut: null, dateFin: null },
     { id: "t2", nom: "T2", dateDebut: null, dateFin: null },
   ]);
+  mocks.supprimerNote.mockResolvedValue(undefined);
+
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+      this.dispatchEvent(new Event("close"));
+    },
+  });
 });
 
 afterEach(() => {
@@ -84,6 +101,88 @@ describe("ListeNotes", () => {
     expect(screen.getByText("examen")).toBeInTheDocument();
 
     expect(mocks.fetchNotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("confirme la suppression avant d'enlever une note de la liste", async () => {
+    mocks.fetchNotes.mockResolvedValue([NOTE_1]);
+    render(<ListeNotes />);
+    await screen.findByText("controle");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Supprimer la note de Maths du 10/01/2025",
+      }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(mocks.supprimerNote).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(mocks.supprimerNote).not.toHaveBeenCalled();
+    expect(screen.getByText("controle")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Supprimer la note de Maths du 10/01/2025",
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Supprimer la note" }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.supprimerNote).toHaveBeenCalledWith("n1"),
+    );
+    expect(
+      await screen.findByText("Aucune note pour le moment avec ces filtres."),
+    ).toBeInTheDocument();
+  });
+
+  it("affiche une erreur et conserve la note si la suppression échoue", async () => {
+    mocks.fetchNotes.mockResolvedValue([NOTE_1]);
+    mocks.supprimerNote.mockRejectedValue(new Error("Suppression refusée"));
+    render(<ListeNotes />);
+    await screen.findByText("controle");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Supprimer la note de Maths du 10/01/2025",
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Supprimer la note" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Suppression refusée",
+    );
+    expect(screen.getByText("controle")).toBeInTheDocument();
+  });
+
+  it("n'affiche pas l'état vide si le chargement des notes échoue", async () => {
+    mocks.fetchNotes.mockRejectedValue(
+      new Error("Impossible de joindre l’API à http://localhost:8000."),
+    );
+    render(<ListeNotes />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Impossible de joindre l’API à http://localhost:8000.",
+    );
+    expect(
+      screen.queryByText("Aucune note pour le moment avec ces filtres."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("permet de relancer le chargement après une erreur réseau", async () => {
+    mocks.fetchNotes
+      .mockRejectedValueOnce(new Error("API indisponible"))
+      .mockResolvedValue([NOTE_1]);
+    render(<ListeNotes />);
+
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+
+    expect(await screen.findByText("controle")).toBeInTheDocument();
+    expect(mocks.fetchNotes).toHaveBeenCalledTimes(2);
   });
 
   it("filtre par matière", async () => {

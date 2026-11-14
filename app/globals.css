@@ -2,6 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+dialog.notes-delete-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.notes-delete-dialog::backdrop {
+  background-color: rgb(15 23 42 / 50%);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.school-cancel-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.school-cancel-dialog::backdrop {
+  background-color: rgb(15 23 42 / 50%);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 @media print {
   @page {
     margin: 14mm;

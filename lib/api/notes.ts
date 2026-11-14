@@ -10,13 +10,7 @@
  * Aucune validation métier ici : elle reste côté backend.
  */
 
-import { createClient } from "@/lib/supabase/client";
-
-// ------------------------------------------------------------------ Paramètres
-
-/** URL de l'API FastAPI (voir .env.example). */
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { appelApi } from "@/lib/api/client";
 
 // ---------------------------------------------------------------- Types publics
 
@@ -92,57 +86,6 @@ export function souscrireAuxMisesAJourNotes(auditeur: () => void): () => void {
 }
 
 // ------------------------------------------------------------------- Requêtes
-
-/** Récupère le jeton d'accès Supabase de la session courante. */
-async function recupererJeton(): Promise<string> {
-  const supabase = createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  if (!session) {
-    throw new Error("Session expirée ou absente : reconnectez-vous.");
-  }
-  return session.access_token;
-}
-
-/** Appel générique de l'API FastAPI avec gestion d'erreur typée du backend. */
-async function appelApi<T>(chemin: string, init?: RequestInit): Promise<T> {
-  const jeton = await recupererJeton();
-
-  const response = await fetch(`${API_BASE_URL}${chemin}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${jeton}`,
-      ...init?.headers,
-    },
-  });
-
-  if (!response.ok) {
-    // Format d'erreur normalisé du backend : {"error": {code, message}}.
-    let message = `Erreur ${response.status}`;
-    try {
-      const corps = (await response.json()) as {
-        error?: { code?: string; message?: string };
-        detail?: string;
-      };
-      if (corps.error?.message) {
-        message = `${corps.error.message} (${corps.error.code ?? "erreur"})`;
-      } else if (typeof corps.detail === "string") {
-        message = corps.detail;
-      }
-    } catch {
-      // Corps non JSON : garder le message générique.
-    }
-    throw new Error(message);
-  }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return (await response.json()) as T;
-}
 
 type MatiereApi = { id: string; nom: string; code: string | null };
 
@@ -263,6 +206,13 @@ export async function creerNote(
     }),
   });
   return versNoteDetail(ligne);
+}
+
+/** Supprime une note appartenant à l'élève connecté — DELETE /notes/{id}. */
+export async function supprimerNote(id: string): Promise<void> {
+  await appelApi<void>(`/notes/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 

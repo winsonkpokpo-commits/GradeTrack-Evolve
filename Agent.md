@@ -31,13 +31,12 @@ EmploiDuTemps, Notification, Professeur, Parent.
 ROADMAP : `GradeTrack_Evolve_Rapport_Etat_et_Relais_Codage_FR.md`
 
 ÉTAT / ÉTAPE ACTUELLE :
-- Jalon A : stabiliser le parcours élève et vérifier le socle avant d’élargir le produit.
-- Phases 3.1 et 3.2 : réalisées selon le rapport de reprise ; leurs tests restent à relancer.
-- Phase 3.3 : saisie et liste des notes livrées ; parcours manuel connexion → saisie → affichage → rechargement à vérifier.
-- Phase 3.4 : à réaliser après validation de 3.3 ; tableau de bord alimenté par les vraies notes.
-- Ensuite : phase 3.5, phases 4 à 8 ; piste IA parallèle AI-0 à AI-7, sans remplacer les phases originales.
+- Phases 3.3 à 3.5 et phase 4 : livrées selon le rapport de reprise.
+- Phases 5 et 6 : code livré ; les pages réelles confirment l'accès aux objets des migrations 0010/0011. Ne pas les rejouer ; les tests pgTAP restent à exécuter hors production.
+- La saisie de note est débloquée lorsque le panneau de période personnelle est fermé ; les tests frontend complets et le typecheck passent selon le dernier relais.
+- Phase 7 : le socle 0012/0013 est rapporté exécuté par l'utilisateur, sans vérification distante indépendante. L'API et l'interface d'invitation sont raccordées ; la migration locale 0014, qui fournit les libellés accessibles, reste à exécuter manuellement. Ne pas rejouer 0012/0013 ni utiliser `db push` avant réconciliation du ledger.
 
-PROCHAINE ACTION : suivre l’Étape 0 du rapport de reprise (audit lecture seule du dépôt, des changements existants, de la configuration API sans révéler les secrets, des routes notes et du provisionnement). Ne pas modifier le code pendant cette étape. Puis effectuer le test manuel 3.3 avant de commencer 3.4.
+PROCHAINE ACTION : après l'exécution manuelle de 0014 par l'utilisateur, vérifier `/ecole` avec des comptes de test autorisés et exécuter le test pgTAP dans une base de test. Ensuite raccorder l'interface de révocation des liaisons actives. Ne jamais appliquer une migration en production sans demande explicite.
 
 MÉTHODE :
 1. Si un point n'est pas clair, demande une précision avant de coder.
@@ -87,12 +86,13 @@ s'arrêter et signaler l'écart plutôt que d'adapter le schéma à l'aveugle
 ou de deviner.
 
 MODÈLE DE POSSESSION (double architecture B2C/B2B) :
-- Référentiels partagés (Matiere, Classe, Etablissement, Professeur) :
-  gérés en écriture par admin_etablissement (Phase 7) uniquement.
-  Un élève y a un accès en LECTURE SEULE.
-- Données personnelles (Note, PlanEtude, RecommandationIA,
-  centres_interet) : toujours possédées et modifiables par l'élève
-  lui-même, qu'il soit autonome (B2C) ou lié à un établissement (B2B).
+- Le compte et les données personnelles de l'élève restent sous son contrôle, qu'il soit autonome ou lié à un établissement.
+- Sans liaison active (mode autonome), l'élève définit ses matières, types d'évaluation et périodes, puis saisit ses notes.
+- Avec au moins une liaison active (mode établissement), les référentiels et notes officielles sont définis/chargés par les administrateurs et professeurs autorisés. La saisie de notes par l'élève est désactivée ; il suit sa progression et crée des plans d'étude. Ses notes personnelles antérieures restent conservées et distinctes. Les matières, périodes et types officiels restent propres à chaque classe/établissement.
+- L'invitation est présentée dans GradeTrack au compte élève portant l'adresse e-mail vérifiée correspondante ; elle n'ouvre aucun accès avant son acceptation explicite. Un élève peut avoir plusieurs liaisons actives, chacune isolée par établissement.
+- L'emploi du temps officiel est prioritaire et non modifiable par l'élève. Les plans et recommandations d'étude s'adaptent autour des horaires de tous les établissements liés ; signaler tout conflit sans choisir silencieusement un programme. Chaque établissement garde son propre référentiel scolaire.
+- L'acceptation explique les données et actions autorisées. À la révocation, couper les accès futurs et conserver l'historique attribué à sa source et visible par l'élève. Ne pas appliquer de migration en production sans demande explicite.
+- Les migrations 0012/0013 locales modélisent les inscriptions par classe, la provenance des notes et les contrôles RLS par établissement/source. Leur exécution distante est rapportée par l'utilisateur, mais n'est pas vérifiée ; ne pas réutiliser les anciens helpers d'accès globaux au dossier élève pour les données scolaires.
 ## Vérifications non exécutables
 Si les tests ou le typecheck ne peuvent pas être exécutés (terminal instable,
 erreur d'environnement), ne JAMAIS créer de script de contournement ni

@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import httpx
+import pytest
+
+from app.core.errors import UpstreamError
+from app.db.rest_client import SupabaseRestClient
+
+
+def test_rpc_transmet_jeton_payload_et_resultat(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requete: dict[str, object] = {}
+    resultat = {"id": "inscription-1"}
+
+    def post(
+        url: str,
+        *,
+        json: dict[str, object],
+        headers: dict[str, str],
+        timeout: float,
+    ) -> httpx.Response:
+        requete.update(
+            {
+                "url": url,
+                "json": json,
+                "headers": headers,
+                "timeout": timeout,
+            }
+        )
+        return httpx.Response(200, json=resultat)
+
+    monkeypatch.setattr("app.db.rest_client.httpx.post", post)
+    client = SupabaseRestClient(
+        "https://example.supabase.co/",
+        "public-key",
+        "user-access-token",
+    )
+
+    response = client.rpc(
+        "accept_school_invitation",
+        {"p_invitation_id": "invitation-1"},
+    )
+
+    assert response == resultat
+    assert requete["url"] == (
+        "https://example.supabase.co/rest/v1/rpc/accept_school_invitation"
+    )
+    assert requete["json"] == {"p_invitation_id": "invitation-1"}
+    assert requete["headers"] == {
+        "apikey": "public-key",
+        "Authorization": "Bearer user-access-token",
+    }
+
+
+def test_rpc_propage_une_erreur_supabase_typee(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def post(url: str, **kwargs: object) -> httpx.Response:
+        return httpx.Response(403, text="permission denied")
+
+    monkeypatch.setattr("app.db.rest_client.httpx.post", post)
+    client = SupabaseRestClient(
+        "https://example.supabase.co",
+        "public-key",
+        "user-access-token",
+    )
+
+    with pytest.raises(UpstreamError) as erreur:
+        client.rpc("accept_school_invitation", {"p_invitation_id": "invitation-1"})
+
+    assert erreur.value.status_code == 502
+    assert erreur.value.details == {"status_code": 403}

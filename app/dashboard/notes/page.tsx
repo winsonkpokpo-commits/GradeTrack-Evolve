@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
 import { FormulaireSaisieNote } from "@/components/notes/FormulaireSaisieNote";
 import { ListeNotes } from "@/components/notes/ListeNotes";
+import { StudentNavigation } from "@/components/dashboard/student-navigation";
 import { getRoleHomePath } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
 
@@ -39,13 +40,14 @@ export default async function NotesPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-16">
-      <div className="mb-10 flex items-start justify-between gap-4">
+      <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Mes notes</h1>
           <p className="mt-1 text-sm uppercase tracking-wide text-slate-500">
             Élève
           </p>
         </div>
+        <StudentNavigation currentPage="notes" />
         <LogoutButton />
       </div>
 

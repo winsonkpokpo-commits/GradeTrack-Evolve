@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { creerNote, fetchNotes } from "@/lib/api/notes";
+import { creerNote, fetchNotes, supprimerNote } from "@/lib/api/notes";
 
 const API_BASE_HTTP = "http://localhost:8000";
 
@@ -86,6 +86,17 @@ describe("fetchNotes", () => {
 
     await expect(fetchNotes()).rejects.toThrow("Valeur invalide (validation)");
   });
+
+  it("explique comment rétablir la connexion quand l'API est inaccessible", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchNotes()).rejects.toThrow(
+      "Impossible de joindre l’API à http://localhost:8000. Vérifiez que FastAPI est démarré",
+    );
+  });
 });
 
 describe("creerNote", () => {
@@ -153,5 +164,23 @@ describe("creerNote", () => {
         commentaire: null,
       }),
     ).rejects.toThrow("Hors échelle (contrainte)");
+  });
+});
+
+describe("supprimerNote", () => {
+  it("envoie un DELETE authentifié pour l'identifiant de note encodé", async () => {
+    const fetchMock = vi.fn().mockReturnValue(
+      reponseFetch({ ok: true, status: 204, corps: null }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await supprimerNote("note id/1");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${API_BASE_HTTP}/notes/note%20id%2F1`);
+    expect((init as RequestInit).method).toBe("DELETE");
+    expect((init as RequestInit).headers).toMatchObject({
+      Authorization: "Bearer jeton-test",
+    });
   });
 });

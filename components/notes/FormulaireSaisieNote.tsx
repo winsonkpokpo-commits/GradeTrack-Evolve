@@ -183,7 +183,10 @@ export function FormulaireSaisieNote() {
 
   if (erreurMenus) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+      <div
+        role="alert"
+        className="rounded-lg border border-red-200 bg-red-50 p-4"
+      >
         <p className="text-sm text-red-700">{erreurMenus}</p>
         <button
           type="button"
@@ -362,7 +365,7 @@ export function FormulaireSaisieNote() {
               name="trimestre_personnel_nom"
               type="text"
               maxLength={80}
-              required
+              required={ajoutTrimestreOuvert}
               value={nomNouveauTrimestre}
               onChange={(event) => {
                 setNomNouveauTrimestre(event.target.value);
@@ -542,7 +545,10 @@ export function FormulaireSaisieNote() {
       </div>
 
       {erreurEnvoi ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
           {erreurEnvoi}
         </p>
       ) : null}
