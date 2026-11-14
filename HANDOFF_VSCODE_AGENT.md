@@ -21,6 +21,12 @@ Terminer la stabilisation du parcours eleve. La phase 3.3 (creation d'une note, 
 - Lors du controle de l'agent, aucun port local 3000/3001/8000 n'etait visible. L'utilisateur a cependant indique que son site fonctionne ; `EADDRINUSE` dans son terminal signifie que le port 3000 etait deja occupe dans son environnement.
 - Le lanceur `python` et `py` n'etait pas disponible dans le terminal de l'agent. Identifier le Python/venv du poste avant de lancer FastAPI.
 
+## Commits realises
+
+- `f5c71f4` — support des cles Supabase publishable.
+- `558a180` — configuration Supabase locale et role public eleve securise.
+- `839f3a0` — tableau de bord de progression et mise a jour du relais.
+
 ## Prochaine action
 
 Dans le navigateur et l'environnement de developpement de l'utilisateur, ne pas relancer Next sur le port 3000 deja occupe. Ouvrir `/dashboard/notes`, creer une note dans une matiere disponible, verifier son apparition, recharger, puis verifier sa persistance. Si l'API ne repond pas, demarrer FastAPI sur le port 8000 avec l'environnement Python du projet et verifier CORS pour l'origine reelle du frontend. Ensuite valider le tableau de bord avec plusieurs notes de deux matieres et des coefficients connus, puis corriger tout ecart de calcul ou d'affichage.
