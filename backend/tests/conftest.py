@@ -22,6 +22,7 @@ from app.main import create_app  # noqa: E402
 
 UTILISATEUR_A = "11111111-1111-1111-1111-111111111111"  # élève A
 UTILISATEUR_B = "22222222-2222-2222-2222-222222222222"  # élève B
+UTILISATEUR_ADMIN = "aaaaaaaa-1111-1111-1111-111111111111"
 
 ETABLISSEMENT = "33333333-3333-3333-3333-333333333333"
 CLASSE_A = "44444444-4444-4444-4444-444444444444"  # classe de l'élève A
@@ -130,6 +131,13 @@ ELEVES = [
     {"id": "77777777-7777-7777-7777-00000000000c", "utilisateur_id": UTILISATEUR_C, "classe_id": None},
 ]
 
+UTILISATEURS = [
+    {"id": UTILISATEUR_A, "role": "eleve"},
+    {"id": UTILISATEUR_B, "role": "eleve"},
+    {"id": UTILISATEUR_C, "role": "eleve"},
+    {"id": UTILISATEUR_ADMIN, "role": "admin_systeme"},
+]
+
 
 # ------------------------------------------------------------------ Double DB
 
@@ -212,6 +220,7 @@ def _construire_app(pour_utilisateur: str) -> TestClient:
             "matiere": MATIERES,
             "classe": CLASSES,
             "eleve": ELEVES,
+            "utilisateur": UTILISATEURS,
             "trimestre": TRIMESTRES,
             "note": NOTES,
         }
@@ -237,6 +246,12 @@ def client_eleve_b() -> TestClient:
 def client_eleve_c() -> TestClient:
     """HTTP client authentifié comme l'élève C (profil sans classe)."""
     return _construire_app(UTILISATEUR_C)
+
+
+@pytest.fixture()
+def client_admin() -> TestClient:
+    """HTTP client authentifié comme l'admin système."""
+    return _construire_app(UTILISATEUR_ADMIN)
 
 
 @pytest.fixture()

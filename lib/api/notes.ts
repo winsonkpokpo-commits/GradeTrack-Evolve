@@ -1,8 +1,8 @@
 /**
  * Couche d'accès aux notes côté navigateur.
  *
- * Toutes les requêtes passent par l'API FastAPI (étapes 3.1 / 3.2 :
- * GET /matieres, GET /trimestres, GET /notes, POST /notes). Le jeton
+ * Toutes les requêtes passent par l'API FastAPI :
+ * GET/POST /matieres, GET /trimestres, GET /notes, POST /notes. Le jeton
  * Supabase de la session est transmis en « Authorization: Bearer » : le
  * backend le valide puis le transmet à PostgREST, où les policies RLS
  * s'appliquent (un élève ne lit et n'écrit QUE ses propres notes).
@@ -53,14 +53,8 @@ export type FiltresNotes = {
   trimestreId?: string;
 };
 
-/** Données d'une nouvelle note saisies par l'utilisateur. */
-export type TypeEvaluation =
-  | "devoir"
-  | "controle"
-  | "examen"
-  | "tp"
-  | "oral"
-  | "autre";
+/** Libellé libre du type d'évaluation, limité côté API à 50 caractères. */
+export type TypeEvaluation = string;
 
 export type PayloadNouvelleNote = {
   matiereId: string;
@@ -131,9 +125,12 @@ async function appelApi<T>(chemin: string, init?: RequestInit): Promise<T> {
     try {
       const corps = (await response.json()) as {
         error?: { code?: string; message?: string };
+        detail?: string;
       };
       if (corps.error?.message) {
         message = `${corps.error.message} (${corps.error.code ?? "erreur"})`;
+      } else if (typeof corps.detail === "string") {
+        message = corps.detail;
       }
     } catch {
       // Corps non JSON : garder le message générique.
@@ -154,23 +151,54 @@ export async function fetchMatieres(): Promise<MatiereOption[]> {
   return appelApi<MatiereApi[]>("/matieres");
 }
 
+/** Crée une matière privée pour l'élève connecté — POST /matieres. */
+export async function creerMatierePersonnelle(
+  nom: string,
+): Promise<MatiereOption> {
+  return appelApi<MatiereApi>("/matieres", {
+    method: "POST",
+    body: JSON.stringify({ nom }),
+  });
+}
+
 type TrimestreApi = {
   id: string;
-  classe_id: string;
+  classe_id: string | null;
   nom: string;
   date_debut: string | null;
   date_fin: string | null;
 };
 
-/** Charge les trimestres de la classe de l'élève — GET /trimestres (étape 3.2). */
-export async function fetchTrimestres(): Promise<TrimestreOption[]> {
-  const lignes = await appelApi<TrimestreApi[]>("/trimestres");
-  return lignes.map((ligne) => ({
+function versTrimestreOption(ligne: TrimestreApi): TrimestreOption {
+  return {
     id: ligne.id,
     nom: ligne.nom,
     dateDebut: ligne.date_debut,
     dateFin: ligne.date_fin,
-  }));
+  };
+}
+
+/** Charge les périodes accessibles à l'élève — GET /trimestres. */
+export async function fetchTrimestres(): Promise<TrimestreOption[]> {
+  const lignes = await appelApi<TrimestreApi[]>("/trimestres");
+  return lignes.map(versTrimestreOption);
+}
+
+/** Crée une période personnelle pour l'élève connecté — POST /trimestres. */
+export async function creerTrimestrePersonnel(
+  nom: string,
+  dateDebut: string | null,
+  dateFin: string | null,
+): Promise<TrimestreOption> {
+  const ligne = await appelApi<TrimestreApi>("/trimestres", {
+    method: "POST",
+    body: JSON.stringify({
+      nom,
+      date_debut: dateDebut,
+      date_fin: dateFin,
+    }),
+  });
+  return versTrimestreOption(ligne);
 }
 
 type NoteApi = {

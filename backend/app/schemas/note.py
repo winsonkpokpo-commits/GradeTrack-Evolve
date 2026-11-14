@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 # ---------------------------------------------------------------- Constantes
 # Plage de validité d'une note — alignée sur la contrainte PostgreSQL
@@ -13,7 +13,10 @@ from pydantic import BaseModel, ConfigDict, Field
 NOTE_VALEUR_MIN = 0.0
 NOTE_VALEUR_MAX = 20.0
 
-TypeEvaluation = Literal["devoir", "controle", "examen", "tp", "oral", "autre"]
+TypeEvaluation = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=50),
+]
 # Aligné sur la contrainte DB ``note_type_valide``.
 
 

@@ -2,12 +2,13 @@ import { redirect } from "next/navigation";
 
 import { ProgressionDashboard } from "@/components/dashboard/progression-dashboard";
 import { LogoutButton } from "@/components/logout-button";
+import { getRoleHomePath } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
-  if (user.role !== "eleve") redirect("/login");
+  if (user.role !== "eleve") redirect(getRoleHomePath(user.role));
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-12">

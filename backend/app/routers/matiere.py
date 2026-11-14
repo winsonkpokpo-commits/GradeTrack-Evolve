@@ -1,26 +1,54 @@
-"""Router Matiere — lecture seule du référentiel global (Phase 3.1).
-
-``matiere`` est un référentiel partagé (policy RLS ``matiere_select``
-en lecture publique) : tout utilisateur authentifié peut lister les
-matières. Aucune écriture ici — le CRUD complet appartient à la
-Phase 7 (admin système).
-"""
+"""Router Matiere — catalogue partagé et matières personnelles."""
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
-from app.dependencies.auth import DataClient
-from app.schemas.matiere import MatiereRead
+from app.dependencies.auth import CurrentUserId, DataClient
+from app.schemas.matiere import MatiereCreate, MatiereRead
+from app.services.eleve import get_profil_eleve
 
 router = APIRouter(prefix="/matieres", tags=["matieres"])
 
 
-@router.get("", response_model=list[MatiereRead], summary="Lister le référentiel des matières")
+@router.get("", response_model=list[MatiereRead], summary="Lister les matières disponibles")
 def list_matieres(client: DataClient) -> list[MatiereRead]:
-    """Renvoie l'intégralité du référentiel des matières, triée par nom."""
+    """Renvoie les matières visibles par l'utilisateur, triées par nom."""
     lignes = client.select_many(
         "matiere",
         columns="id,nom,code,description",
         order="nom.asc",
     )
     return [MatiereRead.model_validate(ligne) for ligne in lignes]
+
+
+@router.post(
+    "",
+    response_model=MatiereRead,
+    status_code=201,
+    summary="Créer une matière personnelle",
+)
+def create_matiere(
+    donnees: MatiereCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> MatiereRead:
+    """Crée une matière réutilisable appartenant à l'élève connecté."""
+    eleve = get_profil_eleve(client, current_user_id)
+    nom_normalise = donnees.nom.casefold()
+    existantes = client.select_many(
+        "matiere",
+        columns="nom",
+        filters={"eleve_id": str(eleve["id"])},
+    )
+    if any(str(ligne["nom"]).strip().casefold() == nom_normalise for ligne in existantes):
+        raise HTTPException(status_code=409, detail="Cette matière personnelle existe déjà.")
+
+    ligne = client.insert_one(
+        "matiere",
+        {
+            "nom": donnees.nom,
+            "description": donnees.description,
+            "eleve_id": str(eleve["id"]),
+        },
+    )
+    return MatiereRead.model_validate(ligne)

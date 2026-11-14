@@ -39,14 +39,21 @@ def _valider_matiere(client: DataClient, matiere_id: UUID) -> None:
 
 
 def _valider_trimestre(client: DataClient, trimestre_id: UUID, eleve: dict) -> None:
-    """Le trimestre doit exister et appartenir à la classe de l'élève."""
+    """La période doit exister et appartenir à la classe ou au compte de l'élève."""
     trimestre = client.select_one(
         "trimestre",
-        columns="id,classe_id",
+        columns="id,classe_id,eleve_id",
         filters={"id": str(trimestre_id)},
     )
     if trimestre is None:
         raise NotFoundError(f"Trimestre {trimestre_id} introuvable.")
+    if trimestre.get("eleve_id") is not None:
+        if str(trimestre["eleve_id"]) != str(eleve["id"]):
+            raise ForbiddenError(
+                "Cette période personnelle ne vous appartient pas.",
+                details={"trimestre_id": str(trimestre_id)},
+            )
+        return
     ma_classe_id = eleve.get("classe_id")
     if ma_classe_id is None or str(trimestre["classe_id"]) != str(ma_classe_id):
         raise ForbiddenError(

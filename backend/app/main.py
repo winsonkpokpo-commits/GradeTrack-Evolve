@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.errors import AppError
-from app.routers import classe, matiere, note, trimestre
+from app.routers import classe, matiere, note, recommandation, trimestre
 
 
 def create_app() -> FastAPI:
@@ -19,12 +19,13 @@ def create_app() -> FastAPI:
         description="Backend FastAPI — Phase 3 : Classe, Matière, Note, Trimestre.",
     )
 
-    # CORS : le frontend Next.js (localhost:3000) appelle cette API depuis le
-    # navigateur avec un en-tête Authorization — les origines sont explicites.
+    # CORS : le frontend Next.js (localhost:3000/3001) appelle cette API depuis
+    # le navigateur avec un en-tête Authorization — les origines sont explicites.
     origines_autorisees = [
         origin.strip()
         for origin in os.getenv(
-            "CORS_ORIGINES", "http://localhost:3000,http://127.0.0.1:3000"
+            "CORS_ORIGINES",
+            "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001",
         ).split(",")
         if origin.strip()
     ]
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     application.include_router(classe.router)
     application.include_router(trimestre.router)
     application.include_router(note.router)
+    application.include_router(recommandation.router)
 
     @application.get("/health", tags=["systeme"], summary="Sonde de disponibilité")
     def health() -> dict[str, str]:

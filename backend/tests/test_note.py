@@ -10,14 +10,22 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from app.dependencies.auth import get_data_client
 from tests.conftest import (
+    ELEVE_A_ID,
+    ELEVE_B_ID,
+    ELEVES,
+    MATIERES,
     MATIERE_FRA_ID,
     MATIERE_MATHS_ID,
     NOTE_A1_ID,
     NOTE_B1_ID,
+    NOTES,
+    TRIMESTRES,
     TRIMESTRE_A2_ID,
     TRIMESTRE_B1_ID,
     UTILISATEUR_A,
+    FakeSupabaseClient,
 )
 
 
@@ -143,6 +151,78 @@ def test_creation_trimestre_d_une_autre_classe_403(client_eleve_a: TestClient) -
     assert "n'appartient pas à votre classe" in erreur["message"]
 
 
+def test_creation_avec_periode_personnelle_de_l_eleve(
+    client_eleve_a: TestClient,
+) -> None:
+    periode_id = "88888888-8888-8888-8888-000000000004"
+    database = FakeSupabaseClient(
+        {
+            "eleve": [dict(ligne) for ligne in ELEVES],
+            "matiere": [dict(ligne) for ligne in MATIERES],
+            "trimestre": [
+                *[dict(ligne) for ligne in TRIMESTRES],
+                {
+                    "id": periode_id,
+                    "classe_id": None,
+                    "eleve_id": ELEVE_A_ID,
+                    "nom": "Semestre personnel",
+                    "date_debut": None,
+                    "date_fin": None,
+                },
+            ],
+            "note": [dict(ligne) for ligne in NOTES],
+        }
+    )
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+    response = client_eleve_a.post(
+        "/notes",
+        json={
+            "matiere_id": MATIERE_MATHS_ID,
+            "trimestre_id": periode_id,
+            "valeur": 10,
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["trimestre_id"] == periode_id
+
+
+def test_creation_avec_periode_personnelle_d_un_autre_eleve_403(
+    client_eleve_a: TestClient,
+) -> None:
+    periode_id = "88888888-8888-8888-8888-000000000005"
+    database = FakeSupabaseClient(
+        {
+            "eleve": [dict(ligne) for ligne in ELEVES],
+            "matiere": [dict(ligne) for ligne in MATIERES],
+            "trimestre": [
+                *[dict(ligne) for ligne in TRIMESTRES],
+                {
+                    "id": periode_id,
+                    "classe_id": None,
+                    "eleve_id": ELEVE_B_ID,
+                    "nom": "Période privée",
+                    "date_debut": None,
+                    "date_fin": None,
+                },
+            ],
+            "note": [dict(ligne) for ligne in NOTES],
+        }
+    )
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+    response = client_eleve_a.post(
+        "/notes",
+        json={
+            "matiere_id": MATIERE_MATHS_ID,
+            "trimestre_id": periode_id,
+            "valeur": 10,
+        },
+    )
+
+    assert response.status_code == 403
+    assert "ne vous appartient pas" in response.json()["error"]["message"]
+
+
 # ------------------------------------------------------------------ Validation
 
 
@@ -152,13 +232,30 @@ def test_valeur_hors_plage_422(client_eleve_a: TestClient) -> None:
         assert client_eleve_a.post("/notes", json=payload).status_code == 422
 
 
-def test_type_evaluation_invalide_422(client_eleve_a: TestClient) -> None:
+def test_type_evaluation_personnalise_accepte(client_eleve_a: TestClient) -> None:
     payload = {
         "matiere_id": MATIERE_MATHS_ID,
         "valeur": 10,
-        "type_evaluation": "interro-surprise",
+        "type_evaluation": "  Interro-surprise  ",
     }
-    assert client_eleve_a.post("/notes", json=payload).status_code == 422
+
+    response = client_eleve_a.post("/notes", json=payload)
+
+    assert response.status_code == 201
+    assert response.json()["type_evaluation"] == "Interro-surprise"
+
+
+def test_type_evaluation_vide_ou_trop_long_422(client_eleve_a: TestClient) -> None:
+    for valeur in ("   ", "x" * 51):
+        response = client_eleve_a.post(
+            "/notes",
+            json={
+                "matiere_id": MATIERE_MATHS_ID,
+                "valeur": 10,
+                "type_evaluation": valeur,
+            },
+        )
+        assert response.status_code == 422
 
 
 def test_coefficient_negatif_422(client_eleve_a: TestClient) -> None:
@@ -176,6 +273,16 @@ def test_modification_partielle(client_eleve_a: TestClient) -> None:
     corps = response.json()
     assert corps["valeur"] == 17.25
     assert corps["type_evaluation"] == "controle"  # champ non touché : inchangé
+
+
+def test_modification_type_evaluation_personnalise(client_eleve_a: TestClient) -> None:
+    response = client_eleve_a.patch(
+        f"/notes/{NOTE_A1_ID}",
+        json={"type_evaluation": "Examen blanc"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["type_evaluation"] == "Examen blanc"
 
 
 def test_detacher_le_trimestre_via_null_explicite(client_eleve_a: TestClient) -> None:

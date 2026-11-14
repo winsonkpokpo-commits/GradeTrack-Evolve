@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import {
+  creerMatierePersonnelle,
   creerNote,
+  creerTrimestrePersonnel,
   emettreMiseAJourNotes,
   fetchMatieres,
   fetchTrimestres,
@@ -27,7 +29,19 @@ export function FormulaireSaisieNote() {
   const [erreurMenus, setErreurMenus] = useState<string | null>(null);
 
   const [matiereId, setMatiereId] = useState("");
+  const [ajoutMatiereOuvert, setAjoutMatiereOuvert] = useState(false);
+  const [nomNouvelleMatiere, setNomNouvelleMatiere] = useState("");
+  const [envoiMatiere, setEnvoiMatiere] = useState(false);
+  const [erreurMatiere, setErreurMatiere] = useState<string | null>(null);
+  const [succesMatiere, setSuccesMatiere] = useState<string | null>(null);
   const [trimestreId, setTrimestreId] = useState("");
+  const [ajoutTrimestreOuvert, setAjoutTrimestreOuvert] = useState(false);
+  const [nomNouveauTrimestre, setNomNouveauTrimestre] = useState("");
+  const [dateDebutNouveauTrimestre, setDateDebutNouveauTrimestre] = useState("");
+  const [dateFinNouveauTrimestre, setDateFinNouveauTrimestre] = useState("");
+  const [envoiTrimestre, setEnvoiTrimestre] = useState(false);
+  const [erreurTrimestre, setErreurTrimestre] = useState<string | null>(null);
+  const [succesTrimestre, setSuccesTrimestre] = useState<string | null>(null);
   const [valeur, setValeur] = useState("");
   const [typeEvaluation, setTypeEvaluation] =
     useState<TypeEvaluation>("devoir");
@@ -60,6 +74,76 @@ export function FormulaireSaisieNote() {
   useEffect(() => {
     void chargerMenus();
   }, [chargerMenus]);
+
+  async function gererCreationMatiere() {
+    const nom = nomNouvelleMatiere.trim();
+    setErreurMatiere(null);
+    setSuccesMatiere(null);
+    if (nom === "") {
+      setErreurMatiere("Saisissez le nom de la matière.");
+      return;
+    }
+
+    setEnvoiMatiere(true);
+    try {
+      const matiereCreee = await creerMatierePersonnelle(nom);
+      setMatieres((actuelles) =>
+        [...actuelles, matiereCreee].sort((a, b) =>
+          a.nom.localeCompare(b.nom, "fr"),
+        ),
+      );
+      setMatiereId(matiereCreee.id);
+      setNomNouvelleMatiere("");
+      setAjoutMatiereOuvert(false);
+      setSuccesMatiere(`Matière « ${matiereCreee.nom} » ajoutée et sélectionnée.`);
+      emettreMiseAJourNotes();
+    } catch (erreur) {
+      setErreurMatiere(
+        erreur instanceof Error ? erreur.message : "Erreur inconnue.",
+      );
+    } finally {
+      setEnvoiMatiere(false);
+    }
+  }
+
+  async function gererCreationTrimestre() {
+    const nom = nomNouveauTrimestre.trim();
+    setErreurTrimestre(null);
+    setSuccesTrimestre(null);
+    if (nom === "") {
+      setErreurTrimestre("Saisissez le nom de la période.");
+      return;
+    }
+
+    setEnvoiTrimestre(true);
+    try {
+      const trimestreCree = await creerTrimestrePersonnel(
+        nom,
+        dateDebutNouveauTrimestre || null,
+        dateFinNouveauTrimestre || null,
+      );
+      setTrimestres((actuels) =>
+        [...actuels, trimestreCree].sort(
+          (a, b) =>
+            (a.dateDebut ?? "9999-12-31").localeCompare(
+              b.dateDebut ?? "9999-12-31",
+            ) || a.nom.localeCompare(b.nom, "fr"),
+        ),
+      );
+      setTrimestreId(trimestreCree.id);
+      setNomNouveauTrimestre("");
+      setDateDebutNouveauTrimestre("");
+      setDateFinNouveauTrimestre("");
+      setAjoutTrimestreOuvert(false);
+      setSuccesTrimestre(`Période « ${trimestreCree.nom} » ajoutée et sélectionnée.`);
+    } catch (erreur) {
+      setErreurTrimestre(
+        erreur instanceof Error ? erreur.message : "Erreur inconnue.",
+      );
+    } finally {
+      setEnvoiTrimestre(false);
+    }
+  }
 
   async function gererSoumission(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -137,6 +221,90 @@ export function FormulaireSaisieNote() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            aria-expanded={ajoutMatiereOuvert}
+            aria-controls="note-matiere-personnelle"
+            onClick={() => {
+              setAjoutMatiereOuvert((ouvert) => !ouvert);
+              setErreurMatiere(null);
+              setSuccesMatiere(null);
+            }}
+            className="mt-2 text-sm font-medium text-indigo-700 underline hover:text-indigo-900"
+          >
+            {ajoutMatiereOuvert
+              ? "Annuler l'ajout"
+              : "Ajouter une matière personnelle"}
+          </button>
+          <fieldset
+            id="note-matiere-personnelle"
+            hidden={!ajoutMatiereOuvert}
+            className="mt-3 space-y-2 rounded-lg border border-slate-200 p-3"
+          >
+            <legend className="px-1 text-sm font-medium text-slate-700">
+              Nouvelle matière
+            </legend>
+            <label
+              htmlFor="note-nouvelle-matiere"
+              className="block text-sm text-slate-700"
+            >
+              Nom de la matière personnelle
+            </label>
+            <input
+              id="note-nouvelle-matiere"
+              name="matiere_personnelle_nom"
+              type="text"
+              maxLength={80}
+              value={nomNouvelleMatiere}
+              onChange={(event) => {
+                setNomNouvelleMatiere(event.target.value);
+                setErreurMatiere(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  void gererCreationMatiere();
+                }
+              }}
+              aria-required="true"
+              aria-invalid={erreurMatiere ? true : undefined}
+              aria-describedby={
+                erreurMatiere
+                  ? "note-nouvelle-matiere-aide note-nouvelle-matiere-erreur"
+                  : "note-nouvelle-matiere-aide"
+              }
+              disabled={envoiMatiere}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            />
+            <p
+              id="note-nouvelle-matiere-aide"
+              className="text-xs text-slate-500"
+            >
+              Elle sera privée à votre compte et réutilisable pour vos notes.
+            </p>
+            {erreurMatiere ? (
+              <p
+                id="note-nouvelle-matiere-erreur"
+                role="alert"
+                className="text-sm text-red-700"
+              >
+                {erreurMatiere}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void gererCreationMatiere()}
+              disabled={envoiMatiere}
+              className="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {envoiMatiere ? "Création…" : "Créer et sélectionner"}
+            </button>
+          </fieldset>
+          {succesMatiere ? (
+            <p role="status" className="mt-2 text-sm text-emerald-700">
+              {succesMatiere}
+            </p>
+          ) : null}
         </div>
 
         <div>
@@ -160,6 +328,118 @@ export function FormulaireSaisieNote() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            aria-expanded={ajoutTrimestreOuvert}
+            aria-controls="note-trimestre-personnel"
+            onClick={() => {
+              setAjoutTrimestreOuvert((ouvert) => !ouvert);
+              setErreurTrimestre(null);
+              setSuccesTrimestre(null);
+            }}
+            className="mt-2 text-sm font-medium text-indigo-700 underline hover:text-indigo-900"
+          >
+            {ajoutTrimestreOuvert
+              ? "Annuler l'ajout"
+              : "Ajouter une période personnelle"}
+          </button>
+          <fieldset
+            id="note-trimestre-personnel"
+            hidden={!ajoutTrimestreOuvert}
+            className="mt-3 space-y-2 rounded-lg border border-slate-200 p-3"
+          >
+            <legend className="px-1 text-sm font-medium text-slate-700">
+              Nouvelle période
+            </legend>
+            <label
+              htmlFor="note-nouveau-trimestre"
+              className="block text-sm text-slate-700"
+            >
+              Nom de la période
+            </label>
+            <input
+              id="note-nouveau-trimestre"
+              name="trimestre_personnel_nom"
+              type="text"
+              maxLength={80}
+              required
+              value={nomNouveauTrimestre}
+              onChange={(event) => {
+                setNomNouveauTrimestre(event.target.value);
+                setErreurTrimestre(null);
+              }}
+              aria-invalid={erreurTrimestre ? true : undefined}
+              aria-describedby={
+                erreurTrimestre
+                  ? "note-nouveau-trimestre-aide note-nouveau-trimestre-erreur"
+                  : "note-nouveau-trimestre-aide"
+              }
+              disabled={envoiTrimestre}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            />
+            <p
+              id="note-nouveau-trimestre-aide"
+              className="text-xs text-slate-500"
+            >
+              Facultatif : ajoutez des dates pour mieux organiser vos notes.
+            </p>
+            <label
+              htmlFor="note-nouveau-trimestre-debut"
+              className="block text-sm text-slate-700"
+            >
+              Date de début (optionnelle)
+            </label>
+            <input
+              id="note-nouveau-trimestre-debut"
+              name="trimestre_personnel_date_debut"
+              type="date"
+              value={dateDebutNouveauTrimestre}
+              onChange={(event) =>
+                setDateDebutNouveauTrimestre(event.target.value)
+              }
+              disabled={envoiTrimestre}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            />
+            <label
+              htmlFor="note-nouveau-trimestre-fin"
+              className="block text-sm text-slate-700"
+            >
+              Date de fin (optionnelle)
+            </label>
+            <input
+              id="note-nouveau-trimestre-fin"
+              name="trimestre_personnel_date_fin"
+              type="date"
+              value={dateFinNouveauTrimestre}
+              onChange={(event) =>
+                setDateFinNouveauTrimestre(event.target.value)
+              }
+              disabled={envoiTrimestre}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            />
+            {erreurTrimestre ? (
+              <p
+                id="note-nouveau-trimestre-erreur"
+                role="alert"
+                className="text-sm text-red-700"
+              >
+                {erreurTrimestre}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void gererCreationTrimestre()}
+              disabled={envoiTrimestre}
+              className="rounded-lg border border-indigo-300 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {envoiTrimestre ? "Création…" : "Créer et sélectionner"}
+            </button>
+          </fieldset>
+          {succesTrimestre ? (
+            <p role="status" className="mt-2 text-sm text-emerald-700">
+              {succesTrimestre}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -194,29 +474,34 @@ export function FormulaireSaisieNote() {
           >
             Type d'évaluation
           </label>
-          <select
+          <input
             id="note-type-evaluation"
+            name="type_evaluation"
+            type="text"
+            list="note-types-evaluation"
             value={typeEvaluation}
-            onChange={(event) =>
-              setTypeEvaluation(event.target.value as TypeEvaluation)
-            }
+            onChange={(event) => setTypeEvaluation(event.target.value)}
+            maxLength={50}
+            required
+            aria-describedby="note-type-evaluation-aide"
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          />
+          <datalist id="note-types-evaluation">
+            {["devoir", "controle", "examen", "tp", "oral", "autre"].map(
+              (valeurType) => (
+                <option key={valeurType} value={valeurType}>
+                  {valeurType}
+                </option>
+              ),
+            )}
+          </datalist>
+          <p
+            id="note-type-evaluation-aide"
+            className="mt-1 text-xs text-slate-500"
           >
-            {(
-              [
-                "devoir",
-                "controle",
-                "examen",
-                "tp",
-                "oral",
-                "autre",
-              ] as const
-            ).map((valeurType) => (
-              <option key={valeurType} value={valeurType}>
-                {valeurType}
-              </option>
-            ))}
-          </select>
+            Choisissez une suggestion ou saisissez un autre type (50 caractères
+            maximum).
+          </p>
         </div>
 
         <div>

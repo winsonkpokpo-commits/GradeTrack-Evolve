@@ -6,43 +6,36 @@
 
 ## Mise a jour du 14 novembre 2026
 
-- L'utilisateur confirme que la connexion et l'authentification sont fluides. Cette confirmation couvre le parcours d'authentification, pas encore la phase 3.3 (creation, affichage et persistance d'une note).
-- L'audit confirme que `/dashboard/notes` utilise le formulaire et la liste existants, qui appellent l'API FastAPI via `NEXT_PUBLIC_API_URL`.
-- La valeur locale de `NEXT_PUBLIC_API_URL` pointait vers `http://localhost:3001`, alors que `.env.example` configure l'API sur `http://localhost:8000`. La valeur de `.env.local` a ete corrigee vers `http://localhost:8000` (ce fichier reste ignore par Git).
-- Le navigateur controle ici n'a pas de session authentifiee et aucun serveur n'ecoutait sur les ports 3000, 3001 ou 8000 au moment du controle. Le test manuel de 3.3 reste donc a faire dans la session de test de l'utilisateur. Le backend autorise par defaut CORS sur le port 3000 ; si Next.js tourne sur 3001, ajouter cette origine a `CORS_ORIGINES` avant le test.
-- A la demande de l'utilisateur, le travail 3.4 a demarre avant la confirmation manuelle de 3.3. `app/dashboard/page.tsx` et `components/dashboard/progression-dashboard.tsx` affichent maintenant les moyennes ponderees reelles, les moyennes par matiere, l'evolution chronologique et les etats chargement/erreur/vide. Ne pas declarer 3.3 ou 3.4 validees sans parcours navigateur et resultats connus.
+- La saisie et la persistance d'une note, ainsi que la creation d'une periode personnelle, ont ete verifiees dans le navigateur. Les migrations 0006 a 0008 ont ete appliquees a Supabase avec l'accord de l'utilisateur ; celui-ci avait indique avoir execute 0005.
+- La phase 3.4 a ete verifiee avec des notes reelles connues : moyenne ponderee 15/20, moyennes par matiere 14 et 16, deux points d'evolution.
+- La phase 3.5 est implementee : export CSV des notes chargees avec les filtres actifs et impression au format PDF via le navigateur.
+- Tests de la liste et de l'export : 9/9 passent, avec protection contre l'injection de formules CSV ; `npm.cmd run typecheck` passe ; tests backend `test_note.py` : 22/22 passent, incluant la separation des donnees entre eleves.
+- Apres l'ajout de l'API Phase 4, la suite complete `backend/tests` passe : 57 tests ; un avertissement preexistant de deprecation Starlette/httpx est affiche.
+- Au dernier controle, Next.js repond sur le port 3000, FastAPI `/health` sur le port 8000 repond 200 et le navigateur authentifie affiche `/dashboard/notes`. Le dialogue d'impression et l'enregistrement effectif d'un PDF ne sont pas encore testes manuellement.
+- Phase 4 : décision reçue pour une génération déterministe via l'API authentifiée, sans fournisseur externe ni clé privilégiée, avec lecture réservée à l'élève concerné et à l'admin système. L'API et la migration locale 0009 sont préparées ; Supabase production n'a pas été modifié.
+- La roadmap unifiee `.docx` citee dans les sources n'est pas presente dans le workspace ; le perimetre disponible est le resume de phase 4 (statistiques, recommandations, persistance et erreurs).
 
 ## 1. Conclusion rapide
 
-GradeTrack Evolve se trouve au **jalon A de la roadmap unifiée : stabiliser le parcours élève et vérifier le socle avant d’élargir le produit**. Une première inscription et une connexion ont réussi dans l’aperçu intégré de VS Code. La route `/dashboard` répond, mais le tableau de bord est encore un placeholder : il n’affiche pas les notes, les moyennes, la progression ni d’action utile pour commencer.
+Les phases **3.3 (saisie, liste et persistance), 3.4 (tableau de bord) et 3.5 (exports)** sont implementees et validees selon les preuves consignees ci-dessous. Le parcours de notes est accessible depuis `/dashboard/notes`, et le tableau de bord est alimente par les donnees reelles.
 
-La prochaine étape recommandée est donc :
+La décision d'accès de phase 4 est prise : seuls l'élève concerné et l'admin système peuvent lire les recommandations ; l'API authentifiée les génère de façon déterministe à partir des notes de l'élève courant. La migration 0009 est locale et ne doit pas être appliquée à Supabase production sans autorisation distincte. Cette phase originale reste distincte du Notebook AI-1 à AI-7.
 
-1. vérifier le parcours réel **connexion → saisie d’une note → affichage → rechargement** de la phase 3.3 ;
-2. corriger les éventuels blocages d’API ou d’environnement dans ce parcours ;
-3. terminer la phase originale **3.4**, en transformant le placeholder en tableau de bord alimenté par les notes ;
-4. vérifier les graphiques avec des résultats connus avant d’annoncer la phase 3.4 comme terminée.
+## 2. Verification observee dans cette reprise
 
-La piste IA ne remplace pas ces engagements. Elle reste parallèle : commencer son cadrage **AI-0** pendant la stabilisation, puis construire Notebook et RAG lorsque les frontières de données, le parcours élève et les accès sont suffisamment clairs. Aucun jalon original n’est supprimé ou considéré comme reporté.
-
-## 2. Ce qui a été vérifié maintenant
-
-Les points ci-dessous proviennent de l’aperçu intégré ouvert dans le vrai workspace VS Code, sur `http://localhost:3001`, et de sa sortie de développement visible. Ce sont des observations de cette session, différentes des états plus anciens consignés dans le handover.
-
-| Élément | Observation du 13 nov. 2026 | Ce que cela permet de conclure |
+| Élément | Observation du 14 nov. 2026 | Ce que cela permet de conclure |
 |---|---|---|
-| Inscription | L’utilisateur a indiqué que l’inscription avait réussi ; la sortie Next.js montre `POST /inscription 200`. | Un parcours d’inscription a fonctionné dans cette configuration. Cela ne vérifie pas tous les réglages de confirmation d’adresse ni les autres rôles. |
-| Connexion | L’utilisateur a confirmé la connexion ; la sortie montre `POST /login 303`. | La redirection après connexion s’est produite. |
-| Tableau de bord | `GET /dashboard 200`; le document VS Code affiche « Tableau de bord », « ÉLÈVE », « Se déconnecter », le texte « Vos notes et votre progression académique apparaîtront ici » et le compte connecté. | L’accès protégé fonctionne pour cette session ; l’écran est encore vide et provisoire. |
-| Données académiques | Aucune note, moyenne, matière, courbe ou tâche de révision n’est visible dans le tableau. | Il faut encore vérifier la phase 3.3 et l’alimentation des données avant d’attribuer cette absence à un bug de graphique. |
-| Serveur local | Le site visible est sur le port `3001`. `npm run dev` a d’abord été bloqué par PowerShell ; `npm.cmd run dev` a démarré Next.js. | Garder le port réellement affiché dans VS Code. Ne pas confondre cet aperçu avec une autre instance sur `3000`. |
-| Dépôt | VS Code affiche **5 changements en attente** dans le contrôle de code source. | État exact des fichiers, distinction indexé/non indexé et contenu des différences à relever avant toute modification par un agent. Aucun commit n’a été créé par cette session. |
+| Saisie et liste 3.3 | Le formulaire et la liste sont disponibles sur `/dashboard/notes`. La periode personnelle « semestre » est visible apres rechargement ; les notes existantes persistent. | La creation et la lecture de donnees académiques personnelles fonctionnent dans le parcours manuel deja valide. |
+| Tableau de bord 3.4 | Deux notes reelles de deux matieres ont donne une moyenne ponderee de 15/20, des moyennes matiere de 14 et 16, et deux points d'evolution. | Les calculs et la visualisation utilisent les notes reelles, pas des valeurs fictives. |
+| Export CSV 3.5 | Les tests du composant activent le filtre de periode et verifient que le fichier Blob ne contient que les notes retournees pour ce filtre. Les tests de format couvrent les colonnes, l'echappement, la neutralisation des formules, les dates, les commentaires et le BOM UTF-8. | L'export respecte les donnees deja chargees par l'API authentifiee et les filtres actifs. |
+| Export PDF 3.5 | Le bouton declenche `window.print()` ; la feuille d'impression limite le document a la table des notes et inclut les coefficients/commentaires. | L'utilisateur peut utiliser « Enregistrer au format PDF » dans la boite d'impression du navigateur. Le dialogue et le fichier final ne sont pas valides manuellement. |
+| Confidentialite notes | `pytest backend/tests/test_note.py -q` : 22 tests passent, dont la lecture interdite d'une note appartenant a un autre eleve. | L'export client ne cree pas de nouvel endpoint : il utilise le meme `/notes` avec jeton et controles backend/RLS existants. |
+| API recommandations Phase 4 | Suite backend complète : 57 tests passent, dont 8 tests de génération, idempotence séquentielle, authentification, droits élève/admin et refus parent/personnel. | Le calcul utilise les notes de l'élève résolu depuis le JWT ; la génération ne reçoit pas d'identifiant d'élève du client. Le test SQL RLS/grants est préparé mais non exécuté. |
+| Tests frontend | Les tests cibles de la liste et du CSV : 9/9 passent ; `npm.cmd run typecheck` passe. | Le code cible est type et teste. Le build complet n'a pas ete relance. |
+| Services | `http://localhost:3000` repond 200 ; `http://localhost:8000/health` repond 200 ; la page authentifiee `/dashboard/notes` affiche les actions d'export. | Frontend et API sont accessibles au dernier controle ; ne pas relancer une instance sur un port deja occupe. |
+| Migrations | L'utilisateur indique avoir execute 0005 ; 0006 a 0008 ont ete appliquees avec son accord et l'historique 0001 a 0008 a ete enregistre. | Ne pas reappliquer ni modifier la base de production pour refaire la validation. |
 
-### Point d’environnement à contrôler en premier
-
-Le handover décrit l’API FastAPI sur `http://localhost:8000`. L’éditeur VS Code montrait `NEXT_PUBLIC_API_URL=http://localhost:3001` dans `.env.local` lors de l’inspection. Cela peut être intentionnel, mais si l’application utilise cette variable pour joindre FastAPI, elle pointe alors vers le serveur Next.js et non vers le backend attendu. **C’est une piste à vérifier, pas encore un diagnostic confirmé.** Ne pas afficher ni copier les autres valeurs de `.env.local` : elles peuvent contenir des clés.
-
-L’exécution du frontend est confirmée ; l’état du serveur FastAPI, son port réel et sa connexion depuis le navigateur ne sont pas encore confirmés.
+Ne jamais imprimer les valeurs de `.env.local` ; ce fichier reste ignore par Git. Utiliser la racine du depot ouverte dans le workspace au lieu d'un chemin absolu lie au profil d'une machine.
 
 ## 3. Position par rapport à la roadmap unifiée
 
@@ -53,11 +46,12 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 | Phase 1 — schéma, tables et RLS initiales | Terminée selon le handover | Le handover décrit la migration initiale comme complète. Le SQL n’a pas été réaudité dans cette mise à jour. |
 | Phase 2 — fondations, Supabase Auth, rôles et middleware | Terminée selon le handover ; une inscription et une connexion réussissent maintenant dans le navigateur VS Code | Vérifier que les lignes de profil et d’élève sont provisionnées correctement, que le rôle est bon et que le comportement reste valide avec la confirmation d’adresse configurée. La correction durable du provisionnement n’est pas confirmée ici. |
 | Phase 3.1 — lecture Classe/Matière | Terminée et validée selon le handover | Garder les règles de possession : Matière est un référentiel partagé ; Classe appartient à l’établissement ; l’élève a un accès en lecture seule. |
-| Phase 3.2 — notes/trimestres côté backend | Terminée ; 36/36 tests pytest rapportés | Le trimestre peut rester nul pour l’élève B2C autonome sans classe. Ne pas rendre cette valeur obligatoire. Les tests n’ont pas été relancés aujourd’hui. |
-| Phase 3.3 — saisie et liste des notes | Code livré, validation manuelle toujours ouverte | Le login ayant fonctionné, reprendre maintenant le parcours de saisie : créer une note, la retrouver dans la liste, recharger et confirmer sa persistance. |
-| Phase 3.4 — visualisation du tableau de bord | **À réaliser** ; placeholder observé | Construire les moyennes par matière et l’évolution à partir des notes réelles. Afficher un état vide guidé lorsqu’il n’y a pas encore de note, sans inventer de résultats. |
-| Phase 3.5 — export CSV/PDF | Pas commencé selon le handover | Dépend des notes et du filtre de trimestre ; vérifier les colonnes/export et le refus d’accès aux données d’un autre élève. |
-| Phase 4 — IA légère originale (stats, recommandation, persistance, erreurs) | Pas commencée selon le handover | Conserver cette piste originale même après l’ajout du Notebook. Dépend des statistiques et du parcours données. |
+| Phase 3.2 — notes/trimestres côté backend | Terminée ; 36/36 tests pytest rapportés historiquement ; `test_note.py` relancé ici (22/22) | Le trimestre peut rester nul pour l’élève B2C autonome sans classe. Ne pas rendre cette valeur obligatoire. La suite backend complète n’a pas été relancée. |
+| Phase 3.3 — saisie et liste des notes | Implementee et validee manuellement | Creation, apparition dans la liste et persistance apres rechargement ont ete verifiees ; les matieres, periodes et types d'evaluation personnalisables sont disponibles. |
+| Phase 3.4 — visualisation du tableau de bord | Implementee et validee sur des notes reelles connues | Moyenne ponderee 15/20, moyennes par matiere 14 et 16, evolution sur deux points. |
+| Phase 3.5 — export CSV/PDF | Implemente ; tests cibles passes (9/9) | CSV filtre par matiere/periode avec colonnes controlees et protection formule ; PDF via impression navigateur. Les tests backend confirment l'interdiction de lire la note d'un autre eleve (22/22). |
+| Extension après stabilisation de 3.3–3.5 — modèle académique configurable | À cadrer, sans bloquer la stabilisation actuelle | Permettre le choix du calendrier (trimestre, semestre ou période personnalisée), la personnalisation des matières et des types d’évaluation (dont examen blanc), puis prévoir un parcours supérieur avec UE, ECUE et crédits. Définir les règles de calcul, les rôles autorisés à personnaliser et l’impact sur les moyennes avant toute migration de schéma. |
+| Phase 4 — IA légère originale (stats, recommandation, persistance, erreurs) | Tranche backend locale préparée ; vérification SQL et raccordement UI à faire | Décision : lecture élève concerné/admin ; génération déterministe et insertion limitée à l'élève courant. API `GET /recommandations` et `POST /recommandations/generer`, migration 0009 et tests sont ajoutés ; rien n'a été appliqué à Supabase production. |
 | Phase 5 — disponibilité et plans d’étude | Pas commencée selon le handover | Les plans restent des données privées de l’élève. Les sessions proposées doivent respecter les créneaux choisis. |
 | Phase 6 — ressources extrascolaires | Pas commencée selon le handover | Amorçage du catalogue, correspondance par tags, affichage et feedback. |
 | Phase 7 — établissement, professeur, liaison et temps réel | Pas commencée selon le handover | Revue humaine des accès RLS avant l’ouverture des données de notes aux rôles scolaires. |
@@ -67,52 +61,40 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 
 ### Dette et risques à ne pas perdre de vue
 
-- **TypeScript / build :** le handover indique que `npx tsc --noEmit` avait trouvé 11 erreurs dans trois fichiers préexistants de phase 2. Leur état actuel n’a pas été revérifié. Tant que le typecheck et le build ne sont pas relancés, considérer ce risque comme ouvert.
-- **Provisionnement Supabase :** le handover a décrit des chemins d’inscription qui pouvaient laisser manquer les profils ou la ligne `eleve`. L’inscription réussie aujourd’hui est un bon smoke test, mais ne prouve pas que chaque chemin est durablement corrigé. Ne pas relancer de suppression ou de modification SQL en production pour tester.
+- **TypeScript / build :** `npm.cmd run typecheck` passe dans cette reprise. Le build complet n'a pas ete relance ; ne pas le presenter comme valide.
+- **Provisionnement Supabase :** le handover historique a decrit des chemins d'inscription a revoir. Les parcours existants sont utilisables, mais aucun audit exhaustif de tous les modes de confirmation ou roles n'a ete refait ici. Ne pas relancer de suppression ou de modification SQL en production pour tester.
 - **Accès et confidentialité :** toute donnée de note, de plan, de recommandation et tout document de cours doit rester attaché au bon élève et protégé par RLS. Avant d’ajouter le Notebook, lire les migrations SQL réelles et vérifier les politiques ; ne pas déduire un champ d’accès à partir du nom d’une table.
-- **Référentiel Matière :** le handover signale qu’aucune étape ne définit clairement qui initialise le catalogue de matières. Décider si un seed suffit et consigner cette décision avant que le tableau de bord ou l’onboarding en dépendent.
-- **Vérification :** une lecture de code ou un rendu visuel ne prouve pas qu’une fonctionnalité marche de bout en bout. Consigner séparément le statut du code, des tests automatisés et de la vérification dans l’application.
+- **Référentiel Matière :** l'utilisateur indique avoir applique `0005_seed_catalogue_matieres.sql`. Les migrations 0006 a 0008 ajoutent les matieres/periodes personnelles et les types libres ; elles ont ete appliquees avec son accord. Toute nouvelle migration doit respecter la possession et les regles de calcul.
+- **Vérification :** distinguer le code, les tests automatises et le controle navigateur. Pour 3.5, le CSV est teste dans Vitest ; l'impression PDF est testee par l'appel a `window.print()`, mais le dialogue et le fichier final restent a essayer sur le navigateur cible.
 - **Capacité et budget :** le contexte fourni décrit une machine limitée (4 Go de RAM, HDD) et un budget nul. Limiter les tâches aux fichiers nécessaires ; préférer les tests ciblés et un modèle cloud gratuit vérifié au moment de l’usage. Ne pas miser sur un modèle local lourd.
 - **Calendrier concours :** les dates et critères de la compétition présents dans les sources sont un instantané de préparation. Revalider le règlement officiel, l’éligibilité, les pièces demandées et les dates avant de planifier la soumission.
 
 ## 4. Prochaine étape concrète
 
-### Étape 0 — sécuriser le point de départ (lecture seule)
+La file opérationnelle a clos les tâches 3.3 à 3.5. La décision Phase 4 est reçue ; `start-phase-4-ai` couvre la génération déterministe authentifiée et son isolation. La migration 0009 et les tests SQL sont préparés localement. Le document `.docx` original cité par les sources est absent du workspace ; les exigences disponibles sont celles résumées dans ce rapport.
 
-Avant de déléguer du code, relever dans le dépôt réel :
+### Décision retenue — persistance des recommandations de phase 4
 
-1. `git status --short` et la liste des différences ; ne pas réinitialiser, nettoyer, écraser ou committer automatiquement ;
-2. les fichiers réellement présents sous `app/dashboard/notes`, `components/notes` et `lib/api/notes.ts` ;
-3. la variable `NEXT_PUBLIC_API_URL` **sans imprimer les secrets**, le port réellement utilisé par FastAPI et les routes de notes ;
-4. si le rôle et les lignes `utilisateur`/`eleve` du compte sont créés par un trigger ou par une action applicative ; inspecter les migrations avant toute conclusion.
+La table `recommandation_ia` est déjà dans `0001_schema_initial.sql`. La décision de l'utilisateur est de restreindre la lecture à l'élève concerné et à l'admin système, sans parent ni personnel scolaire lié. La migration 0009 remplace sa policy de lecture et autorise l'insertion uniquement lorsque `eleve_id = current_eleve_id()` ; les policies de modification/suppression restent admin-only.
 
-**Résultat attendu :** une courte fiche des changements préexistants, de l’API utilisée par la saisie des notes, des commandes de vérification disponibles et des éventuels blocages. Pas de modification de code pendant cette étape.
+- **Génération :** `POST /recommandations/generer` ne prend pas d'identifiant d'élève ; il résout le profil à partir du JWT, calcule les moyennes pondérées générale et par matière, puis persiste un conseil pour toute moyenne sous 10/20. Les appels répétés évitent de réinsérer une recommandation au contenu identique.
+- **Lecture :** `GET /recommandations` liste les recommandations de l'élève courant. Un admin doit fournir `eleve_id` explicitement ; le filtre RLS demeure actif.
+- **Limite acceptée de l'option A :** un élève autorisé à insérer ses propres lignes peut aussi insérer directement du contenu arbitraire dans ces lignes via l'API Supabase avec son JWT. La règle garantit l'isolation inter-élèves, pas l'origine du texte. Aucun secret privilégié n'est utilisé.
+- **Suite UI :** aucune interface de consultation/génération n'a été modifiée dans cette tranche ; le raccordement UI reste à faire après validation des contrôles backend.
 
-### Étape 1 — fermer la phase 3.3 avec un test manuel simple
+La migration 0009 révoque les grants `PUBLIC`/`anon` et rétablit les privilèges SQL nécessaires au rôle `authenticated`, sous les policies RLS. Les grants réels de la base distante ne sont pas vérifiés ; la migration n'a pas été exécutée localement faute de CLI Supabase/Docker disponibles, et elle n'a pas été appliquée en production. Toute application à Supabase production demandera une autorisation séparée.
 
-Avec le compte de test déjà créé, ouvrir `/dashboard/notes`, saisir une note dans une matière disponible, la voir apparaître, recharger la page et confirmer qu’elle est toujours là. Si l’élève autonome ne dispose pas encore d’une matière, arrêter et signaler le besoin de bootstrap du référentiel ; ne pas fabriquer un nouvel endpoint ou modifier le schéma pour contourner le problème.
+### Résumé de recherche sécurité (14 novembre 2026)
 
-**Porte de sortie :** la note est conservée après rechargement et l’accès reste limité au compte de l’élève. Si un backend indisponible ou une mauvaise URL empêche le test, corriger d’abord la configuration et refaire le même parcours.
+- **[OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) :** moindre privilège, refus par défaut, autorisation vérifiée à chaque requête et tests des permissions.
+- **[OWASP API1:2023 (BOLA)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) :** chaque endpoint qui reçoit un identifiant doit vérifier l'accès à l'objet ; l'identifiant ne suffit pas comme preuve d'autorisation.
+- **[Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) :** les grants déterminent si une opération est permise au rôle SQL ; les policies déterminent sur quelles lignes. Les tests doivent couvrir les cas allow et deny pour les opérations exposées.
+- **[Clés API Supabase](https://supabase.com/docs/guides/getting-started/api-keys) :** la clé `secret`/`service_role` contourne RLS. Elle ne doit jamais atteindre le navigateur ; tout endpoint serveur qui l'utilise doit appliquer ses propres contrôles d'authentification et d'appartenance.
+- **[NIST SP 800-53 Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) :** catalogue de contrôles sécurité/confidentialité ; il complète les règles applicatives, sans déterminer à lui seul l'audience produit de cette table.
+- **Modern Web Guidance (`privacy`, `security`) :** minimiser les données, limiter leur usage au but prévu, éviter un fournisseur tiers inutile et traiter les protections navigateur comme un complément — pas comme un remplacement de l'autorisation backend/RLS.
+- **Limite de portée de la revue initiale :** revue des migrations et du code local, pas un pentest. La préparation de la migration et de l'API décrite ci-dessus est postérieure à cette recherche ; les tests SQL restent à exécuter localement.
 
-### Étape 2 — implémenter la phase originale 3.4
-
-Une fois 3.3 vérifiée, transformer `/dashboard` en vue de progression alimentée par les données réelles :
-
-- accueil élève avec une prochaine action claire ;
-- moyenne générale et moyennes par matière, avec mention du nombre de notes utilisées ;
-- évolution des notes dans le temps lorsque l’historique est suffisant ;
-- filtres matière/trimestre si les données et l’API les supportent ;
-- état vide utile avec bouton vers la saisie si l’élève n’a aucune note ;
-- chargement, erreur d’API et cas sans trimestre gérés sans écran blanc ;
-- entrée visible vers la saisie/listing des notes.
-
-Ne pas remplir les cartes avec des chiffres fictifs. Le Notebook peut apparaître comme une fonctionnalité à venir uniquement si le produit le souhaite, avec un statut clairement présenté ; ne pas simuler une IA déjà connectée.
-
-**Porte de sortie :** vérifier les moyennes sur un jeu de notes connu pour au moins deux matières ; vérifier l’évolution avec plusieurs notes ; vérifier les vues vide, chargement et erreur ; s’assurer qu’une panne du backend ne casse pas la navigation ou l’authentification.
-
-### Étape 3 — poursuivre sans effacer les engagements
-
-Après 3.4, le chemin original continue avec 3.5, puis les phases 4, 5, 6, 7 et 8 selon leurs dépendances et contrôles de sécurité. En parallèle, démarrer AI-0 (décisions produit, confidentialité et données), puis AI-1/AI-2 pour un Notebook limité à une matière et un petit corpus. Le premier prototype de concours doit prouver une boucle complète : document de cours → réponse citée → diagnostic par concept → exercice ciblé → réévaluation → progression visible.
+AI-0 (cadrage produit/confidentialité) et le Notebook AI-1 à AI-7 restent distincts. Ils complètent les phases originales et ne les remplacent pas.
 
 ## 5. Partage du travail entre les agents
 
@@ -154,6 +136,26 @@ Cline conserve ses tâches, checkpoints et l’estimation d’usage ; ses propre
 Cela réduit le contexte répété, évite de payer deux modèles pour le même travail et garde une seule source de vérité dans le dépôt.
 
 ## 6. Prompts de reprise prêts à copier
+
+### Agent VS Code — suite de phase 4
+
+```text
+Projet : GradeTrack-Evolve, racine du dépôt ouverte dans le workspace.
+Objectif unique : raccorder l'API de recommandations déjà préparée à l'interface
+élève, puis valider les états chargement, vide, erreur et persistance.
+
+Le choix produit est confirmé : recommandations déterministes via l'API
+authentifiée, lecture limitée à l'élève concerné et à l'admin système, écriture
+élève sur ses propres lignes seulement. L'API n'utilise aucune clé privilégiée
+ni fournisseur externe. La migration 0009 et les tests backend/SQL sont déjà
+préparés localement ; ne les applique pas à Supabase production.
+
+Après implémentation, ajoute seulement les tests du comportement introduit,
+lance les contrôles ciblés, puis mets à jour le rapport, HANDOFF_VSCODE_AGENT.md
+et la file de tâches. Ne committe pas et ne masque pas un contrôle non exécuté.
+```
+
+> Les trois prompts qui suivent sont conservés comme historique de travail 3.3/3.4 ; ils ne sont plus les prochaines tâches.
 
 ### A. Cline — audit local en lecture seule
 
@@ -246,8 +248,8 @@ Commencer avec une seule matière, un petit nombre de documents et un test super
 
 ### Niveaux de confiance
 
-- Les résultats visibles de `/inscription`, `/login` et `/dashboard` dans VS Code sont des **observations directes de cette session**.
-- Les statuts des phases 1–8, tests 36/36 et 11 erreurs TypeScript sont **rapportés par le handover** ; ils n’ont pas été rejoués ici.
+- Les résultats visibles de `/inscription`, `/login` et `/dashboard` sont des **observations historiques** des reprises précédentes. Les contrôles directs de cette reprise sont détaillés à la section 2.
+- Les statuts des phases 1–8 et les anciens résultats 36/36 sont **rapportés par le handover** ; la suite backend complète n’a pas été rejouée ici. Cette reprise a relancé `test_note.py` (22/22), les tests frontend ciblés (9/9) et le typecheck.
 - AI-0 à AI-7, l’ordre de travail, les critères de succès et les conseils d’usage des agents sont des **recommandations**. Ils ne sont pas des engagements de date ou des tâches déjà codées.
 - Les règles, dates et critères de la compétition doivent être revérifiés auprès de sa source officielle avant toute soumission.
 

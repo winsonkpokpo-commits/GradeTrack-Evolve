@@ -10,14 +10,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FormulaireSaisieNote } from "@/components/notes/FormulaireSaisieNote";
 
 const mocks = vi.hoisted(() => ({
+  creerMatierePersonnelle: vi.fn(),
   creerNote: vi.fn(),
+  creerTrimestrePersonnel: vi.fn(),
   emettreMiseAJourNotes: vi.fn(),
   fetchMatieres: vi.fn(),
   fetchTrimestres: vi.fn(),
 }));
 
 vi.mock("@/lib/api/notes", () => ({
+  creerMatierePersonnelle: mocks.creerMatierePersonnelle,
   creerNote: mocks.creerNote,
+  creerTrimestrePersonnel: mocks.creerTrimestrePersonnel,
   emettreMiseAJourNotes: mocks.emettreMiseAJourNotes,
   fetchMatieres: mocks.fetchMatieres,
   fetchTrimestres: mocks.fetchTrimestres,
@@ -51,6 +55,17 @@ afterEach(cleanup);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.creerMatierePersonnelle.mockResolvedValue({
+    id: "m2",
+    nom: "Informatique",
+    code: null,
+  });
+  mocks.creerTrimestrePersonnel.mockResolvedValue({
+    id: "t2",
+    nom: "Semestre personnel",
+    dateDebut: "2026-01-01",
+    dateFin: "2026-06-30",
+  });
   mocks.fetchMatieres.mockResolvedValue([{ id: "m1", nom: "Maths", code: "MAT" }]);
   mocks.fetchTrimestres.mockResolvedValue([
     { id: "t1", nom: "T1", dateDebut: null, dateFin: null },
@@ -99,6 +114,27 @@ describe("FormulaireSaisieNote", () => {
     ).toBeInTheDocument();
   });
 
+  it("soumet un type d'évaluation personnalisé", async () => {
+    await rendreFormulaire();
+
+    fireEvent.change(screen.getByLabelText("Matière"), {
+      target: { value: "m1" },
+    });
+    fireEvent.change(screen.getByLabelText("Valeur"), {
+      target: { value: "15" },
+    });
+    fireEvent.change(screen.getByLabelText("Type d'évaluation"), {
+      target: { value: "Interro-surprise" },
+    });
+    soumettreFormulaire();
+
+    await waitFor(() =>
+      expect(mocks.creerNote).toHaveBeenCalledWith(
+        expect.objectContaining({ typeEvaluation: "Interro-surprise" }),
+      ),
+    );
+  });
+
   it("affiche l'erreur renvoyée par l'API au lieu du succès", async () => {
     mocks.creerNote.mockRejectedValue(new Error("Valeur hors échelle"));
     await rendreFormulaire();
@@ -113,5 +149,104 @@ describe("FormulaireSaisieNote", () => {
 
     expect(await screen.findByText("Valeur hors échelle")).toBeInTheDocument();
     expect(mocks.emettreMiseAJourNotes).not.toHaveBeenCalled();
+  });
+
+  it("crée puis sélectionne une matière personnelle", async () => {
+    await rendreFormulaire();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ajouter une matière personnelle" }),
+    );
+    fireEvent.change(screen.getByLabelText("Nom de la matière personnelle"), {
+      target: { value: "  Informatique  " },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Créer et sélectionner" }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.creerMatierePersonnelle).toHaveBeenCalledWith(
+        "Informatique",
+      ),
+    );
+    expect(await screen.findByLabelText("Matière")).toHaveValue("m2");
+    expect(
+      await screen.findByText("Matière « Informatique » ajoutée et sélectionnée."),
+    ).toHaveAttribute("role", "status");
+    expect(mocks.emettreMiseAJourNotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("annonce les erreurs lors de l'ajout d'une matière personnelle", async () => {
+    mocks.creerMatierePersonnelle.mockRejectedValue(
+      new Error("Cette matière existe déjà."),
+    );
+    await rendreFormulaire();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ajouter une matière personnelle" }),
+    );
+    fireEvent.change(screen.getByLabelText("Nom de la matière personnelle"), {
+      target: { value: "Informatique" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Créer et sélectionner" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Cette matière existe déjà.",
+    );
+  });
+
+  it("crée puis sélectionne une période personnelle", async () => {
+    await rendreFormulaire();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ajouter une période personnelle" }),
+    );
+    fireEvent.change(screen.getByLabelText("Nom de la période"), {
+      target: { value: "  Semestre personnel  " },
+    });
+    fireEvent.change(screen.getByLabelText("Date de début (optionnelle)"), {
+      target: { value: "2026-01-01" },
+    });
+    fireEvent.change(screen.getByLabelText("Date de fin (optionnelle)"), {
+      target: { value: "2026-06-30" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Créer et sélectionner" }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.creerTrimestrePersonnel).toHaveBeenCalledWith(
+        "Semestre personnel",
+        "2026-01-01",
+        "2026-06-30",
+      ),
+    );
+    expect(await screen.findByLabelText(/Trimestre/)).toHaveValue("t2");
+    expect(
+      await screen.findByText("Période « Semestre personnel » ajoutée et sélectionnée."),
+    ).toHaveAttribute("role", "status");
+  });
+
+  it("annonce les erreurs lors de l'ajout d'une période personnelle", async () => {
+    mocks.creerTrimestrePersonnel.mockRejectedValue(
+      new Error("Cette période existe déjà."),
+    );
+    await rendreFormulaire();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ajouter une période personnelle" }),
+    );
+    fireEvent.change(screen.getByLabelText("Nom de la période"), {
+      target: { value: "Session" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Créer et sélectionner" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Cette période existe déjà.",
+    );
   });
 });

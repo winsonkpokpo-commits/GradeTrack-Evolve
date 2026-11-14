@@ -68,7 +68,12 @@ beforeEach(() => {
   ]);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe("ListeNotes", () => {
   it("affiche la liste des notes chargées", async () => {
@@ -130,5 +135,68 @@ describe("ListeNotes", () => {
 
     expect(await screen.findByText("examen")).toBeInTheDocument();
     expect(mocks.fetchNotes).toHaveBeenCalledTimes(2);
+  });
+
+  it("télécharge le CSV avec les notes chargées", async () => {
+    mocks.fetchNotes.mockImplementation(({ trimestreId }) =>
+      Promise.resolve(trimestreId === "t1" ? [NOTE_1] : [NOTE_1, NOTE_2]),
+    );
+    const blobs: Blob[] = [];
+    const createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob);
+      return "blob:notes-test";
+    });
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
+    const telechargements: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      function (this: HTMLAnchorElement) {
+        telechargements.push(this.download);
+      },
+    );
+
+    render(<ListeNotes />);
+    await screen.findByText("controle");
+    fireEvent.change(screen.getByLabelText("Trimestre"), {
+      target: { value: "t1" },
+    });
+    await waitFor(() =>
+      expect(mocks.fetchNotes).toHaveBeenLastCalledWith({
+        matiereId: undefined,
+        trimestreId: "t1",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("examen")).not.toBeInTheDocument(),
+    );
+    vi.useFakeTimers();
+
+    fireEvent.click(screen.getByRole("button", { name: "Exporter CSV" }));
+
+    expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+    expect(blobs[0].type).toBe("text/csv;charset=utf-8");
+    const csv = await blobs[0].text();
+    expect(csv).toContain('"Maths";"T1"');
+    expect(csv).not.toContain("Physique");
+    expect(telechargements[0]).toMatch(/^notes-\d{4}-\d{2}-\d{2}\.csv$/);
+    vi.runOnlyPendingTimers();
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:notes-test");
+  });
+
+  it("ouvre l’impression du navigateur pour le PDF", async () => {
+    mocks.fetchNotes.mockResolvedValue([NOTE_1]);
+    const impression = vi
+      .spyOn(window, "print")
+      .mockImplementation(() => undefined);
+    render(<ListeNotes />);
+    await screen.findByText("controle");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Imprimer ou enregistrer les notes en PDF",
+      }),
+    );
+
+    expect(impression).toHaveBeenCalledOnce();
   });
 });
