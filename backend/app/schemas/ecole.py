@@ -67,3 +67,19 @@ class ClasseScolaireRead(BaseModel):
 
 class AcceptationInvitationRead(BaseModel):
     inscription_id: UUID
+
+
+class LiaisonScolaireDetailsRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    etablissement_id: UUID
+    etablissement_nom: str
+    eleve_id: UUID
+    eleve_nom: str | None = None
+    eleve_prenom: str | None = None
+    classe_id: UUID | None = None
+    classe_nom: str | None = None
+    statut: str
+    date_debut: str | None = None
+    can_revoke: bool = False

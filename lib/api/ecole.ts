@@ -57,3 +57,29 @@ export async function annulerInvitationScolaire(
     method: "POST",
   });
 }
+
+export type LiaisonScolaire = {
+  id: string;
+  etablissement_id: string;
+  etablissement_nom: string;
+  eleve_id: string;
+  eleve_nom: string | null;
+  eleve_prenom: string | null;
+  classe_id: string | null;
+  classe_nom: string | null;
+  statut: string;
+  date_debut: string | null;
+  can_revoke: boolean;
+};
+
+export async function fetchLiaisonsScolaires(): Promise<LiaisonScolaire[]> {
+  return appelApi<LiaisonScolaire[]>("/classes/liaisons");
+}
+
+export async function revoquerLiaisonScolaire(
+  liaisonId: string,
+): Promise<void> {
+  await appelApi(`/classes/liaisons/${encodeURIComponent(liaisonId)}/revoke`, {
+    method: "POST",
+  });
+}

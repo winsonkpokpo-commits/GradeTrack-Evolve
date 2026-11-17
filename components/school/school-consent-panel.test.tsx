@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SchoolConsentPanel } from "@/components/school/school-consent-panel";
 import {
@@ -8,6 +8,8 @@ import {
   creerInvitationScolaire,
   fetchClassesScolairesGerees,
   fetchInvitationsScolaires,
+  fetchLiaisonsScolaires,
+  revoquerLiaisonScolaire,
 } from "@/lib/api/ecole";
 
 vi.mock("@/lib/api/ecole", () => ({
@@ -16,6 +18,8 @@ vi.mock("@/lib/api/ecole", () => ({
   creerInvitationScolaire: vi.fn(),
   fetchClassesScolairesGerees: vi.fn(),
   fetchInvitationsScolaires: vi.fn(),
+  fetchLiaisonsScolaires: vi.fn(),
+  revoquerLiaisonScolaire: vi.fn(),
 }));
 
 const classe = {
@@ -39,11 +43,30 @@ const invitation = {
   created_at: "2029-12-01T00:00:00Z",
 };
 
+const liaison = {
+  id: "liaison-1",
+  etablissement_id: "etablissement-1",
+  etablissement_nom: "Collège A",
+  eleve_id: "eleve-1",
+  eleve_nom: "Dupont",
+  eleve_prenom: "Jean",
+  classe_id: "classe-1",
+  classe_nom: "3ème A",
+  statut: "actif",
+  date_debut: "2026-09-01",
+  can_revoke: true,
+};
+
 describe("SchoolConsentPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(fetchInvitationsScolaires).mockResolvedValue([]);
     vi.mocked(fetchClassesScolairesGerees).mockResolvedValue([classe]);
+    vi.mocked(fetchLiaisonsScolaires).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it("affiche le contexte et accepte une invitation côté élève", async () => {
@@ -128,6 +151,84 @@ describe("SchoolConsentPanel", () => {
 
       await waitFor(() => {
         expect(annulerInvitationScolaire).toHaveBeenCalledWith("invitation-1");
+      });
+    } finally {
+      if (showModalDescriptor) {
+        Object.defineProperty(
+          HTMLDialogElement.prototype,
+          "showModal",
+          showModalDescriptor,
+        );
+      } else {
+        delete (HTMLDialogElement.prototype as { showModal?: unknown }).showModal;
+      }
+      if (closeDescriptor) {
+        Object.defineProperty(
+          HTMLDialogElement.prototype,
+          "close",
+          closeDescriptor,
+        );
+      } else {
+        delete (HTMLDialogElement.prototype as { close?: unknown }).close;
+      }
+    }
+  });
+
+  it("affiche les liaisons scolaires actives côté élève", async () => {
+    vi.mocked(fetchLiaisonsScolaires).mockResolvedValue([
+      { ...liaison, can_revoke: false },
+    ]);
+
+    render(<SchoolConsentPanel mode="eleve" />);
+
+    expect(await screen.findByText("Mes liaisons scolaires actives")).toBeTruthy();
+    expect(await screen.findByText("Collège A — 3ème A")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Révoquer la liaison/ })).toBeNull();
+  });
+
+  it("demande une confirmation avant de révoquer une liaison", async () => {
+    const showModalDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLDialogElement.prototype,
+      "showModal",
+    );
+    const closeDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLDialogElement.prototype,
+      "close",
+    );
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, "close", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+        this.dispatchEvent(new Event("close"));
+      },
+    });
+
+    try {
+      vi.mocked(fetchLiaisonsScolaires).mockResolvedValue([liaison]);
+      vi.mocked(revoquerLiaisonScolaire).mockResolvedValue();
+
+      render(<SchoolConsentPanel mode="personnel" />);
+
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Révoquer la liaison avec Collège A pour Dupont",
+        }),
+      );
+      expect(
+        screen.getByRole("dialog", { name: "Révoquer cette liaison scolaire ?" }),
+      ).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Confirmer la révocation" }),
+      );
+
+      await waitFor(() => {
+        expect(revoquerLiaisonScolaire).toHaveBeenCalledWith("liaison-1");
       });
     } finally {
       if (showModalDescriptor) {

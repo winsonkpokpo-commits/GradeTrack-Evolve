@@ -8,8 +8,11 @@ import {
   creerInvitationScolaire,
   fetchClassesScolairesGerees,
   fetchInvitationsScolaires,
+  fetchLiaisonsScolaires,
+  revoquerLiaisonScolaire,
   type ClasseScolaireGeree,
   type InvitationScolaire,
+  type LiaisonScolaire,
 } from "@/lib/api/ecole";
 
 type SchoolConsentPanelProps = {
@@ -42,26 +45,37 @@ function afficherDateUtc(valeur: string): string {
 export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
   const [invitations, setInvitations] = useState<InvitationScolaire[]>([]);
   const [classes, setClasses] = useState<ClasseScolaireGeree[]>([]);
+  const [liaisons, setLiaisons] = useState<LiaisonScolaire[]>([]);
   const [email, setEmail] = useState("");
   const [expiration, setExpiration] = useState(dateExpirationParDefaut);
   const [chargement, setChargement] = useState(true);
   const [enregistrement, setEnregistrement] = useState(false);
   const [invitationActive, setInvitationActive] = useState<string | null>(null);
+  const [liaisonActive, setLiaisonActive] = useState<string | null>(null);
   const [invitationAAnnuler, setInvitationAAnnuler] =
     useState<InvitationScolaire | null>(null);
+  const [liaisonARevoquer, setLiaisonARevoquer] =
+    useState<LiaisonScolaire | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [statut, setStatut] = useState("");
   const dialogueRef = useRef<HTMLDialogElement>(null);
+  const dialogueRevocationRef = useRef<HTMLDialogElement>(null);
 
   async function chargerDonnees() {
     setChargement(true);
     setErreur(null);
     try {
-      const invitationsChargees = await fetchInvitationsScolaires();
-      const classesChargees =
-        mode === "personnel" ? await fetchClassesScolairesGerees() : [];
+      const [invitationsChargees, classesChargees, liaisonsChargees] =
+        await Promise.all([
+          fetchInvitationsScolaires(),
+          mode === "personnel"
+            ? fetchClassesScolairesGerees()
+            : Promise.resolve([]),
+          fetchLiaisonsScolaires(),
+        ]);
       setInvitations(invitationsChargees);
       setClasses(classesChargees);
+      setLiaisons(liaisonsChargees);
     } catch (cause) {
       setErreur(messageErreur(cause));
     } finally {
@@ -152,6 +166,34 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
       setErreur(messageErreur(cause));
     } finally {
       setInvitationActive(null);
+    }
+  }
+
+  function ouvrirConfirmationRevocation(liaison: LiaisonScolaire) {
+    setLiaisonARevoquer(liaison);
+    if (dialogueRevocationRef.current && !dialogueRevocationRef.current.open) {
+      dialogueRevocationRef.current.showModal();
+    }
+  }
+
+  async function revoquerLiaison() {
+    if (!liaisonARevoquer) return;
+    const liaison = liaisonARevoquer;
+    dialogueRevocationRef.current?.close();
+    setLiaisonActive(liaison.id);
+    setErreur(null);
+    setStatut("");
+    try {
+      await revoquerLiaisonScolaire(liaison.id);
+      setStatut(
+        "Liaison scolaire révoquée. Les accès futurs du personnel sont suspendus.",
+      );
+      await chargerDonnees();
+    } catch (cause) {
+      setErreur(messageErreur(cause));
+    } finally {
+      setLiaisonActive(null);
+      setLiaisonARevoquer(null);
     }
   }
 
@@ -349,6 +391,76 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
         )}
       </section>
 
+      <section aria-labelledby="school-liaisons-title">
+        <div className="mb-4">
+          <h2
+            id="school-liaisons-title"
+            className="text-lg font-semibold text-slate-900"
+          >
+            {mode === "eleve"
+              ? "Mes liaisons scolaires actives"
+              : "Liaisons scolaires actives"}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {mode === "eleve"
+              ? "Établissements avec lesquels votre dossier scolaire est actuellement synchronisé."
+              : "Élèves actuellement rattachés à vos classes ou établissements."}
+          </p>
+        </div>
+
+        {chargement ? (
+          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            Chargement des liaisons…
+          </p>
+        ) : liaisons.length === 0 ? (
+          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            Aucune liaison scolaire active.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {liaisons.map((liaison) => (
+              <li
+                key={liaison.id}
+                className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <h3 className="font-semibold text-slate-900">
+                    {liaison.etablissement_nom}
+                    {liaison.classe_nom ? ` — ${liaison.classe_nom}` : ""}
+                  </h3>
+                  {liaison.eleve_nom || liaison.eleve_prenom ? (
+                    <p className="mt-1 text-sm text-slate-600">
+                      Élève :{" "}
+                      {[liaison.eleve_prenom, liaison.eleve_nom]
+                        .filter(Boolean)
+                        .join(" ")}
+                    </p>
+                  ) : null}
+                  {liaison.date_debut ? (
+                    <p className="mt-1 text-sm text-slate-600">
+                      Active depuis le {liaison.date_debut}
+                    </p>
+                  ) : null}
+                </div>
+                {liaison.can_revoke ? (
+                  <button
+                    type="button"
+                    disabled={liaisonActive === liaison.id}
+                    onClick={() => ouvrirConfirmationRevocation(liaison)}
+                    aria-label={`Révoquer la liaison avec ${liaison.etablissement_nom}${liaison.eleve_nom ? ` pour ${liaison.eleve_nom}` : ""}`}
+                    className="min-h-12 shrink-0 rounded-lg border border-red-300 bg-white px-4 py-2 font-semibold text-red-700 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {liaisonActive === liaison.id
+                      ? "Révocation…"
+                      : "Révoquer la liaison"}
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {erreur ? (
         <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">
           {erreur}
@@ -398,6 +510,43 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
           </div>
         </dialog>
       ) : null}
+
+      <dialog
+        ref={dialogueRevocationRef}
+        className="school-cancel-dialog rounded-xl bg-white p-6 text-slate-900 shadow-xl"
+        aria-labelledby="revoke-school-liaison-title"
+        onClose={() => setLiaisonARevoquer(null)}
+      >
+        <h2
+          id="revoke-school-liaison-title"
+          className="text-lg font-semibold text-red-700"
+        >
+          Révoquer cette liaison scolaire ?
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          {liaisonARevoquer
+            ? `La liaison avec ${liaisonARevoquer.etablissement_nom} sera désactivée. L'historique des notes passées est conservé, mais les accès futurs du personnel sont immédiatement coupés.`
+            : ""}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => dialogueRevocationRef.current?.close()}
+            className="min-h-12 rounded-lg border border-slate-300 px-4 py-2 font-semibold hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+          >
+            Conserver la liaison
+          </button>
+          <button
+            type="button"
+            disabled={liaisonActive !== null}
+            onClick={() => void revoquerLiaison()}
+            className="min-h-12 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-wait disabled:opacity-60"
+          >
+            {liaisonActive ? "Révocation…" : "Confirmer la révocation"}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

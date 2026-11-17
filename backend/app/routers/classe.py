@@ -21,6 +21,7 @@ from app.schemas.ecole import (
     InvitationEtablissementCreate,
     InvitationEtablissementRead,
     InvitationScolaireDetailsRead,
+    LiaisonScolaireDetailsRead,
 )
 
 router = APIRouter(prefix="/classes", tags=["classes"])
@@ -186,6 +187,84 @@ def revoke_school_link(
         if status_code == 404:
             raise NotFoundError("Liaison active introuvable.") from exc
         raise
+
+
+@router.get(
+    "/liaisons",
+    response_model=list[LiaisonScolaireDetailsRead],
+    summary="Lister les liaisons scolaires actives",
+)
+def list_active_school_links(
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[LiaisonScolaireDetailsRead]:
+    """Liste les liaisons actives visibles par l'utilisateur connectÃ© selon les policies RLS."""
+    liaisons = client.select_many(
+        "liaison_eleve_etablissement",
+        columns="id,etablissement_id,eleve_id,statut,date_debut,date_fin",
+        filters={"statut": "actif"},
+    )
+    if not liaisons:
+        return []
+
+    etablissements = {
+        str(row["id"]): row
+        for row in client.select_many(
+            "etablissement",
+            columns="id,nom,admin_utilisateur_id",
+        )
+    }
+    inscriptions = client.select_many(
+        "inscription_eleve_classe",
+        columns="id,liaison_id,classe_id,statut",
+        filters={"statut": "actif"},
+    )
+    inscriptions_par_liaison = {
+        str(row["liaison_id"]): str(row["classe_id"])
+        for row in inscriptions
+        if "liaison_id" in row and "classe_id" in row
+    }
+    classes = {
+        str(row["id"]): str(row.get("nom", ""))
+        for row in client.select_many("classe", columns="id,nom")
+    }
+    eleves = {
+        str(row["id"]): row
+        for row in client.select_many("eleve", columns="id,nom,prenom")
+    }
+
+    resultats: list[LiaisonScolaireDetailsRead] = []
+    for liaison in liaisons:
+        etab_id_str = str(liaison.get("etablissement_id", ""))
+        etab = etablissements.get(etab_id_str, {})
+        etab_nom = str(etab.get("nom") or "Ã‰tablissement inconnu")
+        admin_uid = str(etab.get("admin_utilisateur_id") or "")
+
+        liaison_id_str = str(liaison.get("id", ""))
+        classe_id_str = inscriptions_par_liaison.get(liaison_id_str)
+        classe_nom = classes.get(classe_id_str) if classe_id_str else None
+
+        eleve_id_str = str(liaison.get("eleve_id", ""))
+        eleve_data = eleves.get(eleve_id_str, {})
+
+        can_revoke = admin_uid == current_user_id
+
+        resultats.append(
+            LiaisonScolaireDetailsRead(
+                id=UUID(liaison_id_str),
+                etablissement_id=UUID(etab_id_str),
+                etablissement_nom=etab_nom,
+                eleve_id=UUID(eleve_id_str),
+                eleve_nom=eleve_data.get("nom"),
+                eleve_prenom=eleve_data.get("prenom"),
+                classe_id=UUID(classe_id_str) if classe_id_str else None,
+                classe_nom=classe_nom,
+                statut=str(liaison.get("statut", "actif")),
+                date_debut=str(liaison.get("date_debut") or "") or None,
+                can_revoke=can_revoke,
+            )
+        )
+    return resultats
 
 
 @router.get("/{classe_id}", response_model=ClasseRead, summary="Consulter sa propre classe")

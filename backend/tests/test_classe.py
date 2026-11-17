@@ -18,6 +18,7 @@ from tests.conftest import (
     CLASSE_A,
     CLASSE_B,
     CLASSES,
+    ELEVE_A_ID,
     ETABLISSEMENT,
     UTILISATEUR_A,
     UTILISATEUR_ADMIN,
@@ -344,3 +345,125 @@ def test_rpc_void_accepte_une_reponse_http_204(
     client = SupabaseRestClient("https://example.supabase.co", "key", "token")
 
     assert client.rpc("cancel_school_invitation", {}) is None
+
+
+def test_liste_liaisons_actives_pour_eleve(client_eleve_a: TestClient) -> None:
+    liaison_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    tables = {
+        "liaison_eleve_etablissement": [
+            {
+                "id": liaison_id,
+                "etablissement_id": ETABLISSEMENT,
+                "eleve_id": ELEVE_A_ID,
+                "statut": "actif",
+                "date_debut": "2026-09-01",
+            }
+        ],
+        "etablissement": [
+            {
+                "id": ETABLISSEMENT,
+                "nom": "Collège A",
+                "admin_utilisateur_id": UTILISATEUR_ADMIN,
+            }
+        ],
+        "inscription_eleve_classe": [
+            {
+                "id": "11111111-1111-1111-1111-111111111111",
+                "liaison_id": liaison_id,
+                "classe_id": CLASSE_A,
+                "statut": "actif",
+            }
+        ],
+        "classe": [
+            {
+                "id": CLASSE_A,
+                "nom": "3ème A",
+            }
+        ],
+        "eleve": [
+            {
+                "id": ELEVE_A_ID,
+                "nom": "Dupont",
+                "prenom": "Jean",
+            }
+        ],
+    }
+    _installer_client_ecole(client_eleve_a, tables)
+
+    response = client_eleve_a.get("/classes/liaisons")
+
+    assert response.status_code == 200
+    donnees = response.json()
+    assert len(donnees) == 1
+    assert donnees[0]["id"] == liaison_id
+    assert donnees[0]["etablissement_nom"] == "Collège A"
+    assert donnees[0]["classe_nom"] == "3ème A"
+    assert donnees[0]["can_revoke"] is False
+
+
+def test_liste_liaisons_actives_pour_admin_avec_can_revoke(
+    client_admin: TestClient,
+) -> None:
+    liaison_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    tables = {
+        "liaison_eleve_etablissement": [
+            {
+                "id": liaison_id,
+                "etablissement_id": ETABLISSEMENT,
+                "eleve_id": ELEVE_A_ID,
+                "statut": "actif",
+                "date_debut": "2026-09-01",
+            }
+        ],
+        "etablissement": [
+            {
+                "id": ETABLISSEMENT,
+                "nom": "Collège A",
+                "admin_utilisateur_id": UTILISATEUR_ADMIN,
+            }
+        ],
+        "inscription_eleve_classe": [
+            {
+                "id": "11111111-1111-1111-1111-111111111111",
+                "liaison_id": liaison_id,
+                "classe_id": CLASSE_A,
+                "statut": "actif",
+            }
+        ],
+        "classe": [
+            {
+                "id": CLASSE_A,
+                "nom": "3ème A",
+            }
+        ],
+        "eleve": [
+            {
+                "id": ELEVE_A_ID,
+                "nom": "Dupont",
+                "prenom": "Jean",
+            }
+        ],
+    }
+    _installer_client_ecole(client_admin, tables)
+
+    response = client_admin.get("/classes/liaisons")
+
+    assert response.status_code == 200
+    donnees = response.json()
+    assert len(donnees) == 1
+    assert donnees[0]["can_revoke"] is True
+
+
+def test_liste_liaisons_vide(client_eleve_a: TestClient) -> None:
+    _installer_client_ecole(client_eleve_a, {"liaison_eleve_etablissement": []})
+
+    response = client_eleve_a.get("/classes/liaisons")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_liste_liaisons_sans_jeton_401(app_anonyme: TestClient) -> None:
+    response = app_anonyme.get("/classes/liaisons")
+
+    assert response.status_code == 401
