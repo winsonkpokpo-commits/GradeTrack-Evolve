@@ -1,5 +1,21 @@
 ﻿# Passation a l'agent VS Code
 
+## Etat final du 5 décembre 2026
+
+- Les suites complètes passent : 50 tests Vitest frontend et 91 tests pytest backend.
+- Le build Next.js passe avec 15 routes générées.
+- Le mode scolaire désactive maintenant l'entrée, la modification et la suppression manuelles dès qu'une liaison active est en cours.
+- Une liaison arrivée à échéance ne bloque plus la saisie personnelle.
+- La liste historique conserve les anciennes notes et masque les actions de suppression en mode scolaire actif.
+- Aucune modification ni migration Supabase de production n'a été effectuée.
+- Le navigateur authentifié a révélé une erreur Supabase `42P17` : récursion infinie entre les policies de `liaison_eleve_etablissement` et `inscription_eleve_classe`.
+- La migration corrective locale `0015_fix_liaison_rls_recursion.sql` remplace la branche RLS du personnel par un helper `SECURITY DEFINER`. Elle n'a pas été appliquée à Supabase ; validation pgTAP requise dans une base de test avant toute application.
+- Les migrations 0012 à 0014 restent à réconcilier dans le ledger Supabase et les tests pgTAP restent à exécuter sur une base de test.
+- Le parcours admin a depuis été implémenté localement : inscription intentionnelle, création d’école + première classe, demandes d’accès, approbation/refus, et plusieurs admins par établissement. Les rôles sont lus depuis le profil applicatif en base; les métadonnées publiques ne confèrent pas de privilèges.
+- L’accès aux dossiers élèves reste conditionné à leur acceptation explicite d’une invitation scolaire.
+- L’utilisateur indique avoir appliqué `0016_admin_etablissement_onboarding.sql` sur Supabase; l’état distant n’a pas été vérifié ici. Le test pgTAP a été étendu aux contrôles RLS/privilèges admin mais n’a pas été exécuté.
+- Validation locale actuelle : `npm.cmd run typecheck`, `npm.cmd test` (53), `npm.cmd run build` et pytest complet (98) passent.
+
 Date de passation : 16 novembre 2026
 
 ## Objectif immediat

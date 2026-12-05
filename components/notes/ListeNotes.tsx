@@ -13,6 +13,7 @@ import {
   type NoteDetail,
   type TrimestreOption,
 } from "@/lib/api/notes";
+import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
 import { construireCsvNotes } from "@/lib/notes/exports";
 
 const formatDate = new Intl.DateTimeFormat("fr-FR", {
@@ -30,6 +31,7 @@ export function ListeNotes() {
   const [matieres, setMatieres] = useState<MatiereOption[]>([]);
   const [trimestres, setTrimestres] = useState<TrimestreOption[]>([]);
   const [notes, setNotes] = useState<NoteDetail[]>([]);
+  const [liaisonScolaireActive, setLiaisonScolaireActive] = useState(false);
 
   const [filtreMatiereId, setFiltreMatiereId] = useState("");
   const [filtreTrimestreId, setFiltreTrimestreId] = useState("");
@@ -45,12 +47,16 @@ export function ListeNotes() {
 
   const chargerMenus = useCallback(async () => {
     try {
-      const [matieresChargees, trimestresCharges] = await Promise.all([
+      const [matieresChargees, trimestresCharges, liaisons] = await Promise.all([
         fetchMatieres(),
         fetchTrimestres(),
+        fetchLiaisonsScolaires(),
       ]);
       setMatieres(matieresChargees);
       setTrimestres(trimestresCharges);
+      setLiaisonScolaireActive(
+        liaisons.some((liaison) => liaison.statut === "actif"),
+      );
     } catch (erreurMenus) {
       // Les menus de filtre sont secondaires : la liste reste utilisable.
       console.error("Menus de filtre indisponibles :", erreurMenus);
@@ -300,7 +306,9 @@ export function ListeNotes() {
                 <th className="px-4 py-2 font-medium">Type</th>
                 <th className="px-4 py-2 font-medium">Date</th>
                 <th className="px-4 py-2 font-medium">Commentaire</th>
-                <th className="px-4 py-2 font-medium print:hidden">Actions</th>
+                {!liaisonScolaireActive ? (
+                  <th className="px-4 py-2 font-medium print:hidden">Actions</th>
+                ) : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -330,16 +338,18 @@ export function ListeNotes() {
                   <td className="px-4 py-2 text-slate-600">
                     {note.commentaire ?? "—"}
                   </td>
-                  <td className="px-4 py-2 print:hidden">
-                    <button
-                      type="button"
-                      aria-label={`Supprimer la note de ${nomMatiere(note.matiereId)} du ${formatDate.format(new Date(note.dateEvaluation))}`}
-                      onClick={() => ouvrirConfirmationSuppression(note)}
-                      className="rounded px-2 py-1 text-sm font-medium text-red-700 underline underline-offset-2 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
-                    >
-                      Supprimer
-                    </button>
-                  </td>
+                  {!liaisonScolaireActive ? (
+                    <td className="px-4 py-2 print:hidden">
+                      <button
+                        type="button"
+                        aria-label={`Supprimer la note de ${nomMatiere(note.matiereId)} du ${formatDate.format(new Date(note.dateEvaluation))}`}
+                        onClick={() => ouvrirConfirmationSuppression(note)}
+                        className="rounded px-2 py-1 text-sm font-medium text-red-700 underline underline-offset-2 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                      >
+                        Supprimer
+                      </button>
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

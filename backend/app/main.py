@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.errors import AppError
 from app.routers import (
+    admin_onboarding,
     classe,
     matiere,
     note,
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=exc.status_code, content=exc.to_payload())
 
     application.include_router(matiere.router)
+    application.include_router(admin_onboarding.router)
     application.include_router(classe.router)
     application.include_router(trimestre.router)
     application.include_router(note.router)

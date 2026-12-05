@@ -112,6 +112,65 @@ def test_creation_sans_trimestre_autorisee(client_eleve_a: TestClient) -> None:
     assert response.json()["trimestre_id"] is None
 
 
+def test_creation_refusee_avec_liaison_scolaire_active(
+    client_eleve_a: TestClient,
+) -> None:
+    database = FakeSupabaseClient(
+        {
+            "eleve": [dict(ligne) for ligne in ELEVES],
+            "matiere": [dict(ligne) for ligne in MATIERES],
+            "liaison_eleve_etablissement": [
+                {
+                    "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                    "eleve_id": ELEVE_A_ID,
+                    "statut": "actif",
+                    "date_fin": None,
+                }
+            ],
+            "note": [dict(ligne) for ligne in NOTES],
+        }
+    )
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+
+    response = client_eleve_a.post(
+        "/notes",
+        json={"matiere_id": MATIERE_MATHS_ID, "valeur": 16},
+    )
+
+    assert response.status_code == 403
+    erreur = response.json()["error"]
+    assert erreur["code"] == "forbidden"
+    assert "liaison scolaire active" in erreur["message"]
+
+
+def test_modification_refusee_avec_liaison_scolaire_active(
+    client_eleve_a: TestClient,
+) -> None:
+    database = FakeSupabaseClient(
+        {
+            "eleve": [dict(ligne) for ligne in ELEVES],
+            "liaison_eleve_etablissement": [
+                {
+                    "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                    "eleve_id": ELEVE_A_ID,
+                    "statut": "actif",
+                    "date_fin": None,
+                }
+            ],
+            "note": [dict(ligne) for ligne in NOTES],
+        }
+    )
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+
+    response = client_eleve_a.patch(
+        f"/notes/{NOTE_A1_ID}",
+        json={"valeur": 17},
+    )
+
+    assert response.status_code == 403
+    assert "liaison scolaire active" in response.json()["error"]["message"]
+
+
 def test_creation_matiere_inexistante_404(client_eleve_a: TestClient) -> None:
     payload = {
         "matiere_id": "dddddddd-dddd-dddd-dddd-000000000009",

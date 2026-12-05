@@ -1,6 +1,16 @@
 # GradeTrack Evolve
 ## Rapport d’état du projet et guide de reprise du codage
 
+**Dernière reprise locale : 5 décembre 2026**
+
+- Le mode scolaire est désormais défendu à deux niveaux : l’interface masque la saisie historique manuelle et les routes FastAPI refusent création, modification et suppression avec une liaison active non expirée.
+- Les tests de la reprise atteignent 50 tests frontend et 91 tests backend ; le build Next.js passe.
+- Le travail distant Supabase reste explicitement hors périmètre : aucune migration, donnée réelle ou test pgTAP de production n’a été appliqué.
+- Diagnostic navigateur ultérieur : `GET /classes/liaisons` échoue avec PostgreSQL `42P17` (« infinite recursion detected in policy for relation liaison_eleve_etablissement »). La policy de liaison consulte les inscriptions alors que la policy d’inscription consulte les liaisons. Une migration corrective locale `0015_fix_liaison_rls_recursion.sql` remplace cette lecture imbriquée par `can_manage_school_link()` en `SECURITY DEFINER`. Appliquer et tester d’abord dans une base Supabase de test ; aucune application distante n’a été faite.
+- Reprise admin : inscription avec intention admin sans élévation de rôle via les métadonnées publiques, onboarding pour créer une école ou demander à rejoindre une école existante, approbation par un admin existant, et prise en charge de plusieurs admins. Les données d’élèves restent protégées par leur acceptation explicite d’une invitation.
+- L’utilisateur indique avoir appliqué 0016 sur Supabase. L’état distant n’a pas été vérifié ici et le test pgTAP couvrant les tables d’onboarding reste à exécuter dans une base de test.
+- État de validation actuel après ces changements : 53 tests Vitest, 98 tests pytest, `npm.cmd run typecheck` et `npm.cmd run build` passent. La base Supabase/pgTAP reste à valider séparément.
+
 **État observé le 15 novembre 2026**
 **Objet :** situer le projet par rapport à la roadmap unifiée, définir l’étape suivante et permettre à Cline, Antigravity ou un agent VS Code de reprendre des tâches courtes sans perdre le cap.
 

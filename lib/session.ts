@@ -19,10 +19,19 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   } = await supabase.auth.getUser();
 
   if (!user) return null;
+  const { data: profil, error } = await supabase
+    .from("utilisateur")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle()
+    .overrideTypes<{ role: string }, { merge: false }>();
+  if (error) {
+    throw new Error(`Impossible de charger le rôle du compte : ${error.message}`);
+  }
 
   return {
     id: user.id,
     email: user.email ?? undefined,
-    role: toUserRole(user.user_metadata?.role),
+    role: toUserRole(profil?.role ?? user.app_metadata?.role),
   };
 }

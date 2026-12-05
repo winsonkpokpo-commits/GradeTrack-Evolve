@@ -7,6 +7,9 @@ import { signup, type AuthState } from "@/lib/actions/auth";
 
 export function SignupForm() {
   const [showPassword, setShowPassword] = useState(false);
+  const [typeCompte, setTypeCompte] = useState<"eleve" | "admin_etablissement">(
+    "eleve",
+  );
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
     signup,
     { error: null },
@@ -24,6 +27,47 @@ export function SignupForm() {
           {state.success}
         </p>
       )}
+
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-medium text-slate-700">
+          Type de compte
+        </legend>
+        <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3">
+          <input
+            type="radio"
+            name="type_compte"
+            value="eleve"
+            checked={typeCompte === "eleve"}
+            onChange={() => setTypeCompte("eleve")}
+            className="mt-1 accent-blue-600"
+          />
+          <span>
+            <span className="block text-sm font-medium text-slate-900">Élève</span>
+            <span className="block text-xs text-slate-600">
+              Suivez vos notes et organisez vos révisions.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3">
+          <input
+            type="radio"
+            name="type_compte"
+            value="admin_etablissement"
+            checked={typeCompte === "admin_etablissement"}
+            onChange={() => setTypeCompte("admin_etablissement")}
+            className="mt-1 accent-blue-600"
+          />
+          <span>
+            <span className="block text-sm font-medium text-slate-900">
+              Administration d’établissement
+            </span>
+            <span className="block text-xs text-slate-600">
+              Créez une école ou demandez à rejoindre une école existante.
+              Aucun dossier élève n’est accessible sans son acceptation.
+            </span>
+          </span>
+        </label>
+      </fieldset>
 
       <div>
         <label htmlFor="nom" className="mb-1 block text-sm font-medium text-slate-700">
@@ -97,7 +141,11 @@ export function SignupForm() {
         disabled={pending}
         className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? "Création du compte…" : "Créer mon compte"}
+        {pending
+          ? "Création du compte…"
+          : typeCompte === "eleve"
+            ? "Créer mon compte élève"
+            : "Continuer comme admin"}
       </button>
 
       <p className="text-center text-sm text-slate-500">

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
     fetchMatieres: vi.fn(),
     fetchTrimestres: vi.fn(),
     fetchNotes: vi.fn(),
+    fetchLiaisonsScolaires: vi.fn(),
     supprimerNote: vi.fn(),
     souscrireAuxMisesAJourNotes: vi.fn((auditeur: () => void) => {
       auditeurActif = auditeur;
@@ -34,6 +35,10 @@ vi.mock("@/lib/api/notes", () => ({
   fetchTrimestres: mocks.fetchTrimestres,
   supprimerNote: mocks.supprimerNote,
   souscrireAuxMisesAJourNotes: mocks.souscrireAuxMisesAJourNotes,
+}));
+
+vi.mock("@/lib/api/ecole", () => ({
+  fetchLiaisonsScolaires: mocks.fetchLiaisonsScolaires,
 }));
 
 const NOTE_1 = {
@@ -68,6 +73,7 @@ beforeEach(() => {
     { id: "t1", nom: "T1", dateDebut: null, dateFin: null },
     { id: "t2", nom: "T2", dateDebut: null, dateFin: null },
   ]);
+  mocks.fetchLiaisonsScolaires.mockResolvedValue([]);
   mocks.supprimerNote.mockResolvedValue(undefined);
 
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
@@ -93,6 +99,30 @@ afterEach(() => {
 });
 
 describe("ListeNotes", () => {
+  it("conserve l’historique sans proposer de suppression en mode scolaire actif", async () => {
+    mocks.fetchNotes.mockResolvedValue([NOTE_1]);
+    mocks.fetchLiaisonsScolaires.mockResolvedValue([
+      {
+        id: "liaison-1",
+        etablissement_id: "etablissement-1",
+        etablissement_nom: "Collège A",
+        eleve_id: "eleve-1",
+        eleve_nom: null,
+        eleve_prenom: null,
+        classe_id: "classe-1",
+        classe_nom: "3ème A",
+        statut: "actif",
+        date_debut: "2026-09-01",
+        can_revoke: false,
+      },
+    ]);
+
+    render(<ListeNotes />);
+
+    expect(await screen.findByText("controle")).toBeInTheDocument();
+    expect(screen.queryByText("Supprimer")).not.toBeInTheDocument();
+  });
+
   it("affiche la liste des notes chargées", async () => {
     mocks.fetchNotes.mockResolvedValue([NOTE_1, NOTE_2]);
     render(<ListeNotes />);

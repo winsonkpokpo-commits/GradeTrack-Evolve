@@ -13,6 +13,7 @@ import {
   type TrimestreOption,
   type TypeEvaluation,
 } from "@/lib/api/notes";
+import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
 
 /**
  * Formulaire de saisie d'une note élève.
@@ -27,6 +28,7 @@ export function FormulaireSaisieNote() {
   const [trimestres, setTrimestres] = useState<TrimestreOption[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreurMenus, setErreurMenus] = useState<string | null>(null);
+  const [liaisonScolaireActive, setLiaisonScolaireActive] = useState(false);
 
   const [matiereId, setMatiereId] = useState("");
   const [ajoutMatiereOuvert, setAjoutMatiereOuvert] = useState(false);
@@ -56,12 +58,14 @@ export function FormulaireSaisieNote() {
     setChargement(true);
     setErreurMenus(null);
     try {
-      const [matieresChargees, trimestresCharges] = await Promise.all([
+      const [matieresChargees, trimestresCharges, liaisons] = await Promise.all([
         fetchMatieres(),
         fetchTrimestres(),
+        fetchLiaisonsScolaires(),
       ]);
       setMatieres(matieresChargees);
       setTrimestres(trimestresCharges);
+      setLiaisonScolaireActive(liaisons.some((liaison) => liaison.statut === "actif"));
     } catch (erreur) {
       setErreurMenus(
         erreur instanceof Error ? erreur.message : "Erreur inconnue.",
@@ -195,6 +199,24 @@ export function FormulaireSaisieNote() {
         >
           Réessayer
         </button>
+      </div>
+    );
+  }
+
+  if (liaisonScolaireActive) {
+    return (
+      <div
+        role="status"
+        className="rounded-lg border border-indigo-200 bg-indigo-50 p-4"
+      >
+        <p className="font-medium text-indigo-950">
+          Saisie manuelle désactivée
+        </p>
+        <p className="mt-1 text-sm text-indigo-900">
+          Vous disposez d’une liaison scolaire active. Les notes officielles
+          sont chargées par votre établissement ; vos anciennes notes
+          personnelles restent consultables.
+        </p>
       </div>
     );
   }

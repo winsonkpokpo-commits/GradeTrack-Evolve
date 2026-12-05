@@ -62,16 +62,36 @@ export async function updateSession(request: NextRequest) {
     return redirect("/login");
   }
 
-  // 2. Utilisateur connecté : résolution du rôle.
-  const home = getRoleHomePath(toUserRole(user.user_metadata?.role));
+  const { data: profil, error: erreurProfil } = await supabase
+    .from("utilisateur")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle()
+    .overrideTypes<{ role: string }, { merge: false }>();
+  if (erreurProfil) throw erreurProfil;
+
+  // Le rôle vient du profil RLS, jamais des user_metadata modifiables par le client.
+  const role = toUserRole(profil?.role ?? user.app_metadata?.role);
+  const home = getRoleHomePath(role);
+  const onboardingAdminEnAttente =
+    role === "eleve" &&
+    user.user_metadata?.type_compte === "admin_etablissement";
+  const accesOnboardingAdmin =
+    onboardingAdminEnAttente &&
+    pathname.startsWith("/administration/onboarding");
 
   // 2a. Racine ou page d'auth -> page d'accueil du rôle.
   if (pathname === "/" || isPublicPath) {
+    if (onboardingAdminEnAttente) return redirect("/administration/onboarding");
     return redirect(home);
   }
 
   // 2b. Tentative d'accès à la zone d'un autre rôle -> sa propre page.
-  if (isProtectedPath(pathname) && !pathname.startsWith(home)) {
+  if (
+    isProtectedPath(pathname) &&
+    !pathname.startsWith(home) &&
+    !accesOnboardingAdmin
+  ) {
     return redirect(home);
   }
 

@@ -12,6 +12,7 @@ Validations applicatives (en complément des contraintes PostgreSQL) :
 """
 from __future__ import annotations
 
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter
@@ -78,6 +79,31 @@ def _note_ou_erreur(client: DataClient, eleve: dict, note_id: UUID) -> dict:
     return note
 
 
+def _refuser_saisie_manuelle_en_mode_scolaire(
+    client: DataClient,
+    eleve: dict,
+) -> None:
+    """Interdit toute saisie personnelle dès qu'une liaison scolaire est active."""
+    liaisons = client.select_many(
+        "liaison_eleve_etablissement",
+        columns="id,statut,date_fin",
+        filters={
+            "eleve_id": str(eleve["id"]),
+            "statut": "actif",
+        },
+    )
+    aujourd_hui = date.today()
+    liaison_active = any(
+        liaison.get("date_fin") is None
+        or date.fromisoformat(str(liaison["date_fin"])) >= aujourd_hui
+        for liaison in liaisons
+    )
+    if liaison_active:
+        raise ForbiddenError(
+            "La saisie manuelle de notes est désactivée pendant une liaison scolaire active.",
+        )
+
+
 # ---------------------------------------------------------------------- Routes
 
 
@@ -119,6 +145,7 @@ def create_note(
     current_user_id: CurrentUserId,
 ) -> NoteRead:
     eleve = get_profil_eleve(client, current_user_id)
+    _refuser_saisie_manuelle_en_mode_scolaire(client, eleve)
     _valider_matiere(client, donnees.matiere_id)
     if donnees.trimestre_id is not None:
         _valider_trimestre(client, donnees.trimestre_id, eleve)
@@ -139,6 +166,7 @@ def update_note(
     current_user_id: CurrentUserId,
 ) -> NoteRead:
     eleve = get_profil_eleve(client, current_user_id)
+    _refuser_saisie_manuelle_en_mode_scolaire(client, eleve)
     _note_ou_erreur(client, eleve, note_id)
 
     champs = donnees.model_dump(exclude_unset=True, mode="json")
@@ -158,5 +186,6 @@ def update_note(
 @router.delete("/{note_id}", status_code=204, summary="Supprimer sa note")
 def delete_note(note_id: UUID, client: DataClient, current_user_id: CurrentUserId) -> None:
     eleve = get_profil_eleve(client, current_user_id)
+    _refuser_saisie_manuelle_en_mode_scolaire(client, eleve)
     _note_ou_erreur(client, eleve, note_id)
     client.delete_rows("note", filters={"id": str(note_id)})

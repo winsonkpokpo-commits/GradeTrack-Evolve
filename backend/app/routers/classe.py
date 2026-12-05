@@ -247,7 +247,13 @@ def list_active_school_links(
         eleve_id_str = str(liaison.get("eleve_id", ""))
         eleve_data = eleves.get(eleve_id_str, {})
 
-        can_revoke = admin_uid == current_user_id
+        can_revoke = admin_uid == current_user_id or (
+            client.rpc(
+                "is_establishment_admin",
+                {"p_etablissement_id": etab_id_str},
+            )
+            is True
+        )
 
         resultats.append(
             LiaisonScolaireDetailsRead(

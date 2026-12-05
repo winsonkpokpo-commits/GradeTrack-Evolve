@@ -1,7 +1,7 @@
--- A executer dans une base de test apres 0012 et 0013, jamais en production.
+-- A executer dans une base de test apres 0012 a 0016, jamais en production.
 begin;
 
-select plan(20);
+select plan(24);
 
 insert into public.utilisateur (id, email, nom, prenom, role)
 values
@@ -9,7 +9,8 @@ values
     ('a1000000-0000-4000-8000-000000000002', 'eleve-b@phase7.test', 'Eleve', 'B', 'eleve'),
     ('a1000000-0000-4000-8000-000000000003', 'prof-a@phase7.test', 'Prof', 'A', 'professeur'),
     ('a1000000-0000-4000-8000-000000000004', 'prof-b@phase7.test', 'Prof', 'B', 'professeur'),
-    ('a1000000-0000-4000-8000-000000000005', 'admin-a@phase7.test', 'Admin', 'A', 'admin_etablissement');
+    ('a1000000-0000-4000-8000-000000000005', 'admin-a@phase7.test', 'Admin', 'A', 'admin_etablissement'),
+    ('a1000000-0000-4000-8000-000000000006', 'admin-b@phase7.test', 'Admin', 'B', 'admin_etablissement');
 
 insert into public.eleve (id, utilisateur_id)
 values
@@ -19,6 +20,15 @@ values
 insert into public.etablissement (id, nom, ville, admin_utilisateur_id)
 values ('c1000000-0000-4000-8000-000000000001', 'Etablissement A', 'Paris',
         'a1000000-0000-4000-8000-000000000005');
+
+insert into public.admin_etablissement_membre (
+    etablissement_id, utilisateur_id, approuve_par_utilisateur_id
+)
+values (
+    'c1000000-0000-4000-8000-000000000001',
+    'a1000000-0000-4000-8000-000000000006',
+    'a1000000-0000-4000-8000-000000000005'
+);
 
 insert into public.classe (id, etablissement_id, nom, niveau)
 values ('d1000000-0000-4000-8000-000000000001',
@@ -113,6 +123,8 @@ select set_config(
 insert into phase7_results
 values
     ('student_a_note', (select count(*)::integer from public.note)),
+    ('student_a_liaison',
+        (select count(*)::integer from public.liaison_eleve_etablissement)),
     ('student_a_pending_invites',
         (select count(*)::integer from public.invitation_eleve_etablissement)),
     ('student_a_invitation_context',
@@ -146,7 +158,9 @@ values
         case when public.can_manage_class(
             'd1000000-0000-4000-8000-000000000001'
         ) then 1 else 0 end),
-    ('assigned_teacher_note', (select count(*)::integer from public.note));
+    ('assigned_teacher_note', (select count(*)::integer from public.note)),
+    ('assigned_teacher_liaison',
+        (select count(*)::integer from public.liaison_eleve_etablissement));
 
 select set_config(
     'request.jwt.claims',
@@ -162,6 +176,20 @@ values
     ('unassigned_teacher_managed_classes',
         (select count(*)::integer from public.lister_classes_scolaires_gerees())),
     ('unassigned_teacher_note', (select count(*)::integer from public.note));
+
+select set_config(
+    'request.jwt.claims',
+    '{"sub":"a1000000-0000-4000-8000-000000000006","role":"authenticated","app_metadata":{"role":"admin_etablissement"}}',
+    true
+);
+insert into phase7_results
+values
+    ('second_admin_class',
+        case when public.can_manage_class(
+            'd1000000-0000-4000-8000-000000000001'
+        ) then 1 else 0 end),
+    ('second_admin_liaison',
+        (select count(*)::integer from public.liaison_eleve_etablissement));
 
 select set_config(
     'request.jwt.claims',
@@ -198,18 +226,29 @@ select is(
         'public.professeur_classe'::regclass,
         'public.invitation_eleve_etablissement'::regclass,
         'public.inscription_eleve_classe'::regclass,
-        'public.type_evaluation_classe'::regclass
+        'public.type_evaluation_classe'::regclass,
+        'public.admin_etablissement_membre'::regclass,
+        'public.demande_admin_etablissement'::regclass,
+        'public.admin_etablissement_onboarding'::regclass
     ) and relrowsecurity),
-    4::bigint,
-    'RLS est active sur chaque table scolaire'
+    7::bigint,
+    'RLS est active sur chaque table scolaire et admin'
 );
 select ok(
     not has_table_privilege('anon', 'public.invitation_eleve_etablissement', 'SELECT')
-    and not has_table_privilege('anon', 'public.inscription_eleve_classe', 'SELECT'),
-    'anon ne lit ni invitations ni inscriptions'
+    and not has_table_privilege('anon', 'public.inscription_eleve_classe', 'SELECT')
+    and not has_table_privilege('anon', 'public.admin_etablissement_membre', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.admin_etablissement_membre', 'SELECT')
+    and not has_table_privilege('anon', 'public.demande_admin_etablissement', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.demande_admin_etablissement', 'SELECT')
+    and not has_table_privilege('anon', 'public.admin_etablissement_onboarding', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.admin_etablissement_onboarding', 'SELECT'),
+    'les tables d''onboarding admin ne sont accessibles que par les RPC de confiance'
 );
 select is((select value from phase7_results where name = 'student_a_note'),
     1, 'l''eleve lit sa note officielle');
+select is((select value from phase7_results where name = 'student_a_liaison'),
+    1, 'l''eleve lit sa liaison sans recursivite RLS');
 select is((select value from phase7_results where name = 'student_a_pending_invites'),
     0, 'un compte sans e-mail verifie ne voit pas l''invitation');
 select is((select value from phase7_results where name = 'student_a_invitation_context'),
@@ -224,6 +263,12 @@ select is((select value from phase7_results where name = 'assigned_teacher_class
     1, 'le professeur affecte gere sa classe');
 select is((select value from phase7_results where name = 'assigned_teacher_note'),
     1, 'le professeur affecte lit la note officielle');
+select is((select value from phase7_results where name = 'assigned_teacher_liaison'),
+    1, 'le professeur affecte lit la liaison sans recursivite RLS');
+select is((select value from phase7_results where name = 'second_admin_class'),
+    1, 'un second admin approuve gere la meme ecole');
+select is((select value from phase7_results where name = 'second_admin_liaison'),
+    1, 'un second admin lit les liaisons de son etablissement');
 select is((select value from phase7_results where name = 'unassigned_teacher_class'),
     1, 'un professeur non affecte ne gere pas la classe');
 select is((select value from phase7_results where name = 'unassigned_teacher_managed_classes'),

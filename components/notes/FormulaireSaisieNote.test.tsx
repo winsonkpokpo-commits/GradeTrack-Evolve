@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   emettreMiseAJourNotes: vi.fn(),
   fetchMatieres: vi.fn(),
   fetchTrimestres: vi.fn(),
+  fetchLiaisonsScolaires: vi.fn(),
 }));
 
 vi.mock("@/lib/api/notes", () => ({
@@ -25,6 +26,10 @@ vi.mock("@/lib/api/notes", () => ({
   emettreMiseAJourNotes: mocks.emettreMiseAJourNotes,
   fetchMatieres: mocks.fetchMatieres,
   fetchTrimestres: mocks.fetchTrimestres,
+}));
+
+vi.mock("@/lib/api/ecole", () => ({
+  fetchLiaisonsScolaires: mocks.fetchLiaisonsScolaires,
 }));
 
 const NOTE_CREE = {
@@ -70,11 +75,37 @@ beforeEach(() => {
   mocks.fetchTrimestres.mockResolvedValue([
     { id: "t1", nom: "T1", dateDebut: null, dateFin: null },
   ]);
+  mocks.fetchLiaisonsScolaires.mockResolvedValue([]);
   mocks.creerNote.mockResolvedValue({ ...NOTE_CREE });
   mocks.emettreMiseAJourNotes.mockImplementation(() => {});
 });
 
 describe("FormulaireSaisieNote", () => {
+  it("désactive la saisie manuelle avec une liaison scolaire active", async () => {
+    mocks.fetchLiaisonsScolaires.mockResolvedValue([
+      {
+        id: "liaison-1",
+        etablissement_id: "etablissement-1",
+        etablissement_nom: "Collège A",
+        eleve_id: "eleve-1",
+        eleve_nom: null,
+        eleve_prenom: null,
+        classe_id: "classe-1",
+        classe_nom: "3ème A",
+        statut: "actif",
+        date_debut: "2026-09-01",
+        can_revoke: false,
+      },
+    ]);
+
+    render(<FormulaireSaisieNote />);
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Saisie manuelle désactivée",
+    );
+    expect(screen.queryByLabelText("Matière")).not.toBeInTheDocument();
+  });
+
   it("bloque la soumission si la matière ou la valeur manquent", async () => {
     await rendreFormulaire();
 

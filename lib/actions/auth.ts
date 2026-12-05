@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { getRoleHomePath, toUserRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
@@ -25,23 +26,37 @@ export async function login(
     return { error: "Email et mot de passe sont obligatoires." };
   }
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     return { error: "Identifiants invalides. Veuillez réessayer." };
   }
 
+  const { data: profil, error: erreurProfil } = await supabase
+    .from("utilisateur")
+    .select("role")
+    .eq("id", data.user.id)
+    .maybeSingle()
+    .overrideTypes<{ role: string }, { merge: false }>();
+  if (erreurProfil) {
+    console.error("Unable to load role after sign in:", erreurProfil.message);
+    return { error: "Connexion réussie, mais le profil est indisponible. Réessayez." };
+  }
+
   revalidatePath("/", "layout");
-  redirect("/");
+  const role = toUserRole(profil?.role ?? data.user.app_metadata?.role);
+  if (
+    role === "eleve" &&
+    data.user.user_metadata?.type_compte === "admin_etablissement"
+  ) {
+    redirect("/administration/onboarding");
+  }
+  redirect(getRoleHomePath(role));
 }
 
 /**
- * Inscription : crée UNIQUEMENT des comptes « élève » (B2C autonome).
- * Les rôles professeur / parent / admin_etablissement / admin_systeme ne
- * sont jamais créés via ce formulaire public — ils seront provisionnés par
- * des flux dédiés et contrôlés (Phase 7 / Phase 8). Le profil applicatif
- * (utilisateur + eleve) est désormais créé automatiquement par le trigger
- * SQL handle_new_user (migration 0002) : plus d'insert manuel ici.
+ * Le rôle utilisateur reste élève jusqu'à l'onboarding SQL sécurisé.
+ * Le type admin demandé n'accorde aucun privilège via les métadonnées publiques.
  */
 export async function signup(
   _prev: AuthState,
@@ -53,15 +68,29 @@ export async function signup(
   const password = String(formData.get("password") ?? "");
   const nom = String(formData.get("nom") ?? "").trim();
   const prenom = String(formData.get("prenom") ?? "").trim();
+  const typeCompte = String(formData.get("type_compte") ?? "eleve");
 
-  if (!email || !password || !nom || !prenom) {
+  if (
+    !email ||
+    !password ||
+    !nom ||
+    !prenom ||
+    !["eleve", "admin_etablissement"].includes(typeCompte)
+  ) {
     return { error: "Tous les champs sont obligatoires." };
   }
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { nom, prenom, role: "eleve" } },
+    options: {
+      data: {
+        nom,
+        prenom,
+        role: "eleve",
+        type_compte: typeCompte,
+      },
+    },
   });
 
   if (error) {
@@ -72,7 +101,11 @@ export async function signup(
   revalidatePath("/", "layout");
 
   if (data.session) {
-    redirect("/");
+    redirect(
+      typeCompte === "admin_etablissement"
+        ? "/administration/onboarding"
+        : "/dashboard",
+    );
   }
 
   return {
