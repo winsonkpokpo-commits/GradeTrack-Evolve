@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { Sparkles } from "lucide-react";
 
-import { LogoutButton } from "@/components/logout-button";
+import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
 
 type DashboardShellProps = {
@@ -10,8 +12,7 @@ type DashboardShellProps = {
 };
 
 /**
- * Coquille commune des pages protégées (placeholders métier).
- * Affiche le titre, le rôle, l'utilisateur connecté et le bouton de déconnexion.
+ * Coquille commune des pages protégées pour les rôles en construction ou dédiés.
  */
 export async function DashboardShell({
   title,
@@ -21,26 +22,43 @@ export async function DashboardShell({
   const user = await getSessionUser();
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
-      <div className="mb-10 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-          <p className="mt-1 text-sm uppercase tracking-wide text-slate-500">
+    <WorkspaceShell
+      title={title}
+      subtitle="Espace dédié sécurisé"
+      role={user?.role ?? "eleve"}
+      roleLabel={user ? ROLE_LABELS[user.role] : roleLabel}
+      userEmail={user?.email}
+    >
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card lg:col-span-2">
+          <div className="flex items-start gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="space-y-2">
+              <h2 className="text-base font-semibold text-slate-900">
+                Vue d’ensemble — {title}
+              </h2>
+              <p className="text-sm leading-6 text-slate-600">
+                {description ??
+                  "Cet espace est prêt à accueillir vos prochains modules métier."}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <aside className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Session active
+          </h3>
+          <p className="mt-3 text-sm font-semibold text-slate-900">
+            {user?.email ?? "—"}
+          </p>
+          <p className="mt-1 inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
             {roleLabel}
           </p>
-        </div>
-        <LogoutButton />
+        </aside>
       </div>
-
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <p className="text-sm text-slate-600">
-          {description ?? "Espace en construction — aucune fonctionnalité métier pour l'instant."}
-        </p>
-        <p className="mt-4 border-t border-slate-100 pt-4 text-sm text-slate-500">
-          Connecté en tant que{" "}
-          <span className="font-medium text-slate-700">{user?.email ?? "—"}</span>
-        </p>
-      </div>
-    </main>
+    </WorkspaceShell>
   );
 }

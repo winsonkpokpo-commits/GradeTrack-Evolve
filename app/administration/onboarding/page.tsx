@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { AdminOnboardingPanel } from "@/components/auth/admin-onboarding-panel";
-import { LogoutButton } from "@/components/logout-button";
-import { getRoleHomePath } from "@/lib/auth";
+import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
 
 export default async function AdminOnboardingPage() {
@@ -11,22 +11,17 @@ export default async function AdminOnboardingPage() {
   if (user.role !== "eleve") redirect(getRoleHomePath(user.role));
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <header className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">
-            Configuration du compte établissement
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Confirmez votre adresse e-mail pour créer un établissement ou
-            demandez l’approbation d’une administration existante.
-          </p>
-        </div>
-        <LogoutButton />
-      </header>
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <WorkspaceShell
+      title="Configuration de l’établissement"
+      subtitle="Confirmez votre adresse e-mail pour créer un établissement ou demander l’approbation d’une administration existante."
+      role={user.role}
+      roleLabel={ROLE_LABELS[user.role]}
+      userEmail={user.email}
+      hideSidebarNav
+    >
+      <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card sm:p-8">
         <AdminOnboardingPanel />
-      </section>
-    </main>
+      </div>
+    </WorkspaceShell>
   );
 }

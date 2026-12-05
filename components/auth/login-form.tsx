@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { login, type AuthState } from "@/lib/actions/auth";
 
@@ -14,52 +15,73 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="space-y-4">
-      {state?.error && (
-        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+      {state?.error ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+        >
           {state.error}
         </p>
-      )}
+      ) : null}
 
       <div>
         <label
           htmlFor="email"
-          className="mb-1 block text-sm font-medium text-slate-700"
+          className="mb-1.5 block text-sm font-medium text-slate-700"
         >
           Adresse e-mail
         </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-        />
+        <div className="relative">
+          <Mail
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="nom@exemple.fr"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+          />
+        </div>
       </div>
 
       <div>
         <label
           htmlFor="password"
-          className="mb-1 block text-sm font-medium text-slate-700"
+          className="mb-1.5 block text-sm font-medium text-slate-700"
         >
           Mot de passe
         </label>
         <div className="relative">
+          <Lock
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
           <input
             id="password"
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="current-password"
             required
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 pr-16 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-20 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
           />
           <button
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
-            aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-            className="absolute inset-y-0 right-2 my-auto h-8 rounded px-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
+            aria-label={
+              showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"
+            }
+            className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
           >
-            {showPassword ? "Masquer" : "Afficher"}
+            {showPassword ? (
+              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{showPassword ? "Masquer" : "Afficher"}</span>
           </button>
         </div>
       </div>
@@ -67,14 +89,17 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-11 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "Connexion…" : "Se connecter"}
       </button>
 
-      <p className="text-center text-sm text-slate-500">
+      <p className="pt-1 text-center text-sm text-slate-500">
         Pas encore de compte ?{" "}
-        <Link href="/inscription" className="font-medium text-blue-600 hover:underline">
+        <Link
+          href="/inscription"
+          className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+        >
           Créer un compte
         </Link>
       </p>

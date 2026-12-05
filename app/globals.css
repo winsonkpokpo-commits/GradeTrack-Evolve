@@ -2,22 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
-dialog.notes-delete-dialog:modal {
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.notes-delete-dialog:modal,
+dialog.school-cancel-dialog:modal,
+dialog.modern-dialog:modal {
   overscroll-behavior: contain;
 }
 
-dialog.notes-delete-dialog::backdrop {
-  background-color: rgb(15 23 42 / 50%);
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-dialog.school-cancel-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog.school-cancel-dialog::backdrop {
-  background-color: rgb(15 23 42 / 50%);
+dialog.notes-delete-dialog::backdrop,
+dialog.school-cancel-dialog::backdrop,
+dialog.modern-dialog::backdrop {
+  background-color: rgb(15 23 42 / 60%);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -43,6 +52,7 @@ dialog.school-cancel-dialog::backdrop {
     overflow: visible !important;
     border: 0 !important;
     border-radius: 0 !important;
+    box-shadow: none !important;
   }
 
   #notes-print-report .print-only {

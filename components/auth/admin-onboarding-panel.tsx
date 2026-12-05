@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Building2, Search, ShieldCheck, UserPlus } from "lucide-react";
 
 import {
   creerEtablissementAdmin,
@@ -17,6 +18,9 @@ function messageErreur(erreur: unknown): string {
     ? erreur.message
     : "Une erreur inattendue est survenue. Réessayez.";
 }
+
+const inputClass =
+  "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 export function AdminOnboardingPanel() {
   const router = useRouter();
@@ -86,7 +90,9 @@ export function AdminOnboardingPanel() {
     setEnvoi(true);
     try {
       await demanderAccesAdmin(etablissementId);
-      setMessage("Demande envoyée. L’administration de l’établissement doit l’approuver.");
+      setMessage(
+        "Demande envoyée. L’administration de l’établissement doit l’approuver.",
+      );
       await chargerDemandes();
     } catch (cause) {
       setErreur(messageErreur(cause));
@@ -97,40 +103,57 @@ export function AdminOnboardingPanel() {
 
   return (
     <div className="space-y-6">
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold text-slate-900">
+      <fieldset className="grid gap-3 sm:grid-cols-2">
+        <legend className="mb-1 text-sm font-semibold text-slate-900">
           Comment souhaitez-vous rejoindre GradeTrack ?
         </legend>
-        <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-4">
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+            parcours === "creer"
+              ? "border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600/20"
+              : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+          }`}
+        >
           <input
             type="radio"
             name="parcours_admin"
             value="creer"
             checked={parcours === "creer"}
             onChange={() => setParcours("creer")}
-            className="mt-1 accent-indigo-700"
+            className="mt-1 accent-indigo-600"
           />
           <span>
-            <span className="block font-medium text-slate-900">Créer une école</span>
-            <span className="block text-sm text-slate-600">
+            <span className="flex items-center gap-1.5 font-semibold text-slate-900">
+              <Building2 className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+              Créer une école
+            </span>
+            <span className="mt-1 block text-xs leading-5 text-slate-600">
               Vous devenez son administrateur et créez sa première classe.
             </span>
           </span>
         </label>
-        <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-4">
+
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+            parcours === "rejoindre"
+              ? "border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600/20"
+              : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+          }`}
+        >
           <input
             type="radio"
             name="parcours_admin"
             value="rejoindre"
             checked={parcours === "rejoindre"}
             onChange={() => setParcours("rejoindre")}
-            className="mt-1 accent-indigo-700"
+            className="mt-1 accent-indigo-600"
           />
           <span>
-            <span className="block font-medium text-slate-900">
+            <span className="flex items-center gap-1.5 font-semibold text-slate-900">
+              <UserPlus className="h-4 w-4 text-cyan-600" aria-hidden="true" />
               Demander l’accès à une école existante
             </span>
-            <span className="block text-sm text-slate-600">
+            <span className="mt-1 block text-xs leading-5 text-slate-600">
               Un administrateur actuel devra approuver votre demande.
             </span>
           </span>
@@ -140,7 +163,7 @@ export function AdminOnboardingPanel() {
       {parcours === "creer" ? (
         <form
           aria-labelledby="create-establishment-title"
-          className="space-y-4"
+          className="space-y-4 rounded-xl border border-slate-200/80 bg-slate-50/60 p-5"
           onSubmit={creerEtablissement}
         >
           <h2 id="create-establishment-title" className="sr-only">
@@ -148,22 +171,51 @@ export function AdminOnboardingPanel() {
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label htmlFor="nom-etablissement" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="nom-etablissement"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
                 Nom de l’établissement
               </label>
-              <input id="nom-etablissement" name="nom_etablissement" required minLength={2} maxLength={160} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input
+                id="nom-etablissement"
+                name="nom_etablissement"
+                required
+                minLength={2}
+                maxLength={160}
+                className={inputClass}
+              />
             </div>
             <div>
-              <label htmlFor="ville-etablissement" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="ville-etablissement"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
                 Ville
               </label>
-              <input id="ville-etablissement" name="ville" autoComplete="address-level2" required minLength={2} maxLength={120} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input
+                id="ville-etablissement"
+                name="ville"
+                autoComplete="address-level2"
+                required
+                minLength={2}
+                maxLength={120}
+                className={inputClass}
+              />
             </div>
             <div>
-              <label htmlFor="type-etablissement" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="type-etablissement"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
                 Type d’établissement
               </label>
-              <select id="type-etablissement" name="type_etablissement" defaultValue="college" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <select
+                id="type-etablissement"
+                name="type_etablissement"
+                defaultValue="college"
+                className={inputClass}
+              >
                 <option value="primaire">École primaire</option>
                 <option value="college">Collège</option>
                 <option value="lycee">Lycée</option>
@@ -171,31 +223,62 @@ export function AdminOnboardingPanel() {
               </select>
             </div>
             <div>
-              <label htmlFor="nom-classe" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="nom-classe"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
                 Première classe
               </label>
-              <input id="nom-classe" name="nom_classe" required maxLength={80} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input
+                id="nom-classe"
+                name="nom_classe"
+                required
+                maxLength={80}
+                className={inputClass}
+              />
             </div>
             <div>
-              <label htmlFor="niveau-classe" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="niveau-classe"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
                 Niveau
               </label>
-              <input id="niveau-classe" name="niveau_classe" required maxLength={80} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input
+                id="niveau-classe"
+                name="niveau_classe"
+                required
+                maxLength={80}
+                className={inputClass}
+              />
             </div>
             <div>
-              <label htmlFor="annee-scolaire" className="mb-1 block text-sm font-medium">
+              <label
+                htmlFor="annee-scolaire"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
                 Année scolaire (facultatif)
               </label>
-              <input id="annee-scolaire" name="annee_scolaire" maxLength={20} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input
+                id="annee-scolaire"
+                name="annee_scolaire"
+                maxLength={20}
+                placeholder="2026-2027"
+                className={inputClass}
+              />
             </div>
           </div>
-          <button type="submit" disabled={envoi} className="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-60">
+          <button
+            type="submit"
+            disabled={envoi}
+            className="min-h-11 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+          >
             {envoi ? "Création…" : "Créer l’établissement"}
           </button>
         </form>
       ) : (
-        <div className="space-y-4">
-          <search>
+        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-slate-50/60 p-5">
+          <div role="search">
             <form
               aria-labelledby="search-establishment-title"
               onSubmit={chercher}
@@ -207,21 +290,30 @@ export function AdminOnboardingPanel() {
               <label htmlFor="recherche-etablissement" className="sr-only">
                 Rechercher par nom ou ville
               </label>
-              <input
-                id="recherche-etablissement"
-                type="search"
-                value={recherche}
-                onChange={(event) => setRecherche(event.target.value)}
-                required
-                minLength={2}
-                placeholder="Nom de l’école ou ville"
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2"
-              />
-              <button type="submit" className="rounded-lg border border-slate-300 px-4 py-2 font-medium">
+              <div className="relative min-w-0 flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="recherche-etablissement"
+                  type="search"
+                  value={recherche}
+                  onChange={(event) => setRecherche(event.target.value)}
+                  required
+                  minLength={2}
+                  placeholder="Nom de l’école ou ville"
+                  className={`${inputClass} pl-9`}
+                />
+              </div>
+              <button
+                type="submit"
+                className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
                 Rechercher
               </button>
             </form>
-          </search>
+          </div>
           {etablissements.length ? (
             <form
               aria-labelledby="request-establishment-title"
@@ -232,9 +324,18 @@ export function AdminOnboardingPanel() {
                 Demander l’accès à l’établissement sélectionné
               </h2>
               <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Résultats</legend>
+                <legend className="text-sm font-semibold text-slate-800">
+                  Résultats
+                </legend>
                 {etablissements.map((etablissement) => (
-                  <label key={etablissement.id} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3">
+                  <label
+                    key={etablissement.id}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-white p-3.5 transition ${
+                      etablissementId === etablissement.id
+                        ? "border-indigo-600 ring-1 ring-indigo-600/20"
+                        : "border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
                     <input
                       type="radio"
                       name="etablissement_id"
@@ -242,23 +343,46 @@ export function AdminOnboardingPanel() {
                       checked={etablissementId === etablissement.id}
                       onChange={() => setEtablissementId(etablissement.id)}
                       required
+                      className="accent-indigo-600"
                     />
-                    <span>{etablissement.nom} — {etablissement.ville}</span>
+                    <span className="text-sm font-medium text-slate-900">
+                      {etablissement.nom} — {etablissement.ville}
+                    </span>
                   </label>
                 ))}
               </fieldset>
-              <button type="submit" disabled={envoi} className="rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-60">
+              <button
+                type="submit"
+                disabled={envoi}
+                className="min-h-11 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+              >
                 Envoyer la demande d’accès
               </button>
             </form>
           ) : null}
           {demandes.length ? (
-            <section aria-labelledby="admin-request-status-title" className="rounded-lg border border-slate-200 p-4">
-              <h2 id="admin-request-status-title" className="font-semibold">Mes demandes</h2>
+            <section
+              aria-labelledby="admin-request-status-title"
+              className="rounded-xl border border-slate-200 bg-white p-4"
+            >
+              <h2
+                id="admin-request-status-title"
+                className="text-sm font-semibold text-slate-900"
+              >
+                Mes demandes
+              </h2>
               <ul className="mt-2 space-y-2 text-sm text-slate-700">
                 {demandes.map((demande) => (
-                  <li key={demande.id}>
-                    {demande.etablissement_nom} — {demande.ville} : {demande.statut}
+                  <li
+                    key={demande.id}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2"
+                  >
+                    <span>
+                      {demande.etablissement_nom} — {demande.ville}
+                    </span>
+                    <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                      {demande.statut}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -267,12 +391,33 @@ export function AdminOnboardingPanel() {
         </div>
       )}
 
-      {erreur ? <p role="alert" className="text-sm text-red-700">{erreur}</p> : null}
-      {message ? <p role="status" className="text-sm text-emerald-700">{message}</p> : null}
-      <p className="rounded-lg bg-indigo-50 p-4 text-sm leading-6 text-indigo-950">
-        Le rôle admin ne donne pas accès aux résultats des élèves. Cet accès ne
-        s’ouvre qu’après leur acceptation explicite d’une invitation scolaire.
-      </p>
+      {erreur ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700"
+        >
+          {erreur}
+        </p>
+      ) : null}
+      {message ? (
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700"
+        >
+          {message}
+        </p>
+      ) : null}
+
+      <div className="flex items-start gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-4 text-sm leading-6 text-indigo-950">
+        <ShieldCheck
+          className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600"
+          aria-hidden="true"
+        />
+        <p>
+          Le rôle admin ne donne pas accès aux résultats des élèves. Cet accès ne
+          s’ouvre qu’après leur acceptation explicite d’une invitation scolaire.
+        </p>
+      </div>
     </div>
   );
 }

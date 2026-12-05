@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Download,
+  LayoutGrid,
+  Printer,
+  Search,
+  Table2,
+  Trash2,
+} from "lucide-react";
 
 import {
   fetchMatieres,
@@ -22,10 +30,22 @@ const formatDate = new Intl.DateTimeFormat("fr-FR", {
   year: "numeric",
 });
 
+const formatNombre = new Intl.NumberFormat("fr-FR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+type TriNotes = "date_desc" | "note_desc" | "note_asc" | "matiere_asc";
+
+function badgeNoteColor(valeur: number): string {
+  if (valeur >= 16) return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200";
+  if (valeur >= 12) return "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200";
+  if (valeur >= 10) return "bg-slate-100 text-slate-700 ring-1 ring-slate-200";
+  return "bg-amber-50 text-amber-800 ring-1 ring-amber-200";
+}
+
 /**
- * Liste des notes de l'élève connecté, filtrable par matière et trimestre.
- * Se rafraîchit automatiquement quand une note vient d'être saisie via le
- * FormulaireSaisieNote (bus d'événements de lib/api/notes.ts).
+ * Liste des notes de l'élève connecté, avec recherche, tri, vue groupée et exports.
  */
 export function ListeNotes() {
   const [matieres, setMatieres] = useState<MatiereOption[]>([]);
@@ -35,6 +55,9 @@ export function ListeNotes() {
 
   const [filtreMatiereId, setFiltreMatiereId] = useState("");
   const [filtreTrimestreId, setFiltreTrimestreId] = useState("");
+  const [rechercheTexte, setRechercheTexte] = useState("");
+  const [tri, setTri] = useState<TriNotes>("date_desc");
+  const [vue, setVue] = useState<"tableau" | "matieres">("tableau");
 
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -58,29 +81,25 @@ export function ListeNotes() {
         liaisons.some((liaison) => liaison.statut === "actif"),
       );
     } catch (erreurMenus) {
-      // Les menus de filtre sont secondaires : la liste reste utilisable.
       console.error("Menus de filtre indisponibles :", erreurMenus);
     }
   }, []);
 
-  const chargerNotes = useCallback(
-    async (filtres: FiltresNotes) => {
-      setChargement(true);
-      setErreur(null);
-      try {
-        setNotes(await fetchNotes(filtres));
-      } catch (erreurChargement) {
-        setErreur(
-          erreurChargement instanceof Error
-            ? erreurChargement.message
-            : "Erreur inconnue.",
-        );
-      } finally {
-        setChargement(false);
-      }
-    },
-    [],
-  );
+  const chargerNotes = useCallback(async (filtres: FiltresNotes) => {
+    setChargement(true);
+    setErreur(null);
+    try {
+      setNotes(await fetchNotes(filtres));
+    } catch (erreurChargement) {
+      setErreur(
+        erreurChargement instanceof Error
+          ? erreurChargement.message
+          : "Erreur inconnue.",
+      );
+    } finally {
+      setChargement(false);
+    }
+  }, []);
 
   useEffect(() => {
     void chargerMenus();
@@ -93,7 +112,6 @@ export function ListeNotes() {
     });
   }, [chargerNotes, filtreMatiereId, filtreTrimestreId]);
 
-  // Rafraîchissement quand une note vient d'être saisie dans le formulaire.
   useEffect(() => {
     return souscrireAuxMisesAJourNotes(() => {
       void chargerMenus();
@@ -116,6 +134,77 @@ export function ListeNotes() {
         : (trimestres.find((t) => t.id === id)?.nom ?? "—"),
     [trimestres],
   );
+
+  const notesAffichees = useMemo(() => {
+    const terme = rechercheTexte.trim().toLowerCase();
+    const filtrees = !terme
+      ? notes
+      : notes.filter((n) => {
+          const matiere = nomMatiere(n.matiereId).toLowerCase();
+          const type = n.typeEvaluation.toLowerCase();
+          const comm = (n.commentaire ?? "").toLowerCase();
+          return (
+            matiere.includes(terme) ||
+            type.includes(terme) ||
+            comm.includes(terme)
+          );
+        });
+
+    return [...filtrees].sort((a, b) => {
+      switch (tri) {
+        case "note_desc":
+          return b.valeur - a.valeur;
+        case "note_asc":
+          return a.valeur - b.valeur;
+        case "matiere_asc":
+          return nomMatiere(a.matiereId).localeCompare(
+            nomMatiere(b.matiereId),
+            "fr",
+          );
+        default:
+          return b.dateEvaluation.localeCompare(a.dateEvaluation);
+      }
+    });
+  }, [nomMatiere, notes, rechercheTexte, tri]);
+
+  const stats = useMemo(() => {
+    const totalCoef = notesAffichees.reduce((acc, n) => acc + n.coefficient, 0);
+    const moyenne =
+      totalCoef > 0
+        ? notesAffichees.reduce(
+            (acc, n) => acc + n.valeur * n.coefficient,
+            0,
+          ) / totalCoef
+        : null;
+    const min =
+      notesAffichees.length > 0
+        ? Math.min(...notesAffichees.map((n) => n.valeur))
+        : null;
+    const max =
+      notesAffichees.length > 0
+        ? Math.max(...notesAffichees.map((n) => n.valeur))
+        : null;
+    return { moyenne, min, max };
+  }, [notesAffichees]);
+
+  const notesGroupees = useMemo(() => {
+    const map = new Map<string, NoteDetail[]>();
+    for (const note of notesAffichees) {
+      const list = map.get(note.matiereId) ?? [];
+      list.push(note);
+      map.set(note.matiereId, list);
+    }
+    return Array.from(map.entries())
+      .map(([matiereId, list]) => {
+        const coef = list.reduce((a, n) => a + n.coefficient, 0);
+        const avg =
+          coef > 0
+            ? list.reduce((a, n) => a + n.valeur * n.coefficient, 0) / coef
+            : null;
+        return { matiereId, nom: nomMatiere(matiereId), list, avg };
+      })
+      .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  }, [nomMatiere, notesAffichees]);
 
   const ouvrirConfirmationSuppression = useCallback((note: NoteDetail) => {
     setErreurSuppression(null);
@@ -148,7 +237,7 @@ export function ListeNotes() {
   }, [noteASupprimer, suppressionEnCours]);
 
   const telechargerCsv = useCallback(() => {
-    const lignes = notes.map((note) => ({
+    const lignes = notesAffichees.map((note) => ({
       note,
       matiere: nomMatiere(note.matiereId),
       trimestre: nomTrimestre(note.trimestreId) ?? "—",
@@ -171,81 +260,179 @@ export function ListeNotes() {
     lien.click();
     lien.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  }, [notes, nomMatiere, nomTrimestre]);
+  }, [notesAffichees, nomMatiere, nomTrimestre]);
 
-  const exportDesactive = chargement || erreur !== null || notes.length === 0;
+  const exportDesactive =
+    chargement || erreur !== null || notesAffichees.length === 0;
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-end gap-4">
-        <h2 className="text-lg font-semibold text-slate-900">Mes notes</h2>
+      {/* Header + Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-slate-900">Mes notes</h2>
 
-        <div className="ml-auto flex flex-wrap items-end gap-3">
-          <div>
-            <label
-              htmlFor="filtre-matiere"
-              className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500"
-            >
-              Matière
-            </label>
-            <select
-              id="filtre-matiere"
-              value={filtreMatiereId}
-              onChange={(event) => setFiltreMatiereId(event.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            >
-              <option value="">Toutes</option>
-              {matieres.map((matiere) => (
-                <option key={matiere.id} value={matiere.id}>
-                  {matiere.nom}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="filtre-trimestre"
-              className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500"
-            >
-              Trimestre
-            </label>
-            <select
-              id="filtre-trimestre"
-              value={filtreTrimestreId}
-              onChange={(event) => setFiltreTrimestreId(event.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            >
-              <option value="">Tous</option>
-              {trimestres.map((trimestre) => (
-                <option key={trimestre.id} value={trimestre.id}>
-                  {trimestre.nom}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
             <button
               type="button"
-              onClick={telechargerCsv}
-              disabled={exportDesactive}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => setVue("tableau")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                vue === "tableau"
+                  ? "bg-white text-indigo-700 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
             >
-              Exporter CSV
+              <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Tableau
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
-              disabled={exportDesactive}
-              aria-label="Imprimer ou enregistrer les notes en PDF"
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => setVue("matieres")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                vue === "matieres"
+                  ? "bg-white text-indigo-700 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
             >
-              Imprimer / PDF
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              Par matière
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={telechargerCsv}
+            disabled={exportDesactive}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Exporter CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            disabled={exportDesactive}
+            aria-label="Imprimer ou enregistrer les notes en PDF"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            Imprimer / PDF
+          </button>
         </div>
       </div>
+
+      {/* Filters & Search Toolbar */}
+      <div className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative">
+          <label htmlFor="recherche-notes" className="sr-only">
+            Rechercher dans les notes
+          </label>
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+          <input
+            id="recherche-notes"
+            type="search"
+            value={rechercheTexte}
+            onChange={(e) => setRechercheTexte(e.target.value)}
+            placeholder="Rechercher matière, type…"
+            className="min-h-9 w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="filtre-matiere"
+            className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+          >
+            Matière
+          </label>
+          <select
+            id="filtre-matiere"
+            value={filtreMatiereId}
+            onChange={(event) => setFiltreMatiereId(event.target.value)}
+            className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+          >
+            <option value="">Toutes</option>
+            {matieres.map((matiere) => (
+              <option key={matiere.id} value={matiere.id}>
+                {matiere.nom}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="filtre-trimestre"
+            className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+          >
+            Trimestre
+          </label>
+          <select
+            id="filtre-trimestre"
+            value={filtreTrimestreId}
+            onChange={(event) => setFiltreTrimestreId(event.target.value)}
+            className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+          >
+            <option value="">Tous</option>
+            {trimestres.map((trimestre) => (
+              <option key={trimestre.id} value={trimestre.id}>
+                {trimestre.nom}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="tri-notes"
+            className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+          >
+            Trier par
+          </label>
+          <select
+            id="tri-notes"
+            value={tri}
+            onChange={(e) => setTri(e.target.value as TriNotes)}
+            className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+          >
+            <option value="date_desc">Plus récentes</option>
+            <option value="note_desc">Note décroissante</option>
+            <option value="note_asc">Note croissante</option>
+            <option value="matiere_asc">Matière (A→Z)</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Live filtered KPI strip */}
+      {!chargement && !erreur && notesAffichees.length > 0 ? (
+        <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-slate-200/80 bg-slate-950 px-4 py-3 text-white">
+          <div>
+            <p className="text-[11px] text-slate-400">Moyenne sélection</p>
+            <p className="text-sm font-bold tabular-nums text-cyan-300">
+              {stats.moyenne === null
+                ? "—"
+                : `${formatNombre.format(stats.moyenne)} / 20`}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-400">Évaluations</p>
+            <p className="text-sm font-bold tabular-nums">
+              {notesAffichees.length}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-400">Min / Max</p>
+            <p className="text-sm font-bold tabular-nums">
+              {stats.min !== null && stats.max !== null
+                ? `${formatNombre.format(stats.min)} – ${formatNombre.format(stats.max)}`
+                : "—"}
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       <p className="text-xs text-slate-500">
         Le bouton PDF ouvre la boîte d’impression du navigateur, où vous pouvez
@@ -255,7 +442,7 @@ export function ListeNotes() {
       {erreur ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
           <p>{erreur}</p>
           <button
@@ -267,7 +454,7 @@ export function ListeNotes() {
                 trimestreId: filtreTrimestreId || undefined,
               })
             }
-            className="mt-2 font-medium underline disabled:opacity-60"
+            className="mt-2 font-semibold underline disabled:opacity-60"
           >
             Réessayer
           </button>
@@ -275,11 +462,80 @@ export function ListeNotes() {
       ) : null}
 
       {chargement ? (
-        <p className="text-sm text-slate-500">Chargement des notes…</p>
-      ) : erreur !== null ? null : notes.length === 0 ? (
-        <p className="text-sm text-slate-500">
+        <div className="space-y-2">
+          <p className="text-sm text-slate-500">Chargement des notes…</p>
+          <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
+        </div>
+      ) : erreur !== null ? null : notesAffichees.length === 0 ? (
+        <p className="rounded-xl border border-slate-200/80 bg-slate-50 p-6 text-center text-sm text-slate-500">
           Aucune note pour le moment avec ces filtres.
         </p>
+      ) : vue === "matieres" ? (
+        <div className="space-y-3">
+          {notesGroupees.map(({ matiereId, nom, list, avg }) => (
+            <div
+              key={matiereId}
+              className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900">{nom}</h3>
+                  <span className="text-xs text-slate-500">
+                    ({list.length})
+                  </span>
+                </div>
+                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold tabular-nums text-indigo-700">
+                  {avg === null ? "—" : `${formatNombre.format(avg)} / 20`}
+                </span>
+              </div>
+              <ul className="divide-y divide-slate-100">
+                {list.map((note) => (
+                  <li
+                    key={note.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-medium capitalize text-slate-900">
+                        {note.typeEvaluation}
+                      </span>
+                      <span className="ml-2 text-xs text-slate-500">
+                        {formatDate.format(new Date(note.dateEvaluation))} ·
+                        Coef. {note.coefficient.toLocaleString("fr-FR")}
+                        {nomTrimestre(note.trimestreId)
+                          ? ` · ${nomTrimestre(note.trimestreId)}`
+                          : ""}
+                      </span>
+                      {note.commentaire ? (
+                        <p className="text-xs text-slate-500">
+                          {note.commentaire}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`rounded-lg px-2 py-0.5 text-xs font-bold tabular-nums ${badgeNoteColor(note.valeur)}`}
+                      >
+                        {formatNombre.format(note.valeur)} / 20
+                      </span>
+                      {!liaisonScolaireActive ? (
+                        <button
+                          type="button"
+                          aria-label={`Supprimer la note de ${nom} du ${formatDate.format(new Date(note.dateEvaluation))}`}
+                          onClick={() => ouvrirConfirmationSuppression(note)}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Supprimer</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       ) : (
         <div
           id="notes-print-report"
@@ -297,56 +553,63 @@ export function ListeNotes() {
             </p>
           </header>
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-2 font-medium">Matière</th>
-                <th className="px-4 py-2 font-medium">Trimestre</th>
-                <th className="px-4 py-2 font-medium">Valeur</th>
-                <th className="px-4 py-2 font-medium">Coefficient</th>
-                <th className="px-4 py-2 font-medium">Type</th>
-                <th className="px-4 py-2 font-medium">Date</th>
-                <th className="px-4 py-2 font-medium">Commentaire</th>
+                <th className="px-4 py-2.5 font-semibold">Matière</th>
+                <th className="px-4 py-2.5 font-semibold">Trimestre</th>
+                <th className="px-4 py-2.5 font-semibold">Valeur</th>
+                <th className="px-4 py-2.5 font-semibold">Coefficient</th>
+                <th className="px-4 py-2.5 font-semibold">Type</th>
+                <th className="px-4 py-2.5 font-semibold">Date</th>
+                <th className="px-4 py-2.5 font-semibold">Commentaire</th>
                 {!liaisonScolaireActive ? (
-                  <th className="px-4 py-2 font-medium print:hidden">Actions</th>
+                  <th className="px-4 py-2.5 font-semibold print:hidden">
+                    Actions
+                  </th>
                 ) : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
-              {notes.map((note) => (
-                <tr key={note.id}>
-                  <td className="px-4 py-2 font-medium text-slate-900">
+              {notesAffichees.map((note) => (
+                <tr key={note.id} className="transition hover:bg-slate-50/70">
+                  <td className="px-4 py-2.5 font-semibold text-slate-900">
                     {nomMatiere(note.matiereId)}
                   </td>
-                  <td className="px-4 py-2 text-slate-600">
+                  <td className="px-4 py-2.5 text-slate-600">
                     {nomTrimestre(note.trimestreId) ?? "—"}
                   </td>
-                  <td className="px-4 py-2 font-semibold text-indigo-700">
-                    {note.valeur.toLocaleString("fr-FR", {
-                      minimumFractionDigits: 2,
-                    })}
-                    <span className="font-normal text-slate-400"> / 20</span>
+                  <td className="px-4 py-2.5 tabular-nums">
+                    <span
+                      className={`inline-flex rounded-lg px-2 py-0.5 text-xs font-bold ${badgeNoteColor(note.valeur)}`}
+                    >
+                      {note.valeur.toLocaleString("fr-FR", {
+                        minimumFractionDigits: 2,
+                      })}{" "}
+                      / 20
+                    </span>
                   </td>
-                  <td className="px-4 py-2 text-slate-600">
+                  <td className="px-4 py-2.5 tabular-nums text-slate-600">
                     {note.coefficient.toLocaleString("fr-FR")}
                   </td>
-                  <td className="px-4 py-2 capitalize text-slate-600">
+                  <td className="px-4 py-2.5 capitalize text-slate-600">
                     {note.typeEvaluation}
                   </td>
-                  <td className="px-4 py-2 text-slate-600">
+                  <td className="px-4 py-2.5 tabular-nums text-slate-600">
                     {formatDate.format(new Date(note.dateEvaluation))}
                   </td>
-                  <td className="px-4 py-2 text-slate-600">
+                  <td className="px-4 py-2.5 text-slate-600">
                     {note.commentaire ?? "—"}
                   </td>
                   {!liaisonScolaireActive ? (
-                    <td className="px-4 py-2 print:hidden">
+                    <td className="px-4 py-2.5 print:hidden">
                       <button
                         type="button"
                         aria-label={`Supprimer la note de ${nomMatiere(note.matiereId)} du ${formatDate.format(new Date(note.dateEvaluation))}`}
                         onClick={() => ouvrirConfirmationSuppression(note)}
-                        className="rounded px-2 py-1 text-sm font-medium text-red-700 underline underline-offset-2 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-50 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                       >
-                        Supprimer
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Supprimer</span>
                       </button>
                     </td>
                   ) : null}
@@ -360,7 +623,7 @@ export function ListeNotes() {
       <dialog
         ref={dialogueSuppression}
         aria-labelledby="titre-confirmation-suppression-note"
-        className="notes-delete-dialog m-auto max-h-[calc(100vh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl"
+        className="notes-delete-dialog m-auto max-h-[calc(100vh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl"
         onCancel={(event) => {
           if (suppressionEnCours) {
             event.preventDefault();
@@ -375,19 +638,19 @@ export function ListeNotes() {
         }}
       >
         <h2
-          className="text-lg font-semibold"
+          className="text-lg font-bold"
           id="titre-confirmation-suppression-note"
         >
           Supprimer cette note ?
         </h2>
-        <p className="mt-2 text-sm text-slate-700">
+        <p className="mt-2 text-sm text-slate-600">
           {noteASupprimer
             ? `La note de ${nomMatiere(noteASupprimer.matiereId)} sera supprimée définitivement.`
             : "Cette note sera supprimée définitivement."}
         </p>
         {erreurSuppression && (
           <p
-            className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900"
+            className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"
             id="erreur-suppression-note"
             role="alert"
           >
@@ -397,7 +660,7 @@ export function ListeNotes() {
         <div className="mt-6 flex justify-end gap-3">
           <button
             autoFocus
-            className="min-h-11 rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:opacity-60"
+            className="min-h-10 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
             disabled={suppressionEnCours}
             onClick={() => dialogueSuppression.current?.close()}
             type="button"
@@ -408,7 +671,7 @@ export function ListeNotes() {
             aria-describedby={
               erreurSuppression ? "erreur-suppression-note" : undefined
             }
-            className="min-h-11 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-10 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={suppressionEnCours}
             onClick={() => void confirmerSuppression()}
             type="button"
@@ -420,4 +683,3 @@ export function ListeNotes() {
     </section>
   );
 }
-

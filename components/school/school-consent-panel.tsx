@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  CheckCircle2,
+  GraduationCap,
+  Link2,
+  MailPlus,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
 
 import {
   accepterInvitationScolaire,
@@ -41,6 +49,9 @@ function afficherDateUtc(valeur: string): string {
     timeZone: "UTC",
   }).format(new Date(valeur))} UTC`;
 }
+
+const inputClass =
+  "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
   const [invitations, setInvitations] = useState<InvitationScolaire[]>([]);
@@ -120,7 +131,9 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
       });
       setEmail("");
       setExpiration(dateExpirationParDefaut());
-      setStatut("Invitation envoyée. La liaison ne sera active qu’après acceptation par l’élève.");
+      setStatut(
+        "Invitation envoyée. La liaison ne sera active qu’après acceptation par l’élève.",
+      );
       await chargerDonnees();
     } catch (cause) {
       setErreur(messageErreur(cause));
@@ -135,7 +148,9 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
     setStatut("");
     try {
       await accepterInvitationScolaire(invitation.id);
-      setStatut("Invitation acceptée. Votre liaison scolaire est maintenant active.");
+      setStatut(
+        "Invitation acceptée. Votre liaison scolaire est maintenant active.",
+      );
       await chargerDonnees();
     } catch (cause) {
       setErreur(messageErreur(cause));
@@ -198,39 +213,52 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {mode === "eleve" ? (
         <section
           aria-labelledby="school-consent-title"
-          className="rounded-xl border border-indigo-200 bg-indigo-50 p-5"
+          className="flex items-start gap-4 rounded-2xl border border-indigo-200/80 bg-slate-950 p-6 text-white shadow-card"
         >
-          <h2
-            id="school-consent-title"
-            className="text-lg font-semibold text-indigo-950"
-          >
-            Votre consentement reste nécessaire
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-indigo-900">
-            Une invitation ne donne aucun accès à vos données. La liaison ne
-            devient active qu’après votre acceptation avec le compte dont
-            l’adresse e-mail vérifiée correspond à l’invitation.
-          </p>
+          <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-cyan-300 ring-1 ring-indigo-400/30">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h2
+              id="school-consent-title"
+              className="text-base font-bold text-white"
+            >
+              Votre consentement reste nécessaire
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-slate-300">
+              Une invitation ne donne aucun accès à vos données. La liaison ne
+              devient active qu’après votre acceptation avec le compte dont
+              l’adresse e-mail vérifiée correspond à l’invitation.
+            </p>
+          </div>
         </section>
       ) : (
         <section
           aria-labelledby="create-school-invitation-title"
-          className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card"
         >
-          <h2
-            id="create-school-invitation-title"
-            className="text-lg font-semibold text-slate-900"
-          >
-            Inviter un élève
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Choisissez une classe que vous êtes autorisé à gérer. L’accès
-            scolaire ne sera activé qu’après le consentement de l’élève.
-          </p>
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+              <MailPlus className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2
+                id="create-school-invitation-title"
+                className="text-base font-semibold text-slate-900"
+              >
+                Inviter un élève
+              </h2>
+              <p className="text-xs text-slate-500">
+                Choisissez une classe que vous êtes autorisé à gérer. L’accès
+                scolaire ne sera activé qu’après le consentement de l’élève.
+              </p>
+            </div>
+          </div>
+
           <form
             aria-labelledby="create-school-invitation-title"
             className="mt-5 grid gap-4 sm:grid-cols-2"
@@ -239,7 +267,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             <div className="sm:col-span-2">
               <label
                 htmlFor="school-invitation-class"
-                className="mb-1 block text-sm font-medium text-slate-800"
+                className="mb-1.5 block text-sm font-medium text-slate-800"
               >
                 Classe
               </label>
@@ -248,7 +276,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 name="classe_id"
                 required
                 defaultValue=""
-                className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+                className={inputClass}
               >
                 <option value="" disabled>
                   Sélectionnez une classe
@@ -261,15 +289,16 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 ))}
               </select>
               {classes.length === 0 && !chargement && !erreur ? (
-                <p className="mt-2 text-sm text-slate-600">
-                  Aucune classe ne vous est actuellement attribuée pour la gestion.
+                <p className="mt-2 text-xs text-slate-500">
+                  Aucune classe ne vous est actuellement attribuée pour la
+                  gestion.
                 </p>
               ) : null}
             </div>
             <div>
               <label
                 htmlFor="school-invitation-email"
-                className="mb-1 block text-sm font-medium text-slate-800"
+                className="mb-1.5 block text-sm font-medium text-slate-800"
               >
                 Adresse e-mail de l’élève
               </label>
@@ -285,13 +314,13 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="min-h-12 w-full rounded-lg border border-slate-300 px-3 text-base text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+                className={inputClass}
               />
             </div>
             <div>
               <label
                 htmlFor="school-invitation-expiration"
-                className="mb-1 block text-sm font-medium text-slate-800"
+                className="mb-1.5 block text-sm font-medium text-slate-800"
               >
                 Expiration de l’invitation (heure locale)
               </label>
@@ -303,17 +332,18 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 required
                 value={expiration}
                 onChange={(event) => setExpiration(event.target.value)}
-                className="min-h-12 w-full rounded-lg border border-slate-300 px-3 text-base text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+                className={inputClass}
               />
               <p className="mt-1 text-xs text-slate-500">
-                Par défaut, l’invitation expire dans 30 jours ; la date sera enregistrée en UTC.
+                Par défaut, l’invitation expire dans 30 jours ; la date sera
+                enregistrée en UTC.
               </p>
             </div>
             <div className="sm:col-span-2">
               <button
                 type="submit"
                 disabled={enregistrement}
-                className="min-h-12 rounded-lg bg-indigo-700 px-5 py-2 font-semibold text-white hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-wait disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:cursor-wait disabled:opacity-60"
               >
                 {enregistrement ? "Envoi en cours…" : "Envoyer l’invitation"}
               </button>
@@ -322,166 +352,201 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
         </section>
       )}
 
-      <section aria-labelledby="school-invitations-title">
-        <div className="mb-4">
-          <h2
-            id="school-invitations-title"
-            className="text-lg font-semibold text-slate-900"
-          >
-            {mode === "eleve" ? "Invitations reçues" : "Invitations en attente"}
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            {mode === "eleve"
-              ? "Vérifiez l’établissement et la classe avant d’accepter."
-              : "Les invitations expirées ou déjà traitées ne sont pas affichées."}
-          </p>
-        </div>
-
-        {chargement ? (
-          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
-            Chargement des invitations…
-          </p>
-        ) : invitations.length === 0 ? (
-          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
-            Aucune invitation en attente.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {invitations.map((invitation) => (
-              <li
-                key={invitation.id}
-                className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <h3 className="font-semibold text-slate-900">
-                    {invitation.etablissement_nom} — {invitation.classe_nom}
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Adresse invitée : {invitation.email_invite}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Expire le {afficherDateUtc(invitation.expire_le)}
-                  </p>
-                </div>
-                {mode === "eleve" ? (
-                  <button
-                    type="button"
-                    disabled={invitationActive === invitation.id}
-                    onClick={() => void accepterInvitation(invitation)}
-                    className="min-h-12 shrink-0 rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-wait disabled:opacity-60"
-                  >
-                    {invitationActive === invitation.id
-                      ? "Acceptation…"
-                      : "Accepter l’invitation"}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={invitationActive === invitation.id}
-                    onClick={() => ouvrirConfirmation(invitation)}
-                    aria-label={`Annuler l’invitation pour ${invitation.email_invite}, classe ${invitation.classe_nom}`}
-                    className="min-h-12 shrink-0 rounded-lg border border-slate-400 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-wait disabled:opacity-60"
-                  >
-                    Annuler l’invitation
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="school-liaisons-title">
-        <div className="mb-4">
-          <h2
-            id="school-liaisons-title"
-            className="text-lg font-semibold text-slate-900"
-          >
-            {mode === "eleve"
-              ? "Mes liaisons scolaires actives"
-              : "Liaisons scolaires actives"}
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            {mode === "eleve"
-              ? "Établissements avec lesquels votre dossier scolaire est actuellement synchronisé."
-              : "Élèves actuellement rattachés à vos classes ou établissements."}
-          </p>
-        </div>
-
-        {chargement ? (
-          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
-            Chargement des liaisons…
-          </p>
-        ) : liaisons.length === 0 ? (
-          <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600">
-            Aucune liaison scolaire active.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {liaisons.map((liaison) => (
-              <li
-                key={liaison.id}
-                className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <h3 className="font-semibold text-slate-900">
-                    {liaison.etablissement_nom}
-                    {liaison.classe_nom ? ` — ${liaison.classe_nom}` : ""}
-                  </h3>
-                  {liaison.eleve_nom || liaison.eleve_prenom ? (
-                    <p className="mt-1 text-sm text-slate-600">
-                      Élève :{" "}
-                      {[liaison.eleve_prenom, liaison.eleve_nom]
-                        .filter(Boolean)
-                        .join(" ")}
-                    </p>
-                  ) : null}
-                  {liaison.date_debut ? (
-                    <p className="mt-1 text-sm text-slate-600">
-                      Active depuis le {liaison.date_debut}
-                    </p>
-                  ) : null}
-                </div>
-                {liaison.can_revoke ? (
-                  <button
-                    type="button"
-                    disabled={liaisonActive === liaison.id}
-                    onClick={() => ouvrirConfirmationRevocation(liaison)}
-                    aria-label={`Révoquer la liaison avec ${liaison.etablissement_nom}${liaison.eleve_nom ? ` pour ${liaison.eleve_nom}` : ""}`}
-                    className="min-h-12 shrink-0 rounded-lg border border-red-300 bg-white px-4 py-2 font-semibold text-red-700 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-wait disabled:opacity-60"
-                  >
-                    {liaisonActive === liaison.id
-                      ? "Révocation…"
-                      : "Révoquer la liaison"}
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       {erreur ? (
-        <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+        >
           {erreur}
         </p>
       ) : null}
       {statut ? (
-        <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-950"
+        >
           {statut}
         </p>
       ) : null}
 
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Invitations */}
+        <section
+          aria-labelledby="school-invitations-title"
+          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6"
+        >
+          <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2
+                id="school-invitations-title"
+                className="text-base font-semibold text-slate-900"
+              >
+                {mode === "eleve"
+                  ? "Invitations reçues"
+                  : "Invitations en attente"}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {mode === "eleve"
+                  ? "Vérifiez l’établissement et la classe avant d’accepter."
+                  : "Les invitations expirées ou déjà traitées ne sont pas affichées."}
+              </p>
+            </div>
+          </div>
+
+          {chargement ? (
+            <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+              Chargement des invitations…
+            </p>
+          ) : invitations.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-5 text-center text-sm text-slate-500">
+              Aucune invitation en attente.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {invitations.map((invitation) => (
+                <li
+                  key={invitation.id}
+                  className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4"
+                >
+                  <div>
+                    <h3 className="font-semibold text-slate-900">
+                      {invitation.etablissement_nom} — {invitation.classe_nom}
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-600">
+                      Adresse invitée : {invitation.email_invite}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Expire le {afficherDateUtc(invitation.expire_le)}
+                    </p>
+                  </div>
+                  {mode === "eleve" ? (
+                    <button
+                      type="button"
+                      disabled={invitationActive === invitation.id}
+                      onClick={() => void accepterInvitation(invitation)}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {invitationActive === invitation.id
+                        ? "Acceptation…"
+                        : "Accepter l’invitation"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={invitationActive === invitation.id}
+                      onClick={() => ouvrirConfirmation(invitation)}
+                      aria-label={`Annuler l’invitation pour ${invitation.email_invite}, classe ${invitation.classe_nom}`}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      Annuler l’invitation
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Liaisons actives */}
+        <section
+          aria-labelledby="school-liaisons-title"
+          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6"
+        >
+          <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200/70">
+              <Link2 className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2
+                id="school-liaisons-title"
+                className="text-base font-semibold text-slate-900"
+              >
+                {mode === "eleve"
+                  ? "Mes liaisons scolaires actives"
+                  : "Liaisons scolaires actives"}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {mode === "eleve"
+                  ? "Établissements avec lesquels votre dossier scolaire est actuellement synchronisé."
+                  : "Élèves actuellement rattachés à vos classes ou établissements."}
+              </p>
+            </div>
+          </div>
+
+          {chargement ? (
+            <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+              Chargement des liaisons…
+            </p>
+          ) : liaisons.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-5 text-center text-sm text-slate-500">
+              Aucune liaison scolaire active.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {liaisons.map((liaison) => (
+                <li
+                  key={liaison.id}
+                  className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-semibold text-slate-900">
+                        {liaison.etablissement_nom}
+                        {liaison.classe_nom ? ` — ${liaison.classe_nom}` : ""}
+                      </h3>
+                      {liaison.eleve_nom || liaison.eleve_prenom ? (
+                        <p className="mt-1 text-xs text-slate-600">
+                          Élève :{" "}
+                          {[liaison.eleve_prenom, liaison.eleve_nom]
+                            .filter(Boolean)
+                            .join(" ")}
+                        </p>
+                      ) : null}
+                      {liaison.date_debut ? (
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          Active depuis le {liaison.date_debut}
+                        </p>
+                      ) : null}
+                    </div>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                      Actif
+                    </span>
+                  </div>
+                  {liaison.can_revoke ? (
+                    <button
+                      type="button"
+                      disabled={liaisonActive === liaison.id}
+                      onClick={() => ouvrirConfirmationRevocation(liaison)}
+                      aria-label={`Révoquer la liaison avec ${liaison.etablissement_nom}${liaison.eleve_nom ? ` pour ${liaison.eleve_nom}` : ""}`}
+                      className="inline-flex min-h-10 items-center justify-center self-start rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {liaisonActive === liaison.id
+                        ? "Révocation…"
+                        : "Révoquer la liaison"}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
       {mode === "personnel" ? (
         <dialog
           ref={dialogueRef}
-          className="school-cancel-dialog rounded-xl bg-white p-6 text-slate-900 shadow-xl"
+          className="school-cancel-dialog m-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl"
           aria-labelledby="cancel-school-invitation-title"
           onClose={() => setInvitationAAnnuler(null)}
         >
           <h2
             id="cancel-school-invitation-title"
-            className="text-lg font-semibold"
+            className="text-lg font-bold"
           >
             Annuler cette invitation ?
           </h2>
@@ -495,7 +560,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
               type="button"
               autoFocus
               onClick={() => dialogueRef.current?.close()}
-              className="min-h-12 rounded-lg border border-slate-300 px-4 py-2 font-semibold hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+              className="min-h-10 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
             >
               Garder l’invitation
             </button>
@@ -503,7 +568,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
               type="button"
               disabled={invitationActive !== null}
               onClick={() => void annulerInvitation()}
-              className="min-h-12 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-wait disabled:opacity-60"
+              className="min-h-10 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
             >
               Confirmer l’annulation
             </button>
@@ -513,13 +578,13 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
 
       <dialog
         ref={dialogueRevocationRef}
-        className="school-cancel-dialog rounded-xl bg-white p-6 text-slate-900 shadow-xl"
+        className="school-cancel-dialog m-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl"
         aria-labelledby="revoke-school-liaison-title"
         onClose={() => setLiaisonARevoquer(null)}
       >
         <h2
           id="revoke-school-liaison-title"
-          className="text-lg font-semibold text-red-700"
+          className="text-lg font-bold text-red-700"
         >
           Révoquer cette liaison scolaire ?
         </h2>
@@ -533,7 +598,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             type="button"
             autoFocus
             onClick={() => dialogueRevocationRef.current?.close()}
-            className="min-h-12 rounded-lg border border-slate-300 px-4 py-2 font-semibold hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+            className="min-h-10 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
           >
             Conserver la liaison
           </button>
@@ -541,7 +606,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             type="button"
             disabled={liaisonActive !== null}
             onClick={() => void revoquerLiaison()}
-            className="min-h-12 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-wait disabled:opacity-60"
+            className="min-h-10 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
           >
             {liaisonActive ? "Révocation…" : "Confirmer la révocation"}
           </button>

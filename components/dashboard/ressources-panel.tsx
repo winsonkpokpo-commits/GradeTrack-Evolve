@@ -1,6 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  BookOpen,
+  ExternalLink,
+  Search,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 
 import {
   enregistrerFeedbackRessource,
@@ -98,9 +105,9 @@ export function RessourcesPanel() {
 
   return (
     <div className="space-y-6">
-      {erreur && (
+      {erreur ? (
         <div
-          className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900"
+          className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
           role="alert"
         >
           <p>{erreur}</p>
@@ -113,27 +120,43 @@ export function RessourcesPanel() {
             Réessayer
           </button>
         </div>
-      )}
-      {message && (
+      ) : null}
+
+      {message ? (
         <p
-          className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-medium text-emerald-900"
           role="status"
         >
           {message}
         </p>
-      )}
+      ) : null}
 
-      <search aria-labelledby="titre-recherche-ressources">
-        <h2
-          className="mb-3 text-lg font-semibold text-slate-900"
-          id="titre-recherche-ressources"
-        >
-          Trouver une ressource
-        </h2>
+      <div
+        role="search"
+        aria-labelledby="titre-recherche-ressources"
+        className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      >
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2
+              className="text-base font-semibold text-slate-900"
+              id="titre-recherche-ressources"
+            >
+              Trouver une ressource
+            </h2>
+            <p className="text-xs text-slate-500">
+              Filtrez par mot-clé ou sélectionnez un thème
+            </p>
+          </div>
+        </div>
+
         <form
           action="/dashboard/ressources"
           aria-labelledby="titre-recherche-ressources"
-          className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_16rem_auto]"
+          className="grid gap-3.5 sm:grid-cols-[1fr_15rem_auto]"
           method="get"
           onSubmit={(event) => {
             event.preventDefault();
@@ -141,20 +164,27 @@ export function RessourcesPanel() {
             setTag(tagSaisi);
           }}
         >
-          <label className="grid gap-1 text-sm font-medium text-slate-700">
-            Mot-clé
-            <input
-              className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
-              name="q"
-              onChange={(event) => setRechercheSaisie(event.target.value)}
-              type="search"
-              value={rechercheSaisie}
-            />
+          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Mot-clé</span>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                className="min-h-10 w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+                name="q"
+                onChange={(event) => setRechercheSaisie(event.target.value)}
+                placeholder="Algèbre, méthodologie…"
+                type="search"
+                value={rechercheSaisie}
+              />
+            </div>
           </label>
-          <label className="grid gap-1 text-sm font-medium text-slate-700">
-            Thème
+          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Thème</span>
             <select
-              className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+              className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               name="tag"
               onChange={(event) => setTagSaisi(event.target.value)}
               value={tagSaisi}
@@ -169,55 +199,123 @@ export function RessourcesPanel() {
           </label>
           <div className="flex items-end">
             <button
-              className="min-h-11 w-full rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+              className="min-h-10 w-full rounded-xl bg-slate-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               type="submit"
             >
               Rechercher
             </button>
           </div>
         </form>
-      </search>
+
+        {tags.length > 0 ? (
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
+            <button
+              type="button"
+              onClick={() => {
+                setTagSaisi("");
+                setTag("");
+              }}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                tag === ""
+                  ? "bg-indigo-600 text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              Tout afficher
+            </button>
+            {tags.map((valeur) => (
+              <button
+                key={valeur}
+                type="button"
+                onClick={() => {
+                  setTagSaisi(valeur);
+                  setTag(valeur);
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  normaliser(tag) === normaliser(valeur)
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {valeur}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       {chargement ? (
-        <p role="status">Chargement des ressources…</p>
+        <div className="space-y-3">
+          <p role="status" className="text-sm font-medium text-slate-500">
+            Chargement des ressources…
+          </p>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {[1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-48 animate-pulse rounded-2xl border border-slate-200 bg-white"
+              />
+            ))}
+          </div>
+        </div>
       ) : erreur ? null : ressources.length === 0 ? (
-        <p className="text-sm text-slate-600">
+        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
           Le catalogue de ressources est vide pour le moment.
         </p>
       ) : ressourcesFiltrees.length === 0 ? (
-        <p className="text-sm text-slate-600" role="status">
+        <p
+          className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600"
+          role="status"
+        >
           Aucune ressource ne correspond à ces critères.
         </p>
       ) : (
         <section aria-label="Ressources disponibles">
-          <p className="mb-3 text-sm text-slate-600" role="status">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500" role="status">
             {ressourcesFiltrees.length} ressource
             {ressourcesFiltrees.length > 1 ? "s" : ""}
           </p>
           <ul className="grid gap-4 lg:grid-cols-2">
             {ressourcesFiltrees.map((ressource) => (
               <li
-                className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card transition hover:border-indigo-200 hover:shadow-soft"
                 key={ressource.id}
               >
                 <div>
-                  {ressource.categorie && (
-                    <p className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
-                      {ressource.categorie}
-                    </p>
-                  )}
-                  <h3 className="mt-1 text-lg font-semibold text-slate-900">
+                  <div className="flex items-start justify-between gap-3">
+                    {ressource.categorie ? (
+                      <span className="inline-flex rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-200/80">
+                        {ressource.categorie}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <a
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                      href={ressource.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <span>Ouvrir la ressource</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+
+                  <h3 className="mt-3 text-base font-bold text-slate-900">
                     {ressource.titre}
                   </h3>
-                  {ressource.description && (
-                    <p className="mt-2 text-sm leading-6 text-slate-700">
+                  {ressource.description ? (
+                    <p className="mt-1.5 text-sm leading-6 text-slate-600">
                       {ressource.description}
                     </p>
-                  )}
-                  <ul aria-label="Thèmes" className="mt-3 flex flex-wrap gap-2">
+                  ) : null}
+                  <ul
+                    aria-label="Thèmes"
+                    className="mt-3 flex flex-wrap gap-1.5"
+                  >
                     {ressource.tags.map((valeur) => (
                       <li
-                        className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700"
+                        className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700"
                         key={valeur}
                       >
                         {valeur}
@@ -225,34 +323,31 @@ export function RessourcesPanel() {
                     ))}
                   </ul>
                 </div>
-                <a
-                  className="font-semibold text-indigo-700 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
-                  href={ressource.url}
-                >
-                  Ouvrir la ressource
-                </a>
-                <div className="border-t border-slate-200 pt-3">
-                  <p className="mb-2 text-sm font-medium text-slate-700">
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-medium text-slate-500">
                     Cette ressource vous a-t-elle été utile ?
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button
                       aria-pressed={ressource.feedback_utile === true}
-                      className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 aria-pressed:border-indigo-700 aria-pressed:bg-indigo-50 aria-pressed:text-indigo-950 disabled:opacity-60"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 aria-pressed:border-emerald-600 aria-pressed:bg-emerald-50 aria-pressed:text-emerald-800 disabled:opacity-60"
                       disabled={envoiId === ressource.id}
                       onClick={() => void envoyerFeedback(ressource, true)}
                       type="button"
                     >
-                      Utile
+                      <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Utile</span>
                     </button>
                     <button
                       aria-pressed={ressource.feedback_utile === false}
-                      className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 aria-pressed:border-indigo-700 aria-pressed:bg-indigo-50 aria-pressed:text-indigo-950 disabled:opacity-60"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 aria-pressed:border-amber-600 aria-pressed:bg-amber-50 aria-pressed:text-amber-800 disabled:opacity-60"
                       disabled={envoiId === ressource.id}
                       onClick={() => void envoyerFeedback(ressource, false)}
                       type="button"
                     >
-                      Pas utile
+                      <ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Pas utile</span>
                     </button>
                   </div>
                 </div>
