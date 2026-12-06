@@ -71,3 +71,23 @@ def test_rpc_propage_une_erreur_supabase_typee(
 
     assert erreur.value.status_code == 502
     assert erreur.value.details == {"status_code": 403}
+
+
+def test_erreur_reseau_httpx_traduite_en_upstream_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def get(url: str, **kwargs: object) -> httpx.Response:
+        raise httpx.ConnectError("SSL error")
+
+    monkeypatch.setattr("app.db.rest_client.httpx.get", get)
+    client = SupabaseRestClient(
+        "https://example.supabase.co",
+        "public-key",
+        "user-access-token",
+    )
+
+    with pytest.raises(UpstreamError) as erreur:
+        client.get_authenticated_user()
+
+    assert erreur.value.status_code == 502
+    assert "auth.users" in erreur.value.message

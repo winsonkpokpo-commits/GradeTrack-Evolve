@@ -6,8 +6,10 @@ contourne la sécurité, cf. règles non négociables du projet).
 """
 from __future__ import annotations
 
+import inspect
 import logging
-from typing import Any
+import ssl
+from typing import Any, Callable
 
 import httpx
 
@@ -16,6 +18,39 @@ from app.core.errors import UnauthorizedError, UpstreamError
 _TIMEOUT_SECONDS = 10.0
 
 _LOGGER = logging.getLogger("gradetrack.upstream")
+_SYSTEM_SSL_CONTEXT = ssl.create_default_context()
+
+
+def _supports_verify(fn: Callable[..., httpx.Response]) -> bool:
+    """Vérifie si la fonction HTTP accepte ``verify`` (compatibilité tests)."""
+    params = inspect.signature(fn).parameters.values()
+    return any(
+        p.name == "verify" or p.kind == inspect.Parameter.VAR_KEYWORD
+        for p in params
+    )
+
+
+def _call_httpx(
+    fn: Callable[..., httpx.Response],
+    url: str,
+    resource: str,
+    **kwargs: Any,
+) -> httpx.Response:
+    """Exécute une requête httpx avec le magasin CA système et erreurs typées."""
+    call_kwargs = dict(kwargs)
+    if _supports_verify(fn):
+        call_kwargs["verify"] = _SYSTEM_SSL_CONTEXT
+    try:
+        return fn(url, **call_kwargs)
+    except httpx.HTTPError as exc:
+        _LOGGER.error(
+            "Erreur réseau vers Supabase pour la ressource « %s » : %s",
+            resource,
+            exc,
+        )
+        raise UpstreamError(
+            f"Impossible de joindre Supabase pour la ressource « {resource} ».",
+        ) from exc
 
 
 class SupabaseRestClient:
@@ -45,8 +80,10 @@ class SupabaseRestClient:
         for column, value in (filters or {}).items():
             params[column] = f"eq.{value}"
 
-        response = httpx.get(
+        response = _call_httpx(
+            httpx.get,
             f"{self._base_url}/rest/v1/{table}",
+            table,
             params=params,
             headers=self._headers,
             timeout=_TIMEOUT_SECONDS,
@@ -71,8 +108,10 @@ class SupabaseRestClient:
 
     def insert_one(self, table: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Insère une ligne et renvoie la ligne créée telle qu'enregistrée."""
-        response = httpx.post(
+        response = _call_httpx(
+            httpx.post,
             f"{self._base_url}/rest/v1/{table}",
+            table,
             json=payload,
             params={"select": "*"},
             headers={**self._headers, **self._REPRESENTATION_HEADERS},
@@ -92,8 +131,10 @@ class SupabaseRestClient:
         params: dict[str, str] = {"select": "*"}
         for column, value in filters.items():
             params[column] = f"eq.{value}"
-        response = httpx.patch(
+        response = _call_httpx(
+            httpx.patch,
             f"{self._base_url}/rest/v1/{table}",
+            table,
             json=payload,
             params=params,
             headers={**self._headers, **self._REPRESENTATION_HEADERS},
@@ -107,8 +148,10 @@ class SupabaseRestClient:
         params: dict[str, str] = {}
         for column, value in filters.items():
             params[column] = f"eq.{value}"
-        response = httpx.delete(
+        response = _call_httpx(
+            httpx.delete,
             f"{self._base_url}/rest/v1/{table}",
+            table,
             params=params,
             headers=self._headers,
             timeout=_TIMEOUT_SECONDS,
@@ -117,8 +160,10 @@ class SupabaseRestClient:
 
     def rpc(self, function_name: str, payload: dict[str, Any]) -> Any:
         """Appelle une fonction Postgres avec le JWT courant pour conserver la RLS."""
-        response = httpx.post(
+        response = _call_httpx(
+            httpx.post,
             f"{self._base_url}/rest/v1/rpc/{function_name}",
+            f"rpc/{function_name}",
             json=payload,
             headers=self._headers,
             timeout=_TIMEOUT_SECONDS,
@@ -132,8 +177,10 @@ class SupabaseRestClient:
 
     def get_authenticated_user(self) -> dict[str, Any]:
         """Valide le JWT auprès de Supabase Auth et renvoie le profil utilisateur."""
-        response = httpx.get(
+        response = _call_httpx(
+            httpx.get,
             f"{self._base_url}/auth/v1/user",
+            "auth.users",
             headers=self._headers,
             timeout=_TIMEOUT_SECONDS,
         )
