@@ -9,16 +9,24 @@ import {
   useState,
 } from "react";
 import {
+  AlertTriangle,
   Calendar,
   CalendarClock,
   CheckCircle2,
   Clock,
+  GraduationCap,
   Layers,
+  Lock,
   Plus,
   Trash2,
   XCircle,
 } from "lucide-react";
 
+import {
+  fetchEmploiDuTempsScolaireEleve,
+  type EmploiDuTempsEleveCreneau,
+} from "@/lib/api/ecole";
+import { detecterConflitsHoraires } from "@/lib/planification/conflits";
 import {
   createDisponibilite,
   createPlanEtude,
@@ -93,6 +101,9 @@ export function PlanificationPanel() {
   const [disponibilites, setDisponibilites] = useState<Disponibilite[]>([]);
   const [plans, setPlans] = useState<PlanEtude[]>([]);
   const [seances, setSeances] = useState<Seance[]>([]);
+  const [emploiDuTempsOfficiel, setEmploiDuTempsOfficiel] = useState<
+    EmploiDuTempsEleveCreneau[]
+  >([]);
   const [planSelectionne, setPlanSelectionne] = useState("");
   const [typeDisponibilite, setTypeDisponibilite] = useState<
     "hebdomadaire" | "ponctuelle"
@@ -108,12 +119,16 @@ export function PlanificationPanel() {
 
   const chargerDonnees = useCallback(async () => {
     setErreur(null);
-    const [creneaux, plansCharges] = await Promise.all([
+    const [creneaux, plansCharges, edtOfficiel] = await Promise.all([
       getDisponibilites(),
       getPlansEtude(),
+      fetchEmploiDuTempsScolaireEleve().catch(
+        () => [] as EmploiDuTempsEleveCreneau[],
+      ),
     ]);
     setDisponibilites(creneaux);
     setPlans(plansCharges);
+    setEmploiDuTempsOfficiel(edtOfficiel);
     setPlanSelectionne((selection) =>
       plansCharges.some((plan) => plan.id === selection)
         ? selection
@@ -263,6 +278,16 @@ export function PlanificationPanel() {
     return { hebdo, ponctuels };
   }, [disponibilites]);
 
+  const conflitsHoraires = useMemo(
+    () =>
+      detecterConflitsHoraires(
+        emploiDuTempsOfficiel,
+        disponibilites,
+        seances,
+      ),
+    [disponibilites, emploiDuTempsOfficiel, seances],
+  );
+
   if (chargement) {
     return (
       <div className="space-y-4">
@@ -298,6 +323,98 @@ export function PlanificationPanel() {
         >
           {message}
         </p>
+      ) : null}
+
+      {conflitsHoraires.length > 0 ? (
+        <section
+          role="alert"
+          aria-labelledby="titre-conflits-horaires"
+          className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
+              aria-hidden="true"
+            />
+            <div className="space-y-2">
+              <h2
+                id="titre-conflits-horaires"
+                className="text-sm font-bold text-amber-950"
+              >
+                Conflits détectés avec l’emploi du temps officiel
+              </h2>
+              <p className="text-xs leading-5 text-amber-900">
+                L’emploi du temps officiel de votre établissement reste
+                prioritaire et non modifiable. Ajustez vos créneaux ou séances
+                personnelles ci-dessous :
+              </p>
+              <ul className="list-disc space-y-1 pl-5 text-xs">
+                {conflitsHoraires.map((conflit) => (
+                  <li key={conflit.id}>
+                    <strong>{conflit.sourceLabel}</strong> chevauche{" "}
+                    <strong>{conflit.officielLabel}</strong> ({conflit.etablissementNom})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {emploiDuTempsOfficiel.length > 0 ? (
+        <section
+          aria-labelledby="titre-edt-officiel-eleve"
+          className="rounded-2xl border border-cyan-200/80 bg-white p-5 shadow-card sm:p-6"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200/80">
+                <GraduationCap className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h2
+                  id="titre-edt-officiel-eleve"
+                  className="text-base font-semibold text-slate-900"
+                >
+                  Emploi du temps officiel de vos établissements
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Prioritaire et verrouillé (lecture seule).
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              Lecture seule
+            </span>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {emploiDuTempsOfficiel.map((slot) => (
+              <li
+                key={slot.id}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900">
+                    {JOURS[slot.jour_semaine - 1] ?? `Jour ${slot.jour_semaine}`} ·{" "}
+                    {slot.heure_debut.slice(0, 5)}–{slot.heure_fin.slice(0, 5)}
+                  </span>
+                  {slot.salle ? (
+                    <span className="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">
+                      Salle {slot.salle}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-1 font-semibold text-indigo-700">
+                  {slot.matiere_nom ?? "Cours"}
+                </p>
+                <p className="mt-0.5 text-slate-500">
+                  {slot.etablissement_nom} — {slot.classe_nom}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {/* Summary KPI Bar */}

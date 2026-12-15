@@ -1,5 +1,24 @@
 ﻿# Passation a l'agent VS Code
 
+## Etat final du 15 décembre 2026 — Fin de la Phase 7 (code local)
+
+- **Modernisation Frontend (Style 3 — Workspace Moderne Contrasté, commit `0eb2568`)** :
+  - `components/layout/workspace-shell.tsx` & `command-palette.tsx` (`Ctrl+K`/`⌘K`), cockpit élève interactif (`progression-dashboard.tsx` + `what-if-simulator.tsx`), gestionnaire `/dashboard/notes`, agenda hebdo `/dashboard/planification`, hub `/dashboard/ressources`, auth split-screen (`/login`, `/inscription`).
+- **Correctif TLS/CORS FastAPI ↔ Supabase (commit `364bee0`)** :
+  - `backend/app/db/rest_client.py` utilise `ssl.create_default_context()` (magasin CA Windows) et convertit `httpx.HTTPError` en `UpstreamError` typée avec en-têtes CORS.
+- **Finalisation Phase 7 (Espace Professeur, Notes officielles, EDT officiel, Provenance & Realtime)** :
+  - **SQL local (à exécuter manuellement par l'utilisateur sur Supabase)** :
+    - `supabase/migrations/0017_phase7_professeur_referentiels_notes.sql` (policies multi-admin `classe`, durcissement `current_user_is_staff_of_student`, RPC `lister_etablissements_admin`, `lister_eleves_classe_scolaire`, `assigner_professeur_classe`, `lister_emploi_du_temps_scolaire_eleve`, publication `supabase_realtime` sur `note`, `emploi_du_temps`, `invitation_eleve_etablissement`).
+    - Rappel : vérifier que `0015_fix_liaison_rls_recursion.sql` a bien été exécutée sur Supabase avant ou avec `0017`, et exécuter les tests pgTAP (`supabase/tests/mode_scolaire_rls_test.sql` + `supabase/tests/phase7_professeur_notes_test.sql`) dans une base de test.
+  - **Backend FastAPI (`backend/app/routers/classe.py`, `note.py`, `trimestre.py`)** :
+    - Gestion de classes (`GET /classes/establishments/admin`, `POST /classes`), liste d'élèves consentis (`GET /classes/{id}/eleves`), affectation professeur (`POST /classes/{id}/professeurs`), maquette pédagogique (`GET/POST/DELETE /classes/{id}/maquette`), trimestres officiels (`GET/POST/DELETE /classes/{id}/trimestres`), emploi du temps officiel (`GET/POST/DELETE /classes/{id}/emploi-du-temps`, `GET /classes/emploi-du-temps/eleve`), notes officielles (`GET/POST/DELETE /classes/{id}/notes`), et provenance côté élève (`GET /notes/provenance`).
+  - **Frontend** :
+    - `components/school/professor-workspace.tsx` raccordé sur `/classe` (Professeur) et `/administration` (Admin établissement).
+    - Provenance `Officielle` / `Personnelle` sur `components/notes/ListeNotes.tsx` (`lib/api/provenance.ts`).
+    - Emploi du temps officiel en lecture seule et détection explicite de conflits dans `components/dashboard/planification-panel.tsx` (`lib/planification/conflits.ts`).
+    - Abonnement Supabase Realtime (`components/realtime/school-realtime-listener.tsx`) monté dans `WorkspaceShell`.
+- **Prochaine étape roadmap** : Exécution manuelle des migrations SQL en attente (`0015` si non jouée + `0017`) et validation pgTAP hors production, puis **Phase 8** (espace Parent `/suivi` en lecture seule avec consentement, audit RLS complet, charge et hébergement).
+
 ## Etat final du 5 décembre 2026
 
 - Les suites complètes passent : 50 tests Vitest frontend et 91 tests pytest backend.

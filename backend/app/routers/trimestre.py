@@ -23,14 +23,36 @@ def list_trimestres(
 ) -> list[TrimestreRead]:
     """Périodes de classe visibles et périodes personnelles de l'élève."""
     eleve = get_profil_eleve(client, current_user_id)
+    classe_ids: list[str] = []
     ma_classe_id = eleve.get("classe_id")
-    lignes = []
     if ma_classe_id is not None:
+        classe_ids.append(str(ma_classe_id))
+
+    liaisons_actives = client.select_many(
+        "liaison_eleve_etablissement",
+        columns="id",
+        filters={"eleve_id": str(eleve["id"]), "statut": "actif"},
+    )
+    if liaisons_actives:
+        liaison_ids = {str(l["id"]) for l in liaisons_actives if "id" in l}
+        inscriptions = client.select_many(
+            "inscription_eleve_classe",
+            columns="liaison_id,classe_id,statut",
+            filters={"statut": "actif"},
+        )
+        for insc in inscriptions:
+            if str(insc.get("liaison_id")) in liaison_ids and insc.get("classe_id"):
+                cid = str(insc["classe_id"])
+                if cid not in classe_ids:
+                    classe_ids.append(cid)
+
+    lignes = []
+    for cid in classe_ids:
         lignes.extend(
             client.select_many(
                 "trimestre",
                 columns=_TRIMESTRE_COLUMNS,
-                filters={"classe_id": str(ma_classe_id)},
+                filters={"classe_id": cid},
             )
         )
     lignes.extend(

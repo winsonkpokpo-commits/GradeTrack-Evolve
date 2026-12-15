@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { AdminRequestsPanel } from "@/components/school/admin-requests-panel";
+import { ProfessorWorkspace } from "@/components/school/professor-workspace";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
 
@@ -15,15 +16,18 @@ export default async function AdministrationPage() {
   return (
     <WorkspaceShell
       title="Administration établissement"
-      subtitle="Validation des demandes d’accès et gouvernance de l’établissement"
+      subtitle="Demandes d’accès, classes, référentiels, professeurs et notes officielles"
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}
       quickActionHref="/ecole"
       quickActionLabel="Invitations & liaisons"
     >
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card">
-        <AdminRequestsPanel />
+      <div className="space-y-8">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card">
+          <AdminRequestsPanel />
+        </div>
+        <ProfessorWorkspace isAdmin />
       </div>
     </WorkspaceShell>
   );

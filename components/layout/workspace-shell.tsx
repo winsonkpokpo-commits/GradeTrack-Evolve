@@ -29,6 +29,7 @@ import {
   type StudentPage,
 } from "@/components/dashboard/student-navigation";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { SchoolRealtimeListener } from "@/components/realtime/school-realtime-listener";
 
 type WorkspaceShellProps = {
   title: string;
@@ -388,6 +389,7 @@ export function WorkspaceShell({
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>
+        <SchoolRealtimeListener enabled={role === "eleve" && !hideSidebarNav} />
       </div>
     </div>
   );

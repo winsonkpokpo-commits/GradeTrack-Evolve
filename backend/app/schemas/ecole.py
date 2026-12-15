@@ -1,10 +1,23 @@
-"""Schémas API du consentement scolaire."""
+"""Schémas API du consentement scolaire et de la gestion de classe (Phase 7)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+
+
+def _valider_email_normalise(valeur: str) -> str:
+    email = valeur.strip().lower()
+    if (
+        email.count("@") != 1
+        or email.startswith("@")
+        or email.endswith("@")
+        or any(caractere.isspace() for caractere in email)
+    ):
+        raise ValueError("Une adresse e-mail valide est requise.")
+    return email
 
 
 class InvitationEtablissementCreate(BaseModel):
@@ -17,15 +30,7 @@ class InvitationEtablissementCreate(BaseModel):
     @field_validator("email_invite")
     @classmethod
     def normaliser_email(cls, valeur: str) -> str:
-        email = valeur.strip().lower()
-        if (
-            email.count("@") != 1
-            or email.startswith("@")
-            or email.endswith("@")
-            or any(caractere.isspace() for caractere in email)
-        ):
-            raise ValueError("Une adresse e-mail valide est requise.")
-        return email
+        return _valider_email_normalise(valeur)
 
     @field_validator("expire_le")
     @classmethod
@@ -83,3 +88,130 @@ class LiaisonScolaireDetailsRead(BaseModel):
     statut: str
     date_debut: str | None = None
     can_revoke: bool = False
+
+
+class EtablissementAdminRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    nom: str
+    ville: str
+    type_etablissement: str | None = None
+
+
+class ClasseScolaireCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    etablissement_id: UUID
+    nom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    niveau: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    annee_scolaire: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+
+
+class EleveClasseRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    inscription_id: UUID
+    liaison_id: UUID
+    eleve_id: UUID
+    nom: str | None = None
+    prenom: str | None = None
+    email: str
+    date_debut: date | None = None
+
+
+class AffectationProfesseurCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=320)
+    specialite: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+
+    @field_validator("email")
+    @classmethod
+    def normaliser_email(cls, valeur: str) -> str:
+        return _valider_email_normalise(valeur)
+
+
+class AffectationProfesseurRead(BaseModel):
+    professeur_id: UUID
+
+
+class MaquetteItemCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    matiere_id: UUID
+    coefficient: float = Field(default=1.0, gt=0, le=20)
+    objectifs: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+    annee_scolaire: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+
+
+class MaquetteItemRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    etablissement_id: UUID
+    classe_id: UUID
+    matiere_id: UUID
+    matiere_nom: str | None = None
+    coefficient: float
+    objectifs: str | None = None
+    annee_scolaire: str | None = None
+
+
+class TrimestreClasseCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    date_debut: date | None = None
+    date_fin: date | None = None
+
+    @model_validator(mode="after")
+    def verifier_dates(self) -> TrimestreClasseCreate:
+        if self.date_debut and self.date_fin and self.date_fin < self.date_debut:
+            raise ValueError("La date de fin doit être postérieure ou égale à la date de début.")
+        return self
+
+
+class EmploiDuTempsCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    matiere_id: UUID
+    jour_semaine: int = Field(ge=1, le=7)
+    heure_debut: str = Field(pattern=r"^\d{2}:\d{2}(:\d{2})?$")
+    heure_fin: str = Field(pattern=r"^\d{2}:\d{2}(:\d{2})?$")
+    salle: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
+
+    @model_validator(mode="after")
+    def verifier_horaire(self) -> EmploiDuTempsCreate:
+        if self.heure_debut[:5] >= self.heure_fin[:5]:
+            raise ValueError("L'heure de fin doit être postérieure à l'heure de début.")
+        return self
+
+
+class EmploiDuTempsRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    classe_id: UUID
+    matiere_id: UUID | None = None
+    matiere_nom: str | None = None
+    jour_semaine: int
+    heure_debut: str
+    heure_fin: str
+    salle: str | None = None
+
+
+class EmploiDuTempsEleveRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    etablissement_id: UUID
+    etablissement_nom: str
+    classe_id: UUID
+    classe_nom: str
+    matiere_id: UUID | None = None
+    matiere_nom: str | None = None
+    jour_semaine: int
+    heure_debut: str
+    heure_fin: str
+    salle: str | None = None

@@ -1,22 +1,28 @@
-import { DashboardShell } from "@/components/dashboard-shell";
-import Link from "next/link";
+import { redirect } from "next/navigation";
 
-export default function ClassePage() {
+import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { ProfessorWorkspace } from "@/components/school/professor-workspace";
+import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
+
+export default async function ClassePage() {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  if (user.role !== "professeur") {
+    redirect(getRoleHomePath(user.role));
+  }
+
   return (
-    <DashboardShell
+    <WorkspaceShell
       title="Espace professeur"
-      roleLabel="Professeur"
-      description={
-        <>
-          Gérez les invitations scolaires et le consentement des élèves.{" "}
-          <Link
-            href="/ecole"
-            className="font-semibold text-indigo-700 underline underline-offset-2"
-          >
-            Ouvrir la gestion scolaire
-          </Link>
-        </>
-      }
-    />
+      subtitle="Classes gérées, référentiels, saisie de notes officielles et emploi du temps"
+      role={user.role}
+      roleLabel={ROLE_LABELS[user.role]}
+      userEmail={user.email}
+      quickActionHref="/ecole"
+      quickActionLabel="Invitations scolaires"
+    >
+      <ProfessorWorkspace />
+    </WorkspaceShell>
   );
 }

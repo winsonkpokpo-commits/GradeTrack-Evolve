@@ -19,7 +19,7 @@ from fastapi import APIRouter
 
 from app.core.errors import ForbiddenError, NotFoundError
 from app.dependencies.auth import CurrentUserId, DataClient
-from app.schemas.note import NoteCreate, NoteRead, NoteUpdate
+from app.schemas.note import NoteCreate, NoteProvenanceRead, NoteRead, NoteUpdate
 from app.services.eleve import get_profil_eleve
 
 router = APIRouter(prefix="/notes", tags=["notes"])
@@ -129,6 +129,32 @@ def list_notes(
         filters=filters,
     )
     return [NoteRead.model_validate(ligne) for ligne in lignes]
+
+
+@router.get(
+    "/provenance",
+    response_model=list[NoteProvenanceRead],
+    summary="Lister les notes officielles et leur inscription source pour l'élève",
+)
+def list_notes_provenance(
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[NoteProvenanceRead]:
+    """Identifie les notes officielles attribuées à un établissement."""
+    eleve = get_profil_eleve(client, current_user_id)
+    lignes = client.select_many(
+        "note",
+        columns="id,inscription_id",
+        filters={"eleve_id": str(eleve["id"])},
+    )
+    return [
+        NoteProvenanceRead(
+            note_id=UUID(str(ligne["id"])),
+            inscription_id=UUID(str(ligne["inscription_id"])),
+        )
+        for ligne in lignes
+        if ligne.get("inscription_id") is not None
+    ]
 
 
 @router.get("/{note_id}", response_model=NoteRead, summary="Consulter sa note")

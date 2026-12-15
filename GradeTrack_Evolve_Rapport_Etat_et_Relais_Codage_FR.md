@@ -1,6 +1,16 @@
 # GradeTrack Evolve
 ## Rapport d’état du projet et guide de reprise du codage
 
+**Dernière reprise locale : 15 décembre 2026 (Finalisation Phase 7 & Modernisation Frontend)**
+
+- **Frontend moderne (commit `0eb2568`)** : Refonte complète en Workspace Moderne Contrasté (`WorkspaceShell`, `CommandPalette`, cockpit élève avec simulateur « Et si… », drill-down matière, gestionnaire de notes, agenda hebdo, auth split-screen).
+- **Backend TLS/CORS (commit `364bee0`)** : `backend/app/db/rest_client.py` utilise le magasin de certificats système (`ssl.create_default_context()`) et mappe `httpx.HTTPError` vers `UpstreamError`.
+- **Phase 7 complétée localement (Espace Professeur, Référentiels, Notes officielles, EDT officiel, Provenance & Realtime)** :
+  - Migration locale `supabase/migrations/0017_phase7_professeur_referentiels_notes.sql` + test pgTAP `supabase/tests/phase7_professeur_notes_test.sql` (non appliqués en production — à exécuter manuellement par l'utilisateur après vérification de `0015_fix_liaison_rls_recursion.sql` et validation pgTAP hors production).
+  - Backend FastAPI : endpoints classes/élèves/professeurs/maquette/trimestres/emploi du temps/notes officielles dans `classe.py`, provenance dans `note.py`, trimestres de classes actives dans `trimestre.py`.
+  - Frontend : `ProfessorWorkspace` sur `/classe` et `/administration`, badges de provenance `Officielle` / `Personnelle` dans `ListeNotes.tsx`, affichage lecture seule de l'emploi du temps officiel et alerte de conflits horaires dans `PlanificationPanel`, et `SchoolRealtimeListener` dans `WorkspaceShell`.
+- **Prochaine étape roadmap** : Application manuelle de `0015` (si manquante) + `0017` et tests pgTAP en base de test, puis **Phase 8** (espace Parent `/suivi`, audit RLS rôle par rôle, tests de charge et hébergement).
+
 **Dernière reprise locale : 5 décembre 2026**
 
 - Le mode scolaire est désormais défendu à deux niveaux : l’interface masque la saisie historique manuelle et les routes FastAPI refusent création, modification et suppression avec une liaison active non expirée.
@@ -89,7 +99,7 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 | Phase 4 — IA légère originale (stats, recommandation, persistance, erreurs) | Backend et UI raccordes ; application de 0009 rapportee par l'utilisateur | Lecture élève concerné/admin ; génération déterministe et insertion limitée à l'élève courant. L'historique distant, les policies/grants effectifs et le test SQL restent à vérifier sans cibler la production. |
 | Phase 5 — disponibilité et plans d’étude | Code et migration 0010 vérifiés sur Supabase via la page élève | Créneaux hebdomadaires/ponctuels, plans et séances ; la page charge son état vide sans erreur. Les contraintes API/trigger protègent les créations. Le test pgTAP est préparé mais non exécuté. |
 | Phase 6 — ressources extrascolaires | Code et migration 0011 vérifiés sur Supabase via le catalogue | Deux ressources et leurs tags sont affichés ; feedback élève disponible. Tests ressources inclus dans les suites (5 backend, 4 UI) ; pgTAP non exécuté. |
-| Phase 7 — établissement, professeur, liaison et temps réel | Fondations 0012/0013 rapportées exécutées par l'utilisateur ; API et interface d'invitation implémentées localement ; contexte de noms en attente de 0014 | L'élève peut accepter une invitation appariée à son e-mail vérifié ; personnel autorisé peut créer/annuler les invitations. L'application manuelle de 0014 et le test pgTAP restent à faire. L'interface de révocation n'est pas encore raccordée. Ne pas rejouer 0012/0013 ni utiliser `db push` avant réconciliation du ledger. |
+| Phase 7 — établissement, professeur, liaison et temps réel | Code complet livré localement ; migrations `0015` (si non jouée) et `0017` à exécuter manuellement | Invitations, consentement élève, révocation, verrouillage saisie manuelle, onboarding admin, espace Professeur `/classe` & Admin `/administration`, maquette/trimestres/EDT officiel + détection de conflits, provenance notes et abonnement Supabase Realtime livrés. Validation pgTAP hors prod et exécution manuelle SQL requises. |
 | Phase 8 — parents, audit RLS, charge et migration d’hébergement | Pas commencée selon le handover | Accès parent en lecture seule, consentement/lien élève-parent et audit rôle par rôle. |
 | AI-0 — cadrage produit et architecture IA | À cadrer | Choisir la première matière et le groupe d’élèves ; décider consentement, stockage, suppression, limites de fichiers et frontière fournisseur avant d’envoyer des documents à un modèle. |
 | AI-1 à AI-7 — Notebook, ingestion/RAG, diagnostic, tutorat adaptatif, maîtrise, intégration et pilote | Pas de réalisation démontrée dans les éléments consultés | Construire des tranches verticales mesurables et liées aux sources ; ces travaux complètent les phases originales et ne les remplacent pas. |

@@ -1,32 +1,140 @@
-"""Router Classe — lecture seule côté élève (Phase 3.1).
-
-Une classe n'appartient pas à un élève : elle est gérée par un
-établissement. Un élève ne peut donc consulter QUE la classe à laquelle
-il est rattaché via son profil ``public.eleve`` (lien
-``eleve.utilisateur_id = auth.uid()`` → ``eleve.classe_id``).
-Toute autre classe → erreur 403 typée.
-"""
+"""Router Classe — consentement scolaire, gestion de classe, maquette et EDT (Phase 7)."""
 from __future__ import annotations
 
+from typing import NoReturn
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 
 from app.core.errors import ForbiddenError, NotFoundError, UpstreamError
 from app.dependencies.auth import CurrentUserId, DataClient
 from app.schemas.classe import ClasseRead
 from app.schemas.ecole import (
     AcceptationInvitationRead,
+    AffectationProfesseurCreate,
+    AffectationProfesseurRead,
+    ClasseScolaireCreate,
     ClasseScolaireRead,
+    EleveClasseRead,
+    EmploiDuTempsCreate,
+    EmploiDuTempsEleveRead,
+    EmploiDuTempsRead,
+    EtablissementAdminRead,
     InvitationEtablissementCreate,
     InvitationEtablissementRead,
     InvitationScolaireDetailsRead,
     LiaisonScolaireDetailsRead,
+    MaquetteItemCreate,
+    MaquetteItemRead,
+    TrimestreClasseCreate,
 )
+from app.schemas.note import NoteOfficielleCreate, NoteOfficielleRead
+from app.schemas.trimestre import TrimestreRead
 
 router = APIRouter(prefix="/classes", tags=["classes"])
 
 _CLASSE_COLUMNS = "id,etablissement_id,nom,niveau,annee_scolaire"
+
+
+def _traduire_erreur_supabase(
+    exc: UpstreamError,
+    *,
+    forbidden_msg: str,
+    not_found_msg: str,
+    bad_request_msg: str = "Requête refusée par la validation scolaire.",
+) -> NoReturn:
+    status_code = (exc.details or {}).get("status_code")
+    if status_code == 403:
+        raise ForbiddenError(forbidden_msg) from exc
+    if status_code == 404:
+        raise NotFoundError(not_found_msg) from exc
+    if status_code == 409:
+        raise HTTPException(status_code=409, detail=exc.message) from exc
+    if status_code == 400:
+        raise HTTPException(status_code=400, detail=bad_request_msg) from exc
+    raise exc
+
+
+def _classe_geree_ou_erreur(client: DataClient, classe_id: UUID) -> dict:
+    classe = client.select_one(
+        "classe",
+        columns="id,etablissement_id",
+        filters={"id": str(classe_id)},
+    )
+    if classe is None:
+        raise NotFoundError(f"Classe {classe_id} introuvable.")
+    autorise = client.rpc("can_manage_class", {"p_classe_id": str(classe_id)})
+    if autorise is not True:
+        raise ForbiddenError("Vous n'êtes pas autorisé à gérer cette classe.")
+    return classe
+
+
+def _matieres_noms_map(client: DataClient) -> dict[str, str]:
+    lignes = client.select_many("matiere", columns="id,nom")
+    return {str(ligne["id"]): str(ligne.get("nom", "")) for ligne in lignes}
+
+
+# ------------------------------------------------------------ Routes statiques
+
+
+@router.get(
+    "/establishments/admin",
+    response_model=list[EtablissementAdminRead],
+    summary="Lister les établissements administrés",
+)
+def list_admin_establishments(
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[EtablissementAdminRead]:
+    resultat = client.rpc("lister_etablissements_admin", {})
+    if not isinstance(resultat, list):
+        raise UpstreamError("La RPC des établissements a renvoyé un résultat inattendu.")
+    return [EtablissementAdminRead.model_validate(ligne) for ligne in resultat]
+
+
+@router.post(
+    "",
+    response_model=ClasseRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Créer une classe dans un établissement administré",
+)
+def create_school_class(
+    donnees: ClasseScolaireCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> ClasseRead:
+    try:
+        ligne = client.insert_one(
+            "classe",
+            {
+                "etablissement_id": str(donnees.etablissement_id),
+                "nom": donnees.nom,
+                "niveau": donnees.niveau,
+                "annee_scolaire": donnees.annee_scolaire,
+            },
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Seul un administrateur de l'établissement peut créer une classe.",
+            not_found_msg="Établissement introuvable.",
+        )
+    return ClasseRead.model_validate(ligne)
+
+
+@router.get(
+    "/emploi-du-temps/eleve",
+    response_model=list[EmploiDuTempsEleveRead],
+    summary="Consulter l'emploi du temps scolaire officiel de l'élève connecté",
+)
+def list_student_official_schedule(
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[EmploiDuTempsEleveRead]:
+    resultat = client.rpc("lister_emploi_du_temps_scolaire_eleve", {})
+    if not isinstance(resultat, list):
+        raise UpstreamError("La RPC d'emploi du temps scolaire a renvoyé un résultat inattendu.")
+    return [EmploiDuTempsEleveRead.model_validate(ligne) for ligne in resultat]
 
 
 @router.get(
@@ -93,11 +201,11 @@ def create_school_invitation(
             },
         )
     except UpstreamError as exc:
-        if (exc.details or {}).get("status_code") == 403:
-            raise ForbiddenError(
-                "Vous ne pouvez pas inviter d'élèves dans cette classe."
-            ) from exc
-        raise
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Vous ne pouvez pas inviter d'élèves dans cette classe.",
+            not_found_msg="Classe introuvable.",
+        )
     return InvitationEtablissementRead.model_validate(ligne)
 
 
@@ -118,14 +226,11 @@ def accept_school_invitation(
             {"p_invitation_id": str(invitation_id)},
         )
     except UpstreamError as exc:
-        status_code = (exc.details or {}).get("status_code")
-        if status_code == 403:
-            raise ForbiddenError(
-                "Cette invitation ne peut pas être acceptée par ce compte."
-            ) from exc
-        if status_code == 404:
-            raise NotFoundError("Invitation introuvable ou expirée.") from exc
-        raise
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Cette invitation ne peut pas être acceptée par ce compte.",
+            not_found_msg="Invitation introuvable ou expirée.",
+        )
     if not isinstance(resultat, str):
         raise UpstreamError("La RPC d'acceptation a renvoyé un résultat inattendu.")
     try:
@@ -154,12 +259,11 @@ def cancel_school_invitation(
             {"p_invitation_id": str(invitation_id)},
         )
     except UpstreamError as exc:
-        status_code = (exc.details or {}).get("status_code")
-        if status_code == 403:
-            raise ForbiddenError("Vous ne pouvez pas annuler cette invitation.") from exc
-        if status_code == 404:
-            raise NotFoundError("Invitation en attente introuvable.") from exc
-        raise
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Vous ne pouvez pas annuler cette invitation.",
+            not_found_msg="Invitation en attente introuvable.",
+        )
 
 
 @router.post(
@@ -179,14 +283,11 @@ def revoke_school_link(
             {"p_liaison_id": str(liaison_id)},
         )
     except UpstreamError as exc:
-        status_code = (exc.details or {}).get("status_code")
-        if status_code == 403:
-            raise ForbiddenError(
-                "Seule l'administration de l'établissement peut révoquer cette liaison."
-            ) from exc
-        if status_code == 404:
-            raise NotFoundError("Liaison active introuvable.") from exc
-        raise
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Seule l'administration de l'établissement peut révoquer cette liaison.",
+            not_found_msg="Liaison active introuvable.",
+        )
 
 
 @router.get(
@@ -198,7 +299,7 @@ def list_active_school_links(
     client: DataClient,
     current_user_id: CurrentUserId,
 ) -> list[LiaisonScolaireDetailsRead]:
-    """Liste les liaisons actives visibles par l'utilisateur connectÃ© selon les policies RLS."""
+    """Liste les liaisons actives visibles par l'utilisateur connecté selon les policies RLS."""
     liaisons = client.select_many(
         "liaison_eleve_etablissement",
         columns="id,etablissement_id,eleve_id,statut,date_debut,date_fin",
@@ -237,7 +338,7 @@ def list_active_school_links(
     for liaison in liaisons:
         etab_id_str = str(liaison.get("etablissement_id", ""))
         etab = etablissements.get(etab_id_str, {})
-        etab_nom = str(etab.get("nom") or "Ã‰tablissement inconnu")
+        etab_nom = str(etab.get("nom") or "Établissement inconnu")
         admin_uid = str(etab.get("admin_utilisateur_id") or "")
 
         liaison_id_str = str(liaison.get("id", ""))
@@ -271,6 +372,464 @@ def list_active_school_links(
             )
         )
     return resultats
+
+
+# --------------------------------------------- Routes de gestion par classe
+
+
+@router.get(
+    "/{classe_id}/eleves",
+    response_model=list[EleveClasseRead],
+    summary="Lister les élèves activement inscrits dans une classe gérée",
+)
+def list_class_students(
+    classe_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[EleveClasseRead]:
+    try:
+        resultat = client.rpc(
+            "lister_eleves_classe_scolaire",
+            {"p_classe_id": str(classe_id)},
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Vous n'êtes pas autorisé à consulter les élèves de cette classe.",
+            not_found_msg=f"Classe {classe_id} introuvable.",
+        )
+    if not isinstance(resultat, list):
+        raise UpstreamError("La RPC des élèves de classe a renvoyé un résultat inattendu.")
+    return [EleveClasseRead.model_validate(ligne) for ligne in resultat]
+
+
+@router.post(
+    "/{classe_id}/professeurs",
+    response_model=AffectationProfesseurRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Affecter un professeur à une classe par adresse e-mail",
+)
+def assign_professor_to_class(
+    classe_id: UUID,
+    donnees: AffectationProfesseurCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> AffectationProfesseurRead:
+    try:
+        resultat = client.rpc(
+            "assigner_professeur_classe",
+            {
+                "p_classe_id": str(classe_id),
+                "p_email": donnees.email,
+                "p_specialite": donnees.specialite or "",
+            },
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Seul un administrateur de l'établissement peut affecter un professeur.",
+            not_found_msg="Classe ou compte utilisateur introuvable.",
+            bad_request_msg="Adresse e-mail invalide.",
+        )
+    if not isinstance(resultat, str):
+        raise UpstreamError("La RPC d'affectation professeur a renvoyé un résultat inattendu.")
+    try:
+        professeur_id = UUID(resultat)
+    except ValueError as exc:
+        raise UpstreamError("Identifiant professeur invalide renvoyé par Supabase.") from exc
+    return AffectationProfesseurRead(professeur_id=professeur_id)
+
+
+@router.get(
+    "/{classe_id}/maquette",
+    response_model=list[MaquetteItemRead],
+    summary="Lister les matières et coefficients du référentiel d'une classe",
+)
+def list_class_maquette(
+    classe_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[MaquetteItemRead]:
+    _classe_geree_ou_erreur(client, classe_id)
+    lignes = client.select_many(
+        "maquette_pedagogique",
+        columns="id,etablissement_id,classe_id,matiere_id,coefficient,objectifs,annee_scolaire",
+        filters={"classe_id": str(classe_id)},
+    )
+    noms = _matieres_noms_map(client)
+    items = [
+        MaquetteItemRead.model_validate(
+            ligne | {"matiere_nom": noms.get(str(ligne.get("matiere_id")), "")}
+        )
+        for ligne in lignes
+    ]
+    items.sort(key=lambda item: (item.matiere_nom or "").casefold())
+    return items
+
+
+@router.post(
+    "/{classe_id}/maquette",
+    response_model=MaquetteItemRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ajouter une matière au référentiel d'une classe",
+)
+def add_class_maquette_item(
+    classe_id: UUID,
+    donnees: MaquetteItemCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> MaquetteItemRead:
+    classe = _classe_geree_ou_erreur(client, classe_id)
+    matiere = client.select_one(
+        "matiere",
+        columns="id,nom",
+        filters={"id": str(donnees.matiere_id)},
+    )
+    if matiere is None:
+        raise NotFoundError(f"Matière {donnees.matiere_id} introuvable.")
+
+    existantes = client.select_many(
+        "maquette_pedagogique",
+        columns="id,matiere_id",
+        filters={"classe_id": str(classe_id), "matiere_id": str(donnees.matiere_id)},
+    )
+    if existantes:
+        raise HTTPException(
+            status_code=409,
+            detail="Cette matière est déjà présente dans le référentiel de la classe.",
+        )
+
+    try:
+        ligne = client.insert_one(
+            "maquette_pedagogique",
+            {
+                "etablissement_id": str(classe["etablissement_id"]),
+                "classe_id": str(classe_id),
+                "matiere_id": str(donnees.matiere_id),
+                "coefficient": donnees.coefficient,
+                "objectifs": donnees.objectifs,
+                "annee_scolaire": donnees.annee_scolaire,
+            },
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Vous ne pouvez pas modifier le référentiel de cette classe.",
+            not_found_msg="Classe ou matière introuvable.",
+        )
+    return MaquetteItemRead.model_validate(
+        ligne | {"matiere_nom": str(matiere.get("nom", ""))}
+    )
+
+
+@router.delete(
+    "/{classe_id}/maquette/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Retirer une matière du référentiel d'une classe",
+)
+def delete_class_maquette_item(
+    classe_id: UUID,
+    item_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> None:
+    _classe_geree_ou_erreur(client, classe_id)
+    item = client.select_one(
+        "maquette_pedagogique",
+        columns="id,classe_id",
+        filters={"id": str(item_id), "classe_id": str(classe_id)},
+    )
+    if item is None:
+        raise NotFoundError(f"Entrée de maquette {item_id} introuvable.")
+    client.delete_rows(
+        "maquette_pedagogique",
+        filters={"id": str(item_id), "classe_id": str(classe_id)},
+    )
+
+
+@router.get(
+    "/{classe_id}/trimestres",
+    response_model=list[TrimestreRead],
+    summary="Lister les périodes officielles d'une classe gérée",
+)
+def list_class_trimestres(
+    classe_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[TrimestreRead]:
+    _classe_geree_ou_erreur(client, classe_id)
+    lignes = client.select_many(
+        "trimestre",
+        columns="id,classe_id,eleve_id,nom,date_debut,date_fin",
+        filters={"classe_id": str(classe_id)},
+    )
+    lignes.sort(
+        key=lambda ligne: (
+            ligne.get("date_debut") is None,
+            str(ligne.get("date_debut") or ""),
+            str(ligne.get("nom", "")).casefold(),
+        )
+    )
+    return [TrimestreRead.model_validate(ligne) for ligne in lignes]
+
+
+@router.post(
+    "/{classe_id}/trimestres",
+    response_model=TrimestreRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Créer une période officielle pour une classe gérée",
+)
+def create_class_trimestre(
+    classe_id: UUID,
+    donnees: TrimestreClasseCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> TrimestreRead:
+    _classe_geree_ou_erreur(client, classe_id)
+    try:
+        ligne = client.insert_one(
+            "trimestre",
+            donnees.model_dump(mode="json")
+            | {"classe_id": str(classe_id), "eleve_id": None},
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Vous ne pouvez pas créer de période pour cette classe.",
+            not_found_msg="Classe introuvable.",
+        )
+    return TrimestreRead.model_validate(ligne)
+
+
+@router.delete(
+    "/{classe_id}/trimestres/{trimestre_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Supprimer une période officielle d'une classe gérée",
+)
+def delete_class_trimestre(
+    classe_id: UUID,
+    trimestre_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> None:
+    _classe_geree_ou_erreur(client, classe_id)
+    ligne = client.select_one(
+        "trimestre",
+        columns="id,classe_id",
+        filters={"id": str(trimestre_id), "classe_id": str(classe_id)},
+    )
+    if ligne is None:
+        raise NotFoundError(f"Trimestre {trimestre_id} introuvable.")
+    client.delete_rows(
+        "trimestre",
+        filters={"id": str(trimestre_id), "classe_id": str(classe_id)},
+    )
+
+
+@router.get(
+    "/{classe_id}/emploi-du-temps",
+    response_model=list[EmploiDuTempsRead],
+    summary="Lister les créneaux officiels d'emploi du temps d'une classe",
+)
+def list_class_schedule(
+    classe_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[EmploiDuTempsRead]:
+    _classe_geree_ou_erreur(client, classe_id)
+    lignes = client.select_many(
+        "emploi_du_temps",
+        columns="id,classe_id,matiere_id,jour_semaine,heure_debut,heure_fin,salle",
+        filters={"classe_id": str(classe_id)},
+    )
+    noms = _matieres_noms_map(client)
+    lignes.sort(key=lambda l: (int(l.get("jour_semaine", 0)), str(l.get("heure_debut", ""))))
+    return [
+        EmploiDuTempsRead.model_validate(
+            ligne | {"matiere_nom": noms.get(str(ligne.get("matiere_id")), "") or None}
+        )
+        for ligne in lignes
+    ]
+
+
+@router.post(
+    "/{classe_id}/emploi-du-temps",
+    response_model=EmploiDuTempsRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ajouter un créneau officiel à l'emploi du temps d'une classe",
+)
+def create_class_schedule_slot(
+    classe_id: UUID,
+    donnees: EmploiDuTempsCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> EmploiDuTempsRead:
+    _classe_geree_ou_erreur(client, classe_id)
+    matiere = client.select_one(
+        "matiere",
+        columns="id,nom",
+        filters={"id": str(donnees.matiere_id)},
+    )
+    if matiere is None:
+        raise NotFoundError(f"Matière {donnees.matiere_id} introuvable.")
+
+    try:
+        ligne = client.insert_one(
+            "emploi_du_temps",
+            {
+                "classe_id": str(classe_id),
+                "eleve_id": None,
+                "matiere_id": str(donnees.matiere_id),
+                "jour_semaine": donnees.jour_semaine,
+                "heure_debut": donnees.heure_debut,
+                "heure_fin": donnees.heure_fin,
+                "salle": donnees.salle,
+            },
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Vous ne pouvez pas modifier l'emploi du temps de cette classe.",
+            not_found_msg="Classe ou matière introuvable.",
+        )
+    return EmploiDuTempsRead.model_validate(
+        ligne | {"matiere_nom": str(matiere.get("nom", ""))}
+    )
+
+
+@router.delete(
+    "/{classe_id}/emploi-du-temps/{creneau_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Supprimer un créneau officiel d'emploi du temps",
+)
+def delete_class_schedule_slot(
+    classe_id: UUID,
+    creneau_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> None:
+    _classe_geree_ou_erreur(client, classe_id)
+    creneau = client.select_one(
+        "emploi_du_temps",
+        columns="id,classe_id",
+        filters={"id": str(creneau_id), "classe_id": str(classe_id)},
+    )
+    if creneau is None:
+        raise NotFoundError(f"Créneau {creneau_id} introuvable.")
+    client.delete_rows(
+        "emploi_du_temps",
+        filters={"id": str(creneau_id), "classe_id": str(classe_id)},
+    )
+
+
+@router.get(
+    "/{classe_id}/notes",
+    response_model=list[NoteOfficielleRead],
+    summary="Lister les notes officielles d'une classe gérée",
+)
+def list_class_official_notes(
+    classe_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[NoteOfficielleRead]:
+    _classe_geree_ou_erreur(client, classe_id)
+    inscriptions = client.select_many(
+        "inscription_eleve_classe",
+        columns="id",
+        filters={"classe_id": str(classe_id), "statut": "actif"},
+    )
+    inscription_ids = {str(item["id"]) for item in inscriptions if "id" in item}
+    if not inscription_ids:
+        return []
+
+    notes = client.select_many(
+        "note",
+        columns=(
+            "id,eleve_id,inscription_id,matiere_id,trimestre_id,valeur,"
+            "coefficient,date_evaluation,type_evaluation,commentaire,"
+            "saisie_par_utilisateur_id"
+        ),
+        order="date_evaluation.desc",
+    )
+    return [
+        NoteOfficielleRead.model_validate(note)
+        for note in notes
+        if str(note.get("inscription_id") or "") in inscription_ids
+    ]
+
+
+@router.post(
+    "/{classe_id}/notes",
+    response_model=NoteOfficielleRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Saisir une note officielle pour un élève inscrit dans la classe",
+)
+def create_class_official_note(
+    classe_id: UUID,
+    donnees: NoteOfficielleCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> NoteOfficielleRead:
+    _classe_geree_ou_erreur(client, classe_id)
+    inscription = client.select_one(
+        "inscription_eleve_classe",
+        columns="id,liaison_id,classe_id,statut",
+        filters={"id": str(donnees.inscription_id), "classe_id": str(classe_id)},
+    )
+    if inscription is None or inscription.get("statut") != "actif":
+        raise NotFoundError("Inscription scolaire active introuvable dans cette classe.")
+
+    liaison = client.select_one(
+        "liaison_eleve_etablissement",
+        columns="id,eleve_id,statut",
+        filters={"id": str(inscription["liaison_id"])},
+    )
+    if liaison is None or liaison.get("statut") != "actif":
+        raise ForbiddenError("La liaison scolaire de cet élève n'est plus active.")
+
+    payload = donnees.model_dump(mode="json") | {
+        "eleve_id": str(liaison["eleve_id"]),
+        "saisie_par_utilisateur_id": current_user_id,
+    }
+    try:
+        ligne = client.insert_one("note", payload)
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Vous ne pouvez pas saisir de note officielle pour cet élève.",
+            not_found_msg="Référentiel ou inscription introuvable.",
+            bad_request_msg="La matière ou la période ne correspond pas au référentiel de la classe.",
+        )
+    return NoteOfficielleRead.model_validate(ligne)
+
+
+@router.delete(
+    "/{classe_id}/notes/{note_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Supprimer une note officielle d'une classe gérée",
+)
+def delete_class_official_note(
+    classe_id: UUID,
+    note_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> None:
+    _classe_geree_ou_erreur(client, classe_id)
+    note = client.select_one(
+        "note",
+        columns="id,inscription_id",
+        filters={"id": str(note_id)},
+    )
+    if note is None or note.get("inscription_id") is None:
+        raise NotFoundError(f"Note officielle {note_id} introuvable.")
+    inscription = client.select_one(
+        "inscription_eleve_classe",
+        columns="id,classe_id",
+        filters={"id": str(note["inscription_id"]), "classe_id": str(classe_id)},
+    )
+    if inscription is None:
+        raise ForbiddenError("Cette note n'appartient pas à cette classe.")
+    client.delete_rows("note", filters={"id": str(note_id)})
 
 
 @router.get("/{classe_id}", response_model=ClasseRead, summary="Consulter sa propre classe")

@@ -22,6 +22,7 @@ import {
   type TrimestreOption,
 } from "@/lib/api/notes";
 import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
+import { fetchNotesProvenance } from "@/lib/api/provenance";
 import { construireCsvNotes } from "@/lib/notes/exports";
 
 const formatDate = new Intl.DateTimeFormat("fr-FR", {
@@ -51,6 +52,7 @@ export function ListeNotes() {
   const [matieres, setMatieres] = useState<MatiereOption[]>([]);
   const [trimestres, setTrimestres] = useState<TrimestreOption[]>([]);
   const [notes, setNotes] = useState<NoteDetail[]>([]);
+  const [provenances, setProvenances] = useState<Record<string, string>>({});
   const [liaisonScolaireActive, setLiaisonScolaireActive] = useState(false);
 
   const [filtreMatiereId, setFiltreMatiereId] = useState("");
@@ -89,7 +91,9 @@ export function ListeNotes() {
     setChargement(true);
     setErreur(null);
     try {
-      setNotes(await fetchNotes(filtres));
+      const notesChargees = await fetchNotes(filtres);
+      setNotes(notesChargees);
+      void fetchNotesProvenance().then((prov) => setProvenances(prov));
     } catch (erreurChargement) {
       setErreur(
         erreurChargement instanceof Error
@@ -496,10 +500,21 @@ export function ListeNotes() {
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm"
                   >
                     <div className="min-w-0">
-                      <span className="font-medium capitalize text-slate-900">
-                        {note.typeEvaluation}
-                      </span>
-                      <span className="ml-2 text-xs text-slate-500">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium capitalize text-slate-900">
+                          {note.typeEvaluation}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            provenances[note.id]
+                              ? "bg-cyan-50 text-cyan-800 ring-1 ring-cyan-200"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {provenances[note.id] ? "Officielle" : "Personnelle"}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-500">
                         {formatDate.format(new Date(note.dateEvaluation))} ·
                         Coef. {note.coefficient.toLocaleString("fr-FR")}
                         {nomTrimestre(note.trimestreId)
@@ -518,7 +533,7 @@ export function ListeNotes() {
                       >
                         {formatNombre.format(note.valeur)} / 20
                       </span>
-                      {!liaisonScolaireActive ? (
+                      {!liaisonScolaireActive && !provenances[note.id] ? (
                         <button
                           type="button"
                           aria-label={`Supprimer la note de ${nom} du ${formatDate.format(new Date(note.dateEvaluation))}`}
@@ -560,6 +575,7 @@ export function ListeNotes() {
                 <th className="px-4 py-2.5 font-semibold">Valeur</th>
                 <th className="px-4 py-2.5 font-semibold">Coefficient</th>
                 <th className="px-4 py-2.5 font-semibold">Type</th>
+                <th className="px-4 py-2.5 font-semibold">Source</th>
                 <th className="px-4 py-2.5 font-semibold">Date</th>
                 <th className="px-4 py-2.5 font-semibold">Commentaire</th>
                 {!liaisonScolaireActive ? (
@@ -594,6 +610,17 @@ export function ListeNotes() {
                   <td className="px-4 py-2.5 capitalize text-slate-600">
                     {note.typeEvaluation}
                   </td>
+                  <td className="px-4 py-2.5">
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        provenances[note.id]
+                          ? "bg-cyan-50 text-cyan-800 ring-1 ring-cyan-200"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {provenances[note.id] ? "Officielle" : "Personnelle"}
+                    </span>
+                  </td>
                   <td className="px-4 py-2.5 tabular-nums text-slate-600">
                     {formatDate.format(new Date(note.dateEvaluation))}
                   </td>
@@ -602,15 +629,19 @@ export function ListeNotes() {
                   </td>
                   {!liaisonScolaireActive ? (
                     <td className="px-4 py-2.5 print:hidden">
-                      <button
-                        type="button"
-                        aria-label={`Supprimer la note de ${nomMatiere(note.matiereId)} du ${formatDate.format(new Date(note.dateEvaluation))}`}
-                        onClick={() => ouvrirConfirmationSuppression(note)}
-                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-50 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Supprimer</span>
-                      </button>
+                      {!provenances[note.id] ? (
+                        <button
+                          type="button"
+                          aria-label={`Supprimer la note de ${nomMatiere(note.matiereId)} du ${formatDate.format(new Date(note.dateEvaluation))}`}
+                          onClick={() => ouvrirConfirmationSuppression(note)}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-50 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Supprimer</span>
+                        </button>
+                      ) : (
+                        <span className="text-xs text-slate-400">Verrouillée</span>
+                      )}
                     </td>
                   ) : null}
                 </tr>
