@@ -47,6 +47,13 @@ class ForbiddenError(AppError):
     code = "forbidden"
 
 
+class ConflictError(AppError):
+    """Conflit entre l'action demandée et l'état métier courant (HTTP 409)."""
+
+    status_code = 409
+    code = "conflict"
+
+
 class NotFoundError(AppError):
     """Ressource introuvable (HTTP 404)."""
 

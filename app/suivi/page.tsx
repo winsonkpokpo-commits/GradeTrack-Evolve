@@ -1,11 +1,28 @@
-import { DashboardShell } from "@/components/dashboard-shell";
+import { redirect } from "next/navigation";
 
-export default function SuiviPage() {
+import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { ParentFollowup } from "@/components/suivi/parent-followup";
+import { ParentInvitationClaim } from "@/components/auth/parent-invitation-claim";
+import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
+
+export default async function SuiviPage() {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  if (user.role !== "parent") redirect(getRoleHomePath(user.role));
+
   return (
-    <DashboardShell
+    <WorkspaceShell
       title="Suivi de mon enfant"
-      roleLabel="Parent"
-      description="Le suivi des résultats de votre enfant apparaîtra ici."
-    />
+      subtitle="Résultats accessibles uniquement après consentement"
+      role={user.role}
+      roleLabel={ROLE_LABELS[user.role]}
+      userEmail={user.email}
+    >
+      <div className="space-y-6">
+        <ParentInvitationClaim role="parent" />
+        <ParentFollowup />
+      </div>
+    </WorkspaceShell>
   );
 }

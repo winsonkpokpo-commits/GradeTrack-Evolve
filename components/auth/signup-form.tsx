@@ -134,7 +134,8 @@ export function SignupForm() {
           id="email"
           name="email"
           type="email"
-          autoComplete="email"
+          autoComplete="username"
+          spellCheck={false}
           required
           className={inputClass}
         />
@@ -183,6 +184,15 @@ export function SignupForm() {
             ? "Créer mon compte élève"
             : "Continuer comme admin"}
       </button>
+
+      {typeCompte === "eleve" ? (
+        <a
+          href="/auth/google"
+          className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          Créer un compte élève avec Google
+        </a>
+      ) : null}
 
       <p className="pt-1 text-center text-sm text-slate-500">
         Déjà un compte ?{" "}

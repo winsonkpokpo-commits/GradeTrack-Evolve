@@ -45,7 +45,12 @@ export const PROTECTED_PATH_PREFIXES = [
 ] as const;
 
 /** Chemins publics accessibles sans session. */
-export const PUBLIC_PATHS = ["/login", "/inscription"] as const;
+export const PUBLIC_PATHS = [
+  "/login",
+  "/inscription",
+  "/auth/google",
+  "/auth/callback",
+] as const;
 
 /** Type guard : une valeur inconnue est-elle un rôle valide ? */
 export function isUserRole(value: unknown): value is UserRole {

@@ -279,6 +279,9 @@ export type Database = {
           utilisateur_id: string;
           eleve_id: string;
           lien: string | null;
+          statut: "en_attente" | "actif" | "revoque";
+          consenti_le: string | null;
+          revoque_le: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -287,6 +290,9 @@ export type Database = {
           utilisateur_id?: string;
           eleve_id?: string;
           lien?: string | null;
+          statut?: "en_attente" | "actif" | "revoque";
+          consenti_le?: string | null;
+          revoque_le?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -295,6 +301,41 @@ export type Database = {
           utilisateur_id?: string;
           eleve_id?: string;
           lien?: string | null;
+          statut?: "en_attente" | "actif" | "revoque";
+          consenti_le?: string | null;
+          revoque_le?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      invitation_parent: {
+        Row: {
+          id: string;
+          eleve_id: string;
+          email_parent: string;
+          lien: string;
+          statut: "en_attente" | "consommee" | "expiree" | "annulee";
+          expire_le: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          eleve_id: string;
+          email_parent: string;
+          lien: string;
+          statut?: "en_attente" | "consommee" | "expiree" | "annulee";
+          expire_le?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          eleve_id?: string;
+          email_parent?: string;
+          lien?: string;
+          statut?: "en_attente" | "consommee" | "expiree" | "annulee";
+          expire_le?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -660,7 +701,20 @@ export type Database = {
       };
     };
     Views: {};
-    Functions: {};
+    Functions: {
+      creer_demande_lien_parent: {
+        Args: { p_parent_email: string; p_lien: string };
+        Returns: undefined;
+      };
+      lister_invitations_parent_a_reclamer: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      reclamer_invitations_parent: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+    };
     Enums: {
       role_utilisateur:
         | "eleve"

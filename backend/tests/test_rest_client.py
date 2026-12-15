@@ -73,6 +73,36 @@ def test_rpc_propage_une_erreur_supabase_typee(
     assert erreur.value.details == {"status_code": 403}
 
 
+def test_rpc_preserve_le_code_et_le_detail_metier_supabase(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def post(url: str, **kwargs: object) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={
+                "code": "PT001",
+                "message": "Conversion refusee.",
+                "details": "parent_conversion_requires_distinct_email",
+            },
+        )
+
+    monkeypatch.setattr("app.db.rest_client.httpx.post", post)
+    client = SupabaseRestClient(
+        "https://example.supabase.co",
+        "public-key",
+        "user-access-token",
+    )
+
+    with pytest.raises(UpstreamError) as erreur:
+        client.rpc("reclamer_invitations_parent", {})
+
+    assert erreur.value.details == {
+        "status_code": 400,
+        "upstream_code": "PT001",
+        "upstream_details": "parent_conversion_requires_distinct_email",
+    }
+
+
 def test_erreur_reseau_httpx_traduite_en_upstream_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

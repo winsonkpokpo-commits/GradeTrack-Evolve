@@ -200,7 +200,17 @@ def _raise_for_status(response: httpx.Response, resource: str) -> None:
         resource,
         response.text,
     )
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {}
+    details: dict[str, Any] = {"status_code": response.status_code}
+    if isinstance(payload, dict):
+        if isinstance(payload.get("code"), str):
+            details["upstream_code"] = payload["code"]
+        if isinstance(payload.get("details"), str):
+            details["upstream_details"] = payload["details"]
     raise UpstreamError(
         f"Supabase a répondu {response.status_code} pour la ressource « {resource} ».",
-        details={"status_code": response.status_code},
+        details=details,
     )

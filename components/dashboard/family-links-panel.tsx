@@ -1,0 +1,215 @@
+"use client";
+
+import { useEffect, useId, useState, type FormEvent } from "react";
+
+import {
+  accepterDemandeParent,
+  demanderLienParent,
+  fetchDemandesParent,
+  type DemandeParent,
+} from "@/lib/api/suivi";
+
+const TYPES_LIEN = [
+  { value: "pere", label: "Père" },
+  { value: "mere", label: "Mère" },
+  { value: "tuteur", label: "Tuteur ou tutrice" },
+  { value: "autre", label: "Autre" },
+] as const;
+
+export function FamilyLinksPanel() {
+  const headingId = useId();
+  const emailId = useId();
+  const [email, setEmail] = useState("");
+  const [lien, setLien] = useState("autre");
+  const [demandes, setDemandes] = useState<DemandeParent[]>([]);
+  const [chargement, setChargement] = useState(true);
+  const [envoi, setEnvoi] = useState(false);
+  const [emailSoumis, setEmailSoumis] = useState(false);
+  const [emailValide, setEmailValide] = useState(true);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetchDemandesParent()
+      .then(setDemandes)
+      .catch((cause) => {
+        setErreur(cause instanceof Error ? cause.message : "Chargement impossible.");
+      })
+      .finally(() => setChargement(false));
+  }, []);
+
+  async function soumettreDemande(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const champEmail = event.currentTarget.elements.namedItem("parent_email");
+    if (!(champEmail instanceof HTMLInputElement)) return;
+    setEmailSoumis(true);
+    setEmailValide(champEmail.validity.valid);
+    if (!champEmail.validity.valid) {
+      champEmail.reportValidity();
+      return;
+    }
+
+    setEnvoi(true);
+    setErreur(null);
+    setMessage(null);
+    try {
+      await demanderLienParent(email.trim(), lien);
+      setEmail("");
+      setMessage(
+        "Si une invitation est disponible pour cette adresse, son titulaire pourra se connecter avec Google et réclamer le lien. Les résultats resteront inaccessibles jusqu'à ton acceptation.",
+      );
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : "Envoi impossible.");
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  async function accepter(utilisateurId: string) {
+    setErreur(null);
+    setMessage(null);
+    try {
+      await accepterDemandeParent(utilisateurId);
+      setDemandes((actuelles) =>
+        actuelles.filter((demande) => demande.utilisateurId !== utilisateurId),
+      );
+      setMessage("Le lien Parent a été activé.");
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : "Acceptation impossible.");
+    }
+  }
+
+  return (
+    <section
+      className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6"
+      aria-labelledby={headingId}
+    >
+      <div>
+        <h2 id={headingId} className="text-base font-semibold text-slate-900">
+          Accès Parent
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-slate-600">
+          L’accès aux résultats reste bloqué jusqu’à ton acceptation. Une demande
+          ne révèle aucune note avant cette étape.
+        </p>
+      </div>
+
+      <form
+        method="post"
+        aria-labelledby={headingId}
+        className="space-y-4"
+        onSubmit={soumettreDemande}
+      >
+        <div>
+          <label htmlFor={emailId} className="block text-sm font-medium text-slate-700">
+            Adresse e-mail du compte Parent
+          </label>
+          <p id={`${emailId}-hint`} className="mt-1 text-xs text-slate-500">
+            Le destinataire pourra créer son compte avec Google. Aucun résultat
+            ne sera partagé avant ton acceptation.
+          </p>
+          <input
+            id={emailId}
+            name="parent_email"
+            type="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            maxLength={254}
+            aria-invalid={emailSoumis && !emailValide}
+            aria-describedby={
+              emailSoumis && !emailValide
+                ? `${emailId}-hint ${emailId}-error`
+                : `${emailId}-hint`
+            }
+            value={email}
+            onInvalid={() => {
+              setEmailSoumis(true);
+              setEmailValide(false);
+            }}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              if (emailSoumis) {
+                setEmailValide(event.currentTarget.validity.valid);
+              }
+            }}
+            className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 px-3 py-2 text-base text-slate-900 aria-invalid:border-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          />
+          {emailSoumis && !emailValide ? (
+            <p id={`${emailId}-error`} className="mt-1 text-sm text-rose-700">
+              Erreur : entre une adresse e-mail valide.
+            </p>
+          ) : null}
+        </div>
+
+        <fieldset>
+          <legend className="text-sm font-medium text-slate-700">
+            Lien avec l’élève
+          </legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {TYPES_LIEN.map((option) => (
+              <label
+                key={option.value}
+                className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm text-slate-700"
+              >
+                <input
+                  type="radio"
+                  name="lien"
+                  value={option.value}
+                  checked={lien === option.value}
+                  onChange={() => setLien(option.value)}
+                  className="accent-indigo-600"
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <button
+          type="submit"
+          disabled={envoi}
+          className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+        >
+          {envoi ? "Envoi..." : "Envoyer la demande"}
+        </button>
+      </form>
+
+      {message ? <p className="text-sm text-emerald-700" role="status">{message}</p> : null}
+      {erreur ? <p className="text-sm text-rose-700" role="alert">{erreur}</p> : null}
+
+      <div className="border-t border-slate-100 pt-4">
+        <h3 className="text-sm font-semibold text-slate-900">Demandes à confirmer</h3>
+        {chargement ? (
+          <p className="mt-2 text-sm text-slate-500" role="status">Chargement...</p>
+        ) : demandes.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-500">Aucune demande en attente.</p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {demandes.map((demande) => (
+              <li
+                key={demande.utilisateurId}
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="text-sm">
+                  <p className="font-medium text-slate-900">
+                    {demande.prenom} {demande.nom}
+                  </p>
+                  <p className="text-slate-500">{demande.email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void accepter(demande.utilisateurId)}
+                  className="min-h-11 rounded-lg border border-indigo-200 px-3 text-sm font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  Accepter l’accès
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}

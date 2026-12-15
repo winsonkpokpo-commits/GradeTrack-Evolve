@@ -1,5 +1,19 @@
 ﻿# Passation a l'agent VS Code
 
+## Mise à jour Phase 8 — invitations Parent et OAuth Google
+
+- L’utilisateur confirme que les migrations `0015` à `0019` sont exécutées sur Supabase. Ne pas rejouer ni modifier `0019`.
+- `0020_phase8_demande_lien_parent.sql` est maintenant préparée localement, mais n’est pas appliquée. Elle stocke les invitations, permet une réclamation après connexion Google vérifiée et exige toujours le consentement final de l’élève.
+- Lorsqu’un compte Élève réclame une invitation Parent, la RPC bloque la conversion si son profil contient une note, un trimestre personnel/de sa classe ou une liaison établissement. L’API affiche alors clairement : utiliser une adresse e-mail distincte. Un profil vierge peut devenir Parent; ses données restent conservées.
+- Audit RLS statique Phase 8 : la lecture directe des notes exige un lien actif; les comptes en attente ou révoqués ne lisent pas les notes. `0020` supprime aussi les anciennes policies d’écriture directe sur `parent`, pour forcer acceptation/révocation via RPC et conserver l’historique.
+- `/dashboard` permet d’envoyer une invitation et de la réclamer explicitement; `/suivi` reste en lecture seule après consentement. Les rôles proviennent du profil applicatif en base, jamais des métadonnées publiques.
+- Connexion Google ajoutée localement via `/auth/google` et `/auth/callback`. Avant les tests bêta : activer Google dans Supabase Auth, configurer `NEXT_PUBLIC_SITE_URL`, le callback Google Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`) et les Redirect URLs Supabase vers `/auth/callback`.
+- Vérifications locales complètes : 62 tests Vitest, 111 tests pytest, typecheck et build réussis. Aucun compte réel, migration distante ou pgTAP n’a été exécuté. Tester `0020`, `supabase/tests/phase8_parent_consentement_test.sql` et `supabase/tests/phase8_parent_conversion_test.sql` dans un projet Supabase de staging; Docker local n’est pas disponible.
+- Hébergement préparé sans déploiement : `render.yaml` décrit l’API FastAPI de prévisualisation (plan gratuit, région Frankfurt, CORS et clés Supabase à saisir dans Render, déploiement automatique désactivé); `backend/.python-version` garde Python sur la branche 3.13. Vercel détecte automatiquement Next.js, donc aucun `vercel.json` n’est nécessaire. À configurer manuellement dans Vercel : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` et `NEXT_PUBLIC_API_URL`; saisir l’origine Vercel exacte dans `CORS_ORIGINES` et les URLs OAuth dans Supabase.
+- L’utilisateur accepte le plan gratuit uniquement avec des données synthétiques. Ne pas y charger de notes ni de données réelles d’élèves : Vercel Hobby est réservé à un usage personnel/non commercial et ses conditions autorisent l’utilisation du contenu pour l’entraînement de modèles; Render indique que ses instances gratuites ne conviennent pas à la production et s’endorment après 15 minutes d’inactivité. Aucun compte fournisseur, service ni déploiement n’a été créé.
+- Références officielles : [conditions Vercel, section « Your Content »](https://vercel.com/legal/terms#your-content) et [limitations Render Free](https://render.com/docs/free).
+- Restent : appliquer `0020` en staging et exécuter les deux suites pgTAP; déployer la pré-bêta synthétique seulement après ces vérifications; mesurer la charge sur une cible et une concurrence définies. Les essais de charge ne sont pas déclarés réussis et aucun déploiement n’a été effectué.
+
 ## Etat final du 15 décembre 2026 — Fin de la Phase 7 (code local)
 
 - **Modernisation Frontend (Style 3 — Workspace Moderne Contrasté, commit `0eb2568`)** :

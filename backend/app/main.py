@@ -11,12 +11,14 @@ from app.core.errors import AppError
 from app.routers import (
     admin_onboarding,
     classe,
+    famille,
     matiere,
     note,
     planification,
     recommandation,
     ressource,
     trimestre,
+    suivi,
 )
 
 
@@ -53,11 +55,13 @@ def create_app() -> FastAPI:
     application.include_router(matiere.router)
     application.include_router(admin_onboarding.router)
     application.include_router(classe.router)
+    application.include_router(famille.router)
     application.include_router(trimestre.router)
     application.include_router(note.router)
     application.include_router(recommandation.router)
     application.include_router(planification.router)
     application.include_router(ressource.router)
+    application.include_router(suivi.router)
 
     @application.get("/health", tags=["systeme"], summary="Sonde de disponibilité")
     def health() -> dict[str, str]:

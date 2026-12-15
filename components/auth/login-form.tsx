@@ -1,20 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { login, type AuthState } from "@/lib/actions/auth";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
+  const [oauthError, setOauthError] = useState(false);
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
     login,
     { error: null },
   );
 
+  useEffect(() => {
+    setOauthError(
+      new URLSearchParams(window.location.search).get("auth_error") === "google",
+    );
+  }, []);
+
   return (
     <form action={formAction} className="space-y-4">
+      {oauthError ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+        >
+          La connexion Google n’a pas abouti. Réessayez ou vérifiez la configuration
+          du fournisseur.
+        </p>
+      ) : null}
       {state?.error ? (
         <p
           role="alert"
@@ -40,7 +56,8 @@ export function LoginForm() {
             id="email"
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
+            spellCheck={false}
             required
             placeholder="nom@exemple.fr"
             className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
@@ -93,6 +110,13 @@ export function LoginForm() {
       >
         {pending ? "Connexion…" : "Se connecter"}
       </button>
+
+      <a
+        href="/auth/google"
+        className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      >
+        Continuer avec Google
+      </a>
 
       <p className="pt-1 text-center text-sm text-slate-500">
         Pas encore de compte ?{" "}

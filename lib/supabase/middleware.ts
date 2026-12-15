@@ -73,6 +73,8 @@ export async function updateSession(request: NextRequest) {
   // Le rôle vient du profil RLS, jamais des user_metadata modifiables par le client.
   const role = toUserRole(profil?.role ?? user.app_metadata?.role);
   const home = getRoleHomePath(role);
+  if (pathname === "/auth/callback") return supabaseResponse;
+
   const onboardingAdminEnAttente =
     role === "eleve" &&
     user.user_metadata?.type_compte === "admin_etablissement";

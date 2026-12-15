@@ -1,7 +1,21 @@
 # GradeTrack Evolve
 ## Rapport d’état du projet et guide de reprise du codage
 
-**Dernière reprise locale : 15 décembre 2026 (Finalisation Phase 7 & Modernisation Frontend)**
+## Mise à jour — invitations Parent, garde-fou de conversion et Google OAuth
+
+- L’utilisateur confirme l’exécution distante de `0015` à `0019`. Ne pas rejouer ni modifier `0019`; l’état complet du schéma distant n’est pas audité.
+- `0020_phase8_demande_lien_parent.sql` est préparée localement et reste à appliquer. Elle ajoute les invitations persistantes, la réclamation après connexion Google vérifiée, et conserve l’étape de consentement explicite de l’élève.
+- Le compte Élève candidat à la conversion n’est converti que si son profil est vierge : aucune note, aucun trimestre personnel ou de sa classe et aucune liaison établissement. Sinon l’API refuse la conversion (HTTP 409) et demande une adresse e-mail distincte. Les données existantes ne sont pas supprimées.
+- Le rôle est désormais lu depuis `public.utilisateur` avant la claim du JWT afin qu’une conversion soit immédiatement prise en compte sans attendre le renouvellement du jeton.
+- Audit RLS statique Phase 8 : la lecture directe des notes dépend d’un lien Parent actif. L’audit a relevé une policy historique permettant la suppression directe des liens Parent; `0020` supprime les policies d’écriture directe pour réserver ces opérations aux RPC ciblées. Les pgTAP vérifient les lectures avant/après consentement et révocation, l’auto-activation et la conservation de l’historique.
+- Le login/signup proposent Google via `/auth/google` et `/auth/callback`. Pour la bêta, configurer le fournisseur Google dans Supabase, `NEXT_PUBLIC_SITE_URL`, le callback Google `https://<project-ref>.supabase.co/auth/v1/callback` et les Redirect URLs Supabase vers `/auth/callback`.
+- Vérifications locales complètes : 62 tests Vitest, 111 tests pytest, typecheck et build réussis. Tests pgTAP à exécuter sur staging : `supabase/tests/phase8_parent_consentement_test.sql` et `supabase/tests/phase8_parent_conversion_test.sql`. Pas de compte réel ni de migration distante exécutés; Docker local n’est pas disponible.
+- Préparation d’hébergement sans déploiement : `render.yaml` configure l’API FastAPI de prévisualisation gratuite, en région Frankfurt, avec vérification `/health`, déploiement automatique désactivé et valeurs Supabase/CORS saisies hors dépôt. `backend/.python-version` fixe la branche Python 3.13. Vercel détecte Next.js automatiquement; configurer ses quatre variables publiques (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL`) dans le tableau de bord et autoriser uniquement l’origine Vercel exacte dans `CORS_ORIGINES`.
+- L’utilisateur a choisi la pré-bêta gratuite avec **données synthétiques uniquement**. Ne pas utiliser Vercel Hobby/Render Free pour de vraies données d’élèves : Vercel Hobby est non commercial/personnel et ses conditions autorisent l’usage du contenu pour l’entraînement de modèles; Render déconseille les instances gratuites pour la production et les met en veille après 15 minutes sans trafic. Aucun déploiement ni compte fournisseur n’a été créé.
+- Références officielles : [conditions Vercel, section « Your Content »](https://vercel.com/legal/terms#your-content) et [limitations Render Free](https://render.com/docs/free).
+- **Étapes restantes** : appliquer `0020` en staging et exécuter les deux suites pgTAP; déployer ensuite la pré-bêta synthétique si ces tests passent; mesurer la charge quand la cible et le nombre d’utilisateurs simultanés seront déterminés. Aucune mesure de charge n’est revendiquée à ce stade.
+
+**Reprise précédente : 15 décembre 2026 (Finalisation Phase 7 & Modernisation Frontend)**
 
 - **Frontend moderne (commit `0eb2568`)** : Refonte complète en Workspace Moderne Contrasté (`WorkspaceShell`, `CommandPalette`, cockpit élève avec simulateur « Et si… », drill-down matière, gestionnaire de notes, agenda hebdo, auth split-screen).
 - **Backend TLS/CORS (commit `364bee0`)** : `backend/app/db/rest_client.py` utilise le magasin de certificats système (`ssl.create_default_context()`) et mappe `httpx.HTTPError` vers `UpstreamError`.
@@ -99,14 +113,14 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 | Phase 4 — IA légère originale (stats, recommandation, persistance, erreurs) | Backend et UI raccordes ; application de 0009 rapportee par l'utilisateur | Lecture élève concerné/admin ; génération déterministe et insertion limitée à l'élève courant. L'historique distant, les policies/grants effectifs et le test SQL restent à vérifier sans cibler la production. |
 | Phase 5 — disponibilité et plans d’étude | Code et migration 0010 vérifiés sur Supabase via la page élève | Créneaux hebdomadaires/ponctuels, plans et séances ; la page charge son état vide sans erreur. Les contraintes API/trigger protègent les créations. Le test pgTAP est préparé mais non exécuté. |
 | Phase 6 — ressources extrascolaires | Code et migration 0011 vérifiés sur Supabase via le catalogue | Deux ressources et leurs tags sont affichés ; feedback élève disponible. Tests ressources inclus dans les suites (5 backend, 4 UI) ; pgTAP non exécuté. |
-| Phase 7 — établissement, professeur, liaison et temps réel | Code complet livré localement ; migrations `0015` (si non jouée) et `0017` à exécuter manuellement | Invitations, consentement élève, révocation, verrouillage saisie manuelle, onboarding admin, espace Professeur `/classe` & Admin `/administration`, maquette/trimestres/EDT officiel + détection de conflits, provenance notes et abonnement Supabase Realtime livrés. Validation pgTAP hors prod et exécution manuelle SQL requises. |
-| Phase 8 — parents, audit RLS, charge et migration d’hébergement | Pas commencée selon le handover | Accès parent en lecture seule, consentement/lien élève-parent et audit rôle par rôle. |
+| Phase 7 — établissement, professeur, liaison et temps réel | Code livré; l’utilisateur confirme l’exécution de `0015` à `0017` | Les validations pgTAP de Phase 7 restent à exécuter sur un projet de test/staging. |
+| Phase 8 — parents, audit RLS, charge et migration d’hébergement | Parcours Parent/Google, audit RLS statique et préparation Vercel/Render réalisés localement | `0020` et pgTAP restent à appliquer/tester en staging. Le déploiement de prévisualisation est à faire manuellement après validation; essais de charge à définir et mesurer. Pré-bêta gratuite limitée aux données synthétiques. |
 | AI-0 — cadrage produit et architecture IA | À cadrer | Choisir la première matière et le groupe d’élèves ; décider consentement, stockage, suppression, limites de fichiers et frontière fournisseur avant d’envoyer des documents à un modèle. |
 | AI-1 à AI-7 — Notebook, ingestion/RAG, diagnostic, tutorat adaptatif, maîtrise, intégration et pilote | Pas de réalisation démontrée dans les éléments consultés | Construire des tranches verticales mesurables et liées aux sources ; ces travaux complètent les phases originales et ne les remplacent pas. |
 
 ### Dette et risques à ne pas perdre de vue
 
-- **TypeScript / build :** `npm.cmd run typecheck` passe dans cette reprise. Le build complet n'a pas ete relance ; ne pas le presenter comme valide.
+- **TypeScript / build :** `npm.cmd run typecheck` et `npm.cmd run build` passent après la première tranche Phase 8.
 - **Provisionnement Supabase :** le handover historique a decrit des chemins d'inscription a revoir. Les parcours existants sont utilisables, mais aucun audit exhaustif de tous les modes de confirmation ou roles n'a ete refait ici. Ne pas relancer de suppression ou de modification SQL en production pour tester.
 - **Accès et confidentialité :** toute donnée de note, de plan, de recommandation et tout document de cours doit rester attaché au bon élève et protégé par RLS. Avant d’ajouter le Notebook, lire les migrations SQL réelles et vérifier les politiques ; ne pas déduire un champ d’accès à partir du nom d’une table.
 - **Phase 5 / Supabase :** la page confirme que les objets 0010 sont présents et lisibles par le compte courant ; le test `supabase/tests/planification_test.sql` n'a pas été exécuté. Les séances utilisent des dates calendaires et heures murales locales, sans conversion en instant UTC. Ne pas rejouer 0010.
@@ -117,7 +131,12 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 
 ## 4. Prochaine étape concrète
 
-La prochaine étape immédiate est l'exécution manuelle de `supabase/migrations/0014_mode_scolaire_contexte_invitation.sql`, puis la vérification des listes d'invitations sur `/ecole` avec des comptes de test appropriés. Ne pas rejouer 0012/0013 ni lancer `db push` avant reconciliation du ledger. Le test pgTAP prévoit 20 assertions mais reste non exécuté. Ensuite, raccorder l'interface de révocation des liaisons actives et poursuivre la gestion des référentiels institutionnels/provenance des notes. Aucune modification de base distante ne doit être faite par l'agent sans autorisation explicite.
+1. Sur un projet Supabase de staging distinct, appliquer `0020_phase8_demande_lien_parent.sql` une fois, puis exécuter `supabase/tests/phase8_parent_consentement_test.sql` et `supabase/tests/phase8_parent_conversion_test.sql`. Ne pas rejouer `0019` et ne pas utiliser la production pour ces essais.
+2. Configurer Google OAuth et les Redirect URLs du site dans Supabase/Google Cloud, puis tester le parcours avec des comptes de test dédiés et des profils/données synthétiques.
+3. Après réussite des tests pgTAP, créer manuellement le projet Vercel et le service Render à partir de la configuration préparée. Limiter cette pré-bêta aux données synthétiques; aucune ressource d’hébergement n’a été créée par l’agent.
+4. Fixer la concurrence visée, puis mesurer latence et taux d’erreur sur l’environnement de prévisualisation; aucune charge cible n’est encore définie et aucun test de charge n’est revendiqué.
+
+Avant tout `db push`, réconcilier aussi les migrations `0009` à `0014` dans le ledger; cette dette historique ne bloque pas la configuration de prévisualisation, mais interdit un `db push` aveugle.
 
 ### Décision produit — liaison scolaire avec consentement (Phase 7)
 
