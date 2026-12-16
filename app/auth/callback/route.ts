@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     siteUrl = getAuthSiteUrl();
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
-    console.error("NEXT_PUBLIC_SITE_URL must be an absolute URL.");
+    console.error("The configured OAuth site URL must be an absolute URL.");
     return NextResponse.json(
       { error: "La connexion Google n’est pas configurée." },
       { status: 500 },
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!siteUrl) {
-    console.error("NEXT_PUBLIC_SITE_URL is required for Google OAuth.");
+    console.error("An OAuth site URL is required for Google OAuth.");
     return NextResponse.json(
       { error: "La connexion Google n’est pas configurée." },
       { status: 500 },
