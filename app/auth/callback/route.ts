@@ -32,12 +32,41 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     console.error("Unable to complete Google OAuth.", error.message);
     loginUrl.searchParams.set("auth_error", "google");
     return NextResponse.redirect(loginUrl);
   }
 
-  return NextResponse.redirect(new URL("/dashboard", siteUrl));
+  const demandeOnboardingAdmin =
+    request.nextUrl.searchParams.get("type_compte") === "admin_etablissement";
+  if (demandeOnboardingAdmin) {
+    const { error: metadataError } = await supabase.auth.updateUser({
+      data: { type_compte: "admin_etablissement" },
+    });
+
+    if (metadataError) {
+      console.error(
+        "Unable to save Google admin onboarding intent.",
+        metadataError.message,
+      );
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) {
+        console.error("Unable to clear the failed Google session.", signOutError.message);
+      }
+      loginUrl.searchParams.set("auth_error", "google");
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+
+  const onboardingAdmin =
+    demandeOnboardingAdmin ||
+    data.user.user_metadata?.type_compte === "admin_etablissement";
+  return NextResponse.redirect(
+    new URL(
+      onboardingAdmin ? "/administration/onboarding" : "/dashboard",
+      siteUrl,
+    ),
+  );
 }

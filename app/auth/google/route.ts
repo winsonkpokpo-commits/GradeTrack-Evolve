@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import { getAuthSiteUrl } from "@/lib/auth/site-url";
 import { createClient } from "@/lib/supabase/server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   let siteUrl: URL | null;
   try {
     siteUrl = getAuthSiteUrl();
@@ -25,10 +25,17 @@ export async function GET() {
   }
 
   const supabase = await createClient();
+  const callbackUrl = new URL("/auth/callback", siteUrl);
+  if (
+    request.nextUrl.searchParams.get("type_compte") === "admin_etablissement"
+  ) {
+    callbackUrl.searchParams.set("type_compte", "admin_etablissement");
+  }
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: new URL("/auth/callback", siteUrl).toString(),
+      redirectTo: callbackUrl.toString(),
     },
   });
 

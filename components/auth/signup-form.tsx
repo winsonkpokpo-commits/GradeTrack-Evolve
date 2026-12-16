@@ -185,14 +185,14 @@ export function SignupForm() {
             : "Continuer comme admin"}
       </button>
 
-      {typeCompte === "eleve" ? (
-        <a
-          href="/auth/google"
-          className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          Créer un compte élève avec Google
-        </a>
-      ) : null}
+      <a
+        href={`/auth/google?type_compte=${typeCompte}`}
+        className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      >
+        {typeCompte === "eleve"
+          ? "Créer un compte élève avec Google"
+          : "Créer un compte administrateur avec Google"}
+      </a>
 
       <p className="pt-1 text-center text-sm text-slate-500">
         Déjà un compte ?{" "}
