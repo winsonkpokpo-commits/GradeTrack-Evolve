@@ -6,29 +6,39 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { login, type AuthState } from "@/lib/actions/auth";
 
+const authErrorMessages: Record<string, string> = {
+  google:
+    "La connexion Google n’a pas abouti. Réessayez ou vérifiez la configuration du fournisseur.",
+  session:
+    "La connexion a été acceptée, mais la session n’a pas pu être rétablie. Réessayez et contactez le support si le problème persiste.",
+  required: "Connectez-vous pour accéder à cette page.",
+  configuration:
+    "Le service d’authentification est mal configuré. Contactez le support.",
+  profile:
+    "Votre compte est authentifié, mais son profil est indisponible. Réessayez ou contactez le support.",
+};
+
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
-  const [oauthError, setOauthError] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
     login,
     { error: null },
   );
 
   useEffect(() => {
-    setOauthError(
-      new URLSearchParams(window.location.search).get("auth_error") === "google",
-    );
+    const errorCode = new URLSearchParams(window.location.search).get("auth_error");
+    setAuthError(errorCode ? authErrorMessages[errorCode] ?? null : null);
   }, []);
 
   return (
     <form action={formAction} className="space-y-4">
-      {oauthError ? (
+      {authError ? (
         <p
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
         >
-          La connexion Google n’a pas abouti. Réessayez ou vérifiez la configuration
-          du fournisseur.
+          {authError}
         </p>
       ) : null}
       {state?.error ? (

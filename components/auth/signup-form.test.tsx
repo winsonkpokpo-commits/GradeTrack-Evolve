@@ -1,6 +1,12 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { signup } from "@/lib/actions/auth";
 import { SignupForm } from "@/components/auth/signup-form";
 
 vi.mock("@/lib/actions/auth", () => ({
@@ -32,6 +38,19 @@ describe("SignupForm Google signup", () => {
     ).toHaveAttribute(
       "href",
       "/auth/google?type_compte=admin_etablissement",
+    );
+  });
+
+  it("displays server action errors after an attempted signup", async () => {
+    vi.mocked(signup).mockResolvedValueOnce({
+      error: "Le service d’authentification est mal configuré.",
+    });
+
+    const { container } = render(<SignupForm />);
+    fireEvent.submit(container.querySelector("form")!);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Le service d’authentification est mal configuré.",
     );
   });
 });

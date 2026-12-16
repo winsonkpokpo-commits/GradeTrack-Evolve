@@ -10,7 +10,7 @@ import { getSessionUser } from "@/lib/session";
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?auth_error=session");
   if (user.role !== "eleve") redirect(getRoleHomePath(user.role));
 
   return (

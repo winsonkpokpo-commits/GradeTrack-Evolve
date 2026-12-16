@@ -1,29 +1,55 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  getSupabasePublicConfig,
+  SupabaseConfigurationError,
+} from "@/lib/supabase/config";
 import type { Database } from "@/types/database";
 import {
   getRoleHomePath,
   isProtectedPath,
+  isUserRole,
   PUBLIC_PATHS,
   toUserRole,
 } from "@/lib/auth";
 
 /**
  * Rafraîchit la session Supabase et applique la protection des routes :
- *  - non connecté + route protégée (ou racine)  -> redirection /login
+ *  - non connecté + route protégée (ou racine)  -> redirection /login avec motif
  *  - connecté + /login|/inscription|/          -> redirection vers la page du rôle
  *  - connecté + page d'un autre rôle           -> redirection vers sa propre page
  */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { pathname } = request.nextUrl;
+  const isPublicPath = (PUBLIC_PATHS as readonly string[]).includes(pathname);
+  const redirect = (
+    path: string,
+    searchParams?: Record<string, string>,
+  ) => {
+    const url = request.nextUrl.clone();
+    url.pathname = path;
+    url.search = "";
+    for (const [key, value] of Object.entries(searchParams ?? {})) {
+      url.searchParams.set(key, value);
+    }
+    return NextResponse.redirect(url);
+  };
+
+  let supabaseConfig: ReturnType<typeof getSupabasePublicConfig>;
+  try {
+    supabaseConfig = getSupabasePublicConfig();
+  } catch (error) {
+    if (!(error instanceof SupabaseConfigurationError)) throw error;
+    console.error("Supabase auth configuration is incomplete:", error.message);
+    if (isPublicPath) return supabaseResponse;
+    return redirect("/login", { auth_error: "configuration" });
+  }
 
   const supabase = createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    supabaseKey!,
+    supabaseConfig.url,
+    supabaseConfig.key,
     {
       cookies: {
         getAll() {
@@ -42,36 +68,60 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT : ne pas insérer de logique entre createServerClient et getUser()
   // (recommandation @supabase/ssr pour éviter des déconnexions aléatoires).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { pathname } = request.nextUrl;
-  const isPublicPath = (PUBLIC_PATHS as readonly string[]).includes(pathname);
-
-  const redirect = (path: string) => {
-    const url = request.nextUrl.clone();
-    url.pathname = path;
-    url.search = "";
-    return NextResponse.redirect(url);
-  };
+  let user;
+  let authError: Error | null = null;
+  try {
+    const result = await supabase.auth.getUser();
+    user = result.data.user;
+    authError = result.error;
+  } catch (error) {
+    console.error("Unable to validate the Supabase session:", error);
+    if (isPublicPath) return supabaseResponse;
+    return redirect("/login", { auth_error: "session" });
+  }
+  if (authError) {
+    console.error("Unable to validate the Supabase session:", authError.message);
+    if (isPublicPath) return supabaseResponse;
+    return redirect("/login", { auth_error: "session" });
+  }
 
   // 1. Utilisateur non connecté -> /login (sauf pages publiques).
   if (!user) {
     if (isPublicPath) return supabaseResponse;
-    return redirect("/login");
+    const authAttempt = request.nextUrl.searchParams.get("auth_attempt");
+    return redirect("/login", {
+      auth_error: authAttempt ? "session" : "required",
+    });
   }
 
-  const { data: profil, error: erreurProfil } = await supabase
-    .from("utilisateur")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle()
-    .overrideTypes<{ role: string }, { merge: false }>();
-  if (erreurProfil) throw erreurProfil;
+  let profilResult;
+  try {
+    profilResult = await supabase
+      .from("utilisateur")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle()
+      .overrideTypes<{ role: string }, { merge: false }>();
+  } catch (error) {
+    console.error("Unable to load role in auth middleware:", error);
+    if (isPublicPath) return supabaseResponse;
+    return redirect("/login", { auth_error: "profile" });
+  }
+  const { data: profil, error: erreurProfil } = profilResult;
+  if (erreurProfil) {
+    console.error("Unable to load role in auth middleware:", erreurProfil.message);
+    if (isPublicPath) return supabaseResponse;
+    return redirect("/login", { auth_error: "profile" });
+  }
 
   // Le rôle vient du profil RLS, jamais des user_metadata modifiables par le client.
-  const role = toUserRole(profil?.role ?? user.app_metadata?.role);
+  const roleFromProfile = profil?.role ?? user.app_metadata?.role;
+  if (!isUserRole(roleFromProfile)) {
+    console.error("No valid application profile was found for the Supabase user.");
+    if (isPublicPath) return supabaseResponse;
+    return redirect("/login", { auth_error: "profile" });
+  }
+  const role = toUserRole(roleFromProfile);
   const home = getRoleHomePath(role);
   if (pathname === "/auth/callback") return supabaseResponse;
 
@@ -95,6 +145,17 @@ export async function updateSession(request: NextRequest) {
     !accesOnboardingAdmin
   ) {
     return redirect(home);
+  }
+
+  const authAttempt = request.nextUrl.searchParams.get("auth_attempt");
+  if (authAttempt) {
+    const cleanUrl = request.nextUrl.clone();
+    cleanUrl.searchParams.delete("auth_attempt");
+    const cleanResponse = NextResponse.redirect(cleanUrl);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      cleanResponse.cookies.set(cookie);
+    });
+    return cleanResponse;
   }
 
   return supabaseResponse;

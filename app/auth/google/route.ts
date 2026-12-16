@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getAuthSiteUrl } from "@/lib/auth/site-url";
+import { SupabaseConfigurationError } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
@@ -24,7 +25,17 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const supabase = await createClient();
+  const loginUrl = new URL("/login", siteUrl);
+  let supabase: Awaited<ReturnType<typeof createClient>>;
+  try {
+    supabase = await createClient();
+  } catch (error) {
+    if (!(error instanceof SupabaseConfigurationError)) throw error;
+    console.error("Supabase auth configuration is incomplete:", error.message);
+    loginUrl.searchParams.set("auth_error", "configuration");
+    return NextResponse.redirect(loginUrl);
+  }
+
   const callbackUrl = new URL("/auth/callback", siteUrl);
   if (
     request.nextUrl.searchParams.get("type_compte") === "admin_etablissement"
@@ -32,16 +43,25 @@ export async function GET(request: NextRequest) {
     callbackUrl.searchParams.set("type_compte", "admin_etablissement");
   }
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: callbackUrl.toString(),
-    },
-  });
+  let oauthResult: Awaited<
+    ReturnType<typeof supabase.auth.signInWithOAuth>
+  >;
+  try {
+    oauthResult = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: callbackUrl.toString(),
+      },
+    });
+  } catch (oauthError) {
+    console.error("Unable to start Google OAuth.", oauthError);
+    loginUrl.searchParams.set("auth_error", "google");
+    return NextResponse.redirect(loginUrl);
+  }
+  const { data, error } = oauthResult;
 
   if (error || !data.url) {
     console.error("Unable to start Google OAuth.", error?.message ?? "Missing OAuth URL.");
-    const loginUrl = new URL("/login", siteUrl);
     loginUrl.searchParams.set("auth_error", "google");
     return NextResponse.redirect(loginUrl);
   }

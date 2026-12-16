@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { getRoleHomePath, toUserRole } from "@/lib/auth";
+import { getRoleHomePath, isUserRole, toUserRole } from "@/lib/auth";
 import { signupErrorMessage } from "@/lib/auth/signup-errors";
+import { SupabaseConfigurationError } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
@@ -13,12 +14,25 @@ export type AuthState = {
 };
 
 const initialState: AuthState = { error: null };
+const configurationError =
+  "Le service d’authentification est mal configuré. Contactez le support.";
+
+async function createAuthClient() {
+  try {
+    return await createClient();
+  } catch (error) {
+    if (!(error instanceof SupabaseConfigurationError)) throw error;
+    console.error("Supabase auth configuration is incomplete:", error.message);
+    return null;
+  }
+}
 
 export async function login(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
-  const supabase = await createClient();
+  const supabase = await createAuthClient();
+  if (!supabase) return { error: configurationError };
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -27,32 +41,61 @@ export async function login(
     return { error: "Email et mot de passe sont obligatoires." };
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  let result;
+  try {
+    result = await supabase.auth.signInWithPassword({ email, password });
+  } catch (error) {
+    console.error("Supabase sign in request failed:", error);
+    return {
+      error: "Impossible de joindre le service de connexion. Réessayez plus tard.",
+    };
+  }
+  const { data, error } = result;
 
   if (error) {
     return { error: "Identifiants invalides. Veuillez réessayer." };
   }
+  if (!data.session) {
+    return {
+      error: "Aucune session n’a été créée. Vérifiez votre adresse e-mail et réessayez.",
+    };
+  }
 
-  const { data: profil, error: erreurProfil } = await supabase
-    .from("utilisateur")
-    .select("role")
-    .eq("id", data.user.id)
-    .maybeSingle()
-    .overrideTypes<{ role: string }, { merge: false }>();
+  let profilResult;
+  try {
+    profilResult = await supabase
+      .from("utilisateur")
+      .select("role")
+      .eq("id", data.user.id)
+      .maybeSingle()
+      .overrideTypes<{ role: string }, { merge: false }>();
+  } catch (error) {
+    console.error("Unable to load role after sign in:", error);
+    return {
+      error: "Connexion réussie, mais le profil est indisponible. Réessayez.",
+    };
+  }
+  const { data: profil, error: erreurProfil } = profilResult;
   if (erreurProfil) {
     console.error("Unable to load role after sign in:", erreurProfil.message);
     return { error: "Connexion réussie, mais le profil est indisponible. Réessayez." };
   }
 
   revalidatePath("/", "layout");
-  const role = toUserRole(profil?.role ?? data.user.app_metadata?.role);
+  const roleValue = profil?.role ?? data.user.app_metadata?.role;
+  if (!isUserRole(roleValue)) {
+    return {
+      error: "Connexion réussie, mais le profil du compte est introuvable. Contactez le support.",
+    };
+  }
+  const role = toUserRole(roleValue);
   if (
     role === "eleve" &&
     data.user.user_metadata?.type_compte === "admin_etablissement"
   ) {
-    redirect("/administration/onboarding");
+    redirect("/administration/onboarding?auth_attempt=email");
   }
-  redirect(getRoleHomePath(role));
+  redirect(`${getRoleHomePath(role)}?auth_attempt=email`);
 }
 
 /**
@@ -63,7 +106,8 @@ export async function signup(
   _prev: AuthState,
   formData: FormData,
 ): Promise<AuthState> {
-  const supabase = await createClient();
+  const supabase = await createAuthClient();
+  if (!supabase) return { error: configurationError };
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -81,18 +125,27 @@ export async function signup(
     return { error: "Tous les champs sont obligatoires." };
   }
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        nom,
-        prenom,
-        role: "eleve",
-        type_compte: typeCompte,
+  let result;
+  try {
+    result = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          nom,
+          prenom,
+          role: "eleve",
+          type_compte: typeCompte,
+        },
       },
-    },
-  });
+    });
+  } catch (error) {
+    console.error("Supabase signup request failed:", error);
+    return {
+      error: "Impossible de joindre le service d’inscription. Réessayez plus tard.",
+    };
+  }
+  const { data, error } = result;
 
   if (error) {
     console.error("Supabase signup failed:", error.message);
@@ -104,8 +157,8 @@ export async function signup(
   if (data.session) {
     redirect(
       typeCompte === "admin_etablissement"
-        ? "/administration/onboarding"
-        : "/dashboard",
+        ? "/administration/onboarding?auth_attempt=email"
+        : "/dashboard?auth_attempt=email",
     );
   }
 

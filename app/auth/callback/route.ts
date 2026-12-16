@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getAuthSiteUrl } from "@/lib/auth/site-url";
+import { SupabaseConfigurationError } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
@@ -31,8 +32,27 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  let supabase: Awaited<ReturnType<typeof createClient>>;
+  try {
+    supabase = await createClient();
+  } catch (error) {
+    if (!(error instanceof SupabaseConfigurationError)) throw error;
+    console.error("Supabase auth configuration is incomplete:", error.message);
+    loginUrl.searchParams.set("auth_error", "configuration");
+    return NextResponse.redirect(loginUrl);
+  }
+
+  let exchangeResult: Awaited<
+    ReturnType<typeof supabase.auth.exchangeCodeForSession>
+  >;
+  try {
+    exchangeResult = await supabase.auth.exchangeCodeForSession(code);
+  } catch (exchangeError) {
+    console.error("Unable to complete Google OAuth.", exchangeError);
+    loginUrl.searchParams.set("auth_error", "google");
+    return NextResponse.redirect(loginUrl);
+  }
+  const { data, error } = exchangeResult;
   if (error) {
     console.error("Unable to complete Google OAuth.", error.message);
     loginUrl.searchParams.set("auth_error", "google");
@@ -42,18 +62,32 @@ export async function GET(request: NextRequest) {
   const demandeOnboardingAdmin =
     request.nextUrl.searchParams.get("type_compte") === "admin_etablissement";
   if (demandeOnboardingAdmin) {
-    const { error: metadataError } = await supabase.auth.updateUser({
-      data: { type_compte: "admin_etablissement" },
-    });
+    let metadataError: Error | null = null;
+    try {
+      const result = await supabase.auth.updateUser({
+        data: { type_compte: "admin_etablissement" },
+      });
+      metadataError = result.error;
+    } catch (error) {
+      console.error("Unable to save Google admin onboarding intent.", error);
+      metadataError = error instanceof Error ? error : new Error(String(error));
+    }
 
     if (metadataError) {
       console.error(
         "Unable to save Google admin onboarding intent.",
         metadataError.message,
       );
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) {
-        console.error("Unable to clear the failed Google session.", signOutError.message);
+      try {
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) {
+          console.error(
+            "Unable to clear the failed Google session.",
+            signOutError.message,
+          );
+        }
+      } catch (signOutError) {
+        console.error("Unable to clear the failed Google session.", signOutError);
       }
       loginUrl.searchParams.set("auth_error", "google");
       return NextResponse.redirect(loginUrl);
@@ -63,10 +97,10 @@ export async function GET(request: NextRequest) {
   const onboardingAdmin =
     demandeOnboardingAdmin ||
     data.user.user_metadata?.type_compte === "admin_etablissement";
-  return NextResponse.redirect(
-    new URL(
-      onboardingAdmin ? "/administration/onboarding" : "/dashboard",
-      siteUrl,
-    ),
+  const destination = new URL(
+    onboardingAdmin ? "/administration/onboarding" : "/dashboard",
+    siteUrl,
   );
+  destination.searchParams.set("auth_attempt", "google");
+  return NextResponse.redirect(destination);
 }

@@ -40,7 +40,7 @@ describe("Google auth callback", () => {
       data: { type_compte: "admin_etablissement" },
     });
     expect(response.headers.get("location")).toBe(
-      "https://grade-track-evolve-preview-team.vercel.app/administration/onboarding",
+      "https://grade-track-evolve-preview-team.vercel.app/administration/onboarding?auth_attempt=google",
     );
   });
 
@@ -64,7 +64,7 @@ describe("Google auth callback", () => {
 
     expect(auth.updateUser).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toBe(
-      "https://grade-track-evolve-preview-team.vercel.app/administration/onboarding",
+      "https://grade-track-evolve-preview-team.vercel.app/administration/onboarding?auth_attempt=google",
     );
   });
 });

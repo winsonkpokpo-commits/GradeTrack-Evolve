@@ -1,5 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 
+import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import type { Database } from "@/types/database";
 
 /**
@@ -7,12 +8,7 @@ import type { Database } from "@/types/database";
  * Utilise les variables publiques NEXT_PUBLIC_*.
  */
 export function createClient() {
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { url, key } = getSupabasePublicConfig();
 
-  return createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    supabaseKey!,
-  );
+  return createBrowserClient<Database>(url, key);
 }

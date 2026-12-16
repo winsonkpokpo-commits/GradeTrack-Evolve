@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SupabaseConfigurationError } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
+
 const auth = vi.hoisted(() => ({
   signInWithOAuth: vi.fn(),
 }));
@@ -36,6 +39,24 @@ describe("Google signup route", () => {
         redirectTo: "https://grade-track-evolve.vercel.app/auth/callback",
       },
     });
+  });
+
+  it("returns to login with a visible message when public Supabase config is missing", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "grade-track-evolve.vercel.app");
+    vi.mocked(createClient).mockRejectedValueOnce(
+      new SupabaseConfigurationError([
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      ]),
+    );
+
+    const response = await GET(
+      new NextRequest("https://grade-track-evolve.vercel.app/auth/google"),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://grade-track-evolve.vercel.app/login?auth_error=configuration",
+    );
   });
 
   it("preserves administrator intent through the OAuth callback URL", async () => {
