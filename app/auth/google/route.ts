@@ -1,23 +1,23 @@
 import { NextResponse } from "next/server";
 
+import { getAuthSiteUrl } from "@/lib/auth/site-url";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
-  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!configuredSiteUrl) {
-    console.error("NEXT_PUBLIC_SITE_URL is required for Google OAuth.");
+  let siteUrl: URL | null;
+  try {
+    siteUrl = getAuthSiteUrl();
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    console.error("NEXT_PUBLIC_SITE_URL must be an absolute URL.");
     return NextResponse.json(
       { error: "La connexion Google n’est pas configurée." },
       { status: 500 },
     );
   }
 
-  let siteUrl: URL;
-  try {
-    siteUrl = new URL(configuredSiteUrl);
-  } catch (error) {
-    if (!(error instanceof TypeError)) throw error;
-    console.error("NEXT_PUBLIC_SITE_URL must be an absolute URL.");
+  if (!siteUrl) {
+    console.error("NEXT_PUBLIC_SITE_URL is required for Google OAuth.");
     return NextResponse.json(
       { error: "La connexion Google n’est pas configurée." },
       { status: 500 },

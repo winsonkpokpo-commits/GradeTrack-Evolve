@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=origines_autorisees,
+        allow_origin_regex=r"^https://grade-track-evolve(?:-[a-z0-9-]+)?\.vercel\.app$",
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],

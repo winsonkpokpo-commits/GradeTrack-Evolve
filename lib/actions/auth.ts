@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getRoleHomePath, toUserRole } from "@/lib/auth";
+import { signupErrorMessage } from "@/lib/auth/signup-errors";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
@@ -95,7 +96,7 @@ export async function signup(
 
   if (error) {
     console.error("Supabase signup failed:", error.message);
-    return { error: "Impossible de créer le compte. Réessayez ou contactez le support." };
+    return { error: signupErrorMessage(error) };
   }
 
   revalidatePath("/", "layout");

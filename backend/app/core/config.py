@@ -1,9 +1,4 @@
-"""Configuration typée du backend GradeTrack-Evolve.
-
-Réutilise les variables d'environnement déjà définies côté projet
-(``NEXT_PUBLIC_SUPABASE_URL`` / ``NEXT_PUBLIC_SUPABASE_ANON_KEY``, cf.
-``.env.example``) : même projet Supabase que le frontend Next.js.
-"""
+"""Configuration typée du backend GradeTrack-Evolve."""
 from __future__ import annotations
 
 import os
@@ -26,13 +21,22 @@ def get_settings() -> Settings:
     Erreur explicite et typée si une variable requise est absente
     (jamais de ``except Exception`` générique, cf. règles du projet).
     """
-    url = os.getenv("NEXT_PUBLIC_SUPABASE_URL")
-    key = os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+    url = os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL")
+    key = (
+        os.getenv("SUPABASE_PUBLISHABLE_KEY")
+        or os.getenv("SUPABASE_ANON_KEY")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+        or os.getenv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+    )
     missing = [
         name
         for name, value in (
-            ("NEXT_PUBLIC_SUPABASE_URL", url),
-            ("NEXT_PUBLIC_SUPABASE_ANON_KEY", key),
+            ("SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL)", url),
+            (
+                "SUPABASE_PUBLISHABLE_KEY / SUPABASE_ANON_KEY "
+                "(or their NEXT_PUBLIC_ equivalents)",
+                key,
+            ),
         )
         if not value
     ]
