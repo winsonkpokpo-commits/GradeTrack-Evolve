@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
@@ -88,6 +88,7 @@ class LiaisonScolaireDetailsRead(BaseModel):
     statut: str
     date_debut: str | None = None
     can_revoke: bool = False
+    can_quit: bool = False
 
 
 class EtablissementAdminRead(BaseModel):
@@ -133,6 +134,38 @@ class AffectationProfesseurCreate(BaseModel):
 
 
 class AffectationProfesseurRead(BaseModel):
+    """« affecte » : membre de l'équipe ajouté à la classe ; « invite » : invitation envoyée."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    resultat: Literal["affecte", "invite"]
+    professeur_id: UUID | None = None
+    invitation_id: UUID | None = None
+
+
+class InvitationProfesseurClasseRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    email_invite: str
+    specialite: str | None = None
+    expire_le: str
+    created_at: str
+
+
+class InvitationProfesseurRecueRead(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: UUID
+    etablissement_id: UUID
+    etablissement_nom: str
+    classe_id: UUID
+    classe_nom: str
+    specialite: str | None = None
+    expire_le: str
+
+
+class AcceptationInvitationProfesseurRead(BaseModel):
     professeur_id: UUID
 
 

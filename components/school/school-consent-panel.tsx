@@ -17,6 +17,7 @@ import {
   fetchClassesScolairesGerees,
   fetchInvitationsScolaires,
   fetchLiaisonsScolaires,
+  quitterLiaisonScolaire,
   revoquerLiaisonScolaire,
   type ClasseScolaireGeree,
   type InvitationScolaire,
@@ -52,6 +53,10 @@ function afficherDateUtc(valeur: string): string {
 
 const inputClass =
   "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+
+function estDepartEleve(liaison: LiaisonScolaire): boolean {
+  return liaison.can_quit && !liaison.can_revoke;
+}
 
 export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
   const [invitations, setInvitations] = useState<InvitationScolaire[]>([]);
@@ -199,10 +204,17 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
     setErreur(null);
     setStatut("");
     try {
-      await revoquerLiaisonScolaire(liaison.id);
-      setStatut(
-        "Liaison scolaire révoquée. Les accès futurs du personnel sont suspendus.",
-      );
+      if (estDepartEleve(liaison)) {
+        await quitterLiaisonScolaire(liaison.id);
+        setStatut(
+          "Tu as quitté cet établissement. Il n’a plus accès à tes résultats ; tu gardes tout ton historique.",
+        );
+      } else {
+        await revoquerLiaisonScolaire(liaison.id);
+        setStatut(
+          "Liaison scolaire révoquée. Les accès futurs du personnel sont suspendus.",
+        );
+      }
       await chargerDonnees();
     } catch (cause) {
       setErreur(messageErreur(cause));
@@ -517,17 +529,23 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                       Actif
                     </span>
                   </div>
-                  {liaison.can_revoke ? (
+                  {liaison.can_revoke || liaison.can_quit ? (
                     <button
                       type="button"
                       disabled={liaisonActive === liaison.id}
                       onClick={() => ouvrirConfirmationRevocation(liaison)}
-                      aria-label={`Révoquer la liaison avec ${liaison.etablissement_nom}${liaison.eleve_nom ? ` pour ${liaison.eleve_nom}` : ""}`}
+                      aria-label={
+                        estDepartEleve(liaison)
+                          ? `Quitter ${liaison.etablissement_nom}`
+                          : `Révoquer la liaison avec ${liaison.etablissement_nom}${liaison.eleve_nom ? ` pour ${liaison.eleve_nom}` : ""}`
+                      }
                       className="inline-flex min-h-10 items-center justify-center self-start rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
                     >
                       {liaisonActive === liaison.id
                         ? "Révocation…"
-                        : "Révoquer la liaison"}
+                        : estDepartEleve(liaison)
+                          ? "Quitter cet établissement"
+                          : "Révoquer la liaison"}
                     </button>
                   ) : null}
                 </li>
@@ -586,10 +604,14 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
           id="revoke-school-liaison-title"
           className="text-lg font-bold text-red-700"
         >
-          Révoquer cette liaison scolaire ?
+          {liaisonARevoquer && estDepartEleve(liaisonARevoquer)
+            ? "Quitter cet établissement ?"
+            : "Révoquer cette liaison scolaire ?"}
         </h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          {liaisonARevoquer
+          {liaisonARevoquer && estDepartEleve(liaisonARevoquer)
+            ? `${liaisonARevoquer.etablissement_nom} n’aura plus accès à tes résultats. Tu gardes toutes tes notes, et tu pourras à nouveau saisir tes notes personnelles. Pour revenir, l’établissement devra t’inviter de nouveau.`
+            : liaisonARevoquer
             ? `La liaison avec ${liaisonARevoquer.etablissement_nom} sera désactivée. L'historique des notes passées est conservé, mais les accès futurs du personnel sont immédiatement coupés.`
             : ""}
         </p>
@@ -608,7 +630,11 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             onClick={() => void revoquerLiaison()}
             className="min-h-10 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
           >
-            {liaisonActive ? "Révocation…" : "Confirmer la révocation"}
+            {liaisonActive
+              ? "Révocation…"
+              : liaisonARevoquer && estDepartEleve(liaisonARevoquer)
+                ? "Quitter l’établissement"
+                : "Confirmer la révocation"}
           </button>
         </div>
       </dialog>

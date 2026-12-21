@@ -38,8 +38,19 @@ class FakeParentClient(FakeSupabaseClient):
             }]
         if function_name == "lister_demandes_parent_eleve":
             return []
+        if function_name == "lister_parents_eleve":
+            return [{
+                "utilisateur_parent_id": "d4000000-0000-4000-8000-000000000003",
+                "nom": "Martin",
+                "prenom": "Paul",
+                "email": "parent@test.local",
+                "lien": "pere",
+                "statut": "actif",
+                "consenti_le": "2026-12-15T12:00:00+00:00",
+            }]
         if function_name in {
             "creer_demande_lien_parent",
+            "revoquer_lien_parent",
             "activer_lien_parent",
             "lister_invitations_parent_a_reclamer",
             "reclamer_invitations_parent",
@@ -187,3 +198,91 @@ def test_eleve_accepte_une_demande_parent_precise(
             "p_utilisateur_parent_id": parent_id,
         },
     )]
+
+
+def test_conversion_refusee_avec_code_pt409(client_eleve_a: TestClient) -> None:
+    parent_id = "d4000000-0000-4000-8000-000000000005"
+    database = FakeParentClient({
+        "utilisateur": [{"id": parent_id, "role": "eleve"}],
+    })
+    database.rpc_error = UpstreamError(
+        "Supabase a répondu 409.",
+        details={
+            "status_code": 409,
+            "upstream_code": "PT409",
+            "upstream_details": "parent_conversion_requires_distinct_email",
+        },
+    )
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+    client_eleve_a.app.dependency_overrides[get_current_user_id] = lambda: parent_id
+
+    response = client_eleve_a.post("/famille/invitations-parent/reclamer")
+
+    assert response.status_code == 409
+    assert "adresse e-mail distincte" in response.json()["error"]["message"]
+
+
+def test_eleve_liste_ses_parents(client_eleve_a: TestClient) -> None:
+    database = FakeParentClient({
+        "utilisateur": [{"id": UTILISATEUR_A, "role": "eleve"}],
+    })
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+
+    response = client_eleve_a.get("/famille/parents")
+
+    assert response.status_code == 200
+    assert response.json()[0]["statut"] == "actif"
+    assert database.rpc_calls == [("lister_parents_eleve", {})]
+
+
+def test_parent_ne_peut_pas_lister_les_parents_eleve(client_eleve_a: TestClient) -> None:
+    parent_id = "d4000000-0000-4000-8000-000000000003"
+    database = FakeParentClient({
+        "utilisateur": [{"id": parent_id, "role": "parent"}],
+    })
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+    client_eleve_a.app.dependency_overrides[get_current_user_id] = lambda: parent_id
+
+    response = client_eleve_a.get("/famille/parents")
+
+    assert response.status_code == 403
+    assert database.rpc_calls == []
+
+
+def test_eleve_revoque_un_seul_parent(client_eleve_a: TestClient) -> None:
+    parent_id = "d4000000-0000-4000-8000-000000000003"
+    database = FakeParentClient({
+        "utilisateur": [{"id": UTILISATEUR_A, "role": "eleve"}],
+        "eleve": [dict(ligne) for ligne in ELEVES],
+    })
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+
+    response = client_eleve_a.post(f"/famille/parents/{parent_id}/revoquer")
+
+    assert response.status_code == 200
+    assert database.rpc_calls == [(
+        "revoquer_lien_parent",
+        {"p_eleve_id": ELEVE_A_ID, "p_utilisateur_parent_id": parent_id},
+    )]
+
+
+def test_revocation_parent_deja_inactif_404(client_eleve_a: TestClient) -> None:
+    database = FakeParentClient({
+        "utilisateur": [{"id": UTILISATEUR_A, "role": "eleve"}],
+        "eleve": [dict(ligne) for ligne in ELEVES],
+    })
+    database.rpc_result = False
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+
+    response = client_eleve_a.post(
+        "/famille/parents/d4000000-0000-4000-8000-000000000003/revoquer"
+    )
+
+    assert response.status_code == 404
+
+
+def test_parents_sans_jeton_401(app_anonyme: TestClient) -> None:
+    assert app_anonyme.get("/famille/parents").status_code == 401
+    assert app_anonyme.post(
+        "/famille/parents/d4000000-0000-4000-8000-000000000003/revoquer"
+    ).status_code == 401

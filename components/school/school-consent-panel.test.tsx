@@ -9,6 +9,7 @@ import {
   fetchClassesScolairesGerees,
   fetchInvitationsScolaires,
   fetchLiaisonsScolaires,
+  quitterLiaisonScolaire,
   revoquerLiaisonScolaire,
 } from "@/lib/api/ecole";
 
@@ -19,6 +20,7 @@ vi.mock("@/lib/api/ecole", () => ({
   fetchClassesScolairesGerees: vi.fn(),
   fetchInvitationsScolaires: vi.fn(),
   fetchLiaisonsScolaires: vi.fn(),
+  quitterLiaisonScolaire: vi.fn(),
   revoquerLiaisonScolaire: vi.fn(),
 }));
 
@@ -55,6 +57,7 @@ const liaison = {
   statut: "actif",
   date_debut: "2026-09-01",
   can_revoke: true,
+  can_quit: false,
 };
 
 describe("SchoolConsentPanel", () => {
@@ -230,6 +233,76 @@ describe("SchoolConsentPanel", () => {
       await waitFor(() => {
         expect(revoquerLiaisonScolaire).toHaveBeenCalledWith("liaison-1");
       });
+    } finally {
+      if (showModalDescriptor) {
+        Object.defineProperty(
+          HTMLDialogElement.prototype,
+          "showModal",
+          showModalDescriptor,
+        );
+      } else {
+        delete (HTMLDialogElement.prototype as { showModal?: unknown }).showModal;
+      }
+      if (closeDescriptor) {
+        Object.defineProperty(
+          HTMLDialogElement.prototype,
+          "close",
+          closeDescriptor,
+        );
+      } else {
+        delete (HTMLDialogElement.prototype as { close?: unknown }).close;
+      }
+    }
+  });
+
+  it("permet à l’élève de quitter un établissement après confirmation", async () => {
+    const showModalDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLDialogElement.prototype,
+      "showModal",
+    );
+    const closeDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLDialogElement.prototype,
+      "close",
+    );
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+      },
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, "close", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.removeAttribute("open");
+        this.dispatchEvent(new Event("close"));
+      },
+    });
+
+    try {
+      vi.mocked(fetchLiaisonsScolaires).mockResolvedValue([
+        { ...liaison, can_revoke: false, can_quit: true },
+      ]);
+      vi.mocked(quitterLiaisonScolaire).mockResolvedValue();
+
+      render(<SchoolConsentPanel mode="eleve" />);
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Quitter Collège A" }),
+      );
+      expect(
+        screen.getByRole("dialog", { name: "Quitter cet établissement ?" }),
+      ).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Quitter l’établissement" }),
+      );
+
+      await waitFor(() => {
+        expect(quitterLiaisonScolaire).toHaveBeenCalledWith("liaison-1");
+      });
+      expect(revoquerLiaisonScolaire).not.toHaveBeenCalled();
+      expect(
+        await screen.findByText(/Tu as quitté cet établissement/),
+      ).toBeTruthy();
     } finally {
       if (showModalDescriptor) {
         Object.defineProperty(

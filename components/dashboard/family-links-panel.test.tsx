@@ -1,13 +1,15 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FamilyLinksPanel } from "@/components/dashboard/family-links-panel";
-import { demanderLienParent } from "@/lib/api/suivi";
+import { demanderLienParent, fetchParentsLies, revoquerParent } from "@/lib/api/suivi";
 
 vi.mock("@/lib/api/suivi", () => ({
   accepterDemandeParent: vi.fn(),
   demanderLienParent: vi.fn(async () => undefined),
   fetchDemandesParent: vi.fn(async () => []),
+  fetchParentsLies: vi.fn(async () => []),
+  revoquerParent: vi.fn(async () => undefined),
 }));
 
 describe("FamilyLinksPanel", () => {
@@ -46,5 +48,35 @@ describe("FamilyLinksPanel", () => {
     expect(screen.getByText(/erreur : entre une adresse e-mail valide/i))
       .toBeInTheDocument();
     expect(demanderLienParent).not.toHaveBeenCalled();
+  });
+
+  it("retire l’accès d’un parent actif", async () => {
+    vi.mocked(fetchParentsLies).mockResolvedValueOnce([
+      {
+        utilisateurId: "parent-1",
+        nom: "Martin",
+        prenom: "Paul",
+        email: "parent@example.test",
+        lien: "pere",
+        statut: "actif",
+        consentiLe: "2026-12-15T12:00:00Z",
+      },
+    ]);
+
+    render(<FamilyLinksPanel />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Retirer l’accès de Paul Martin" }),
+    );
+
+    await waitFor(() => {
+      expect(revoquerParent).toHaveBeenCalledWith("parent-1");
+    });
+    expect(
+      await screen.findByText(/n’a plus accès à tes résultats/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Retirer l’accès de Paul Martin" }),
+    ).toBeNull();
   });
 });

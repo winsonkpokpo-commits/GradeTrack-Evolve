@@ -347,120 +347,107 @@ def test_rpc_void_accepte_une_reponse_http_204(
     assert client.rpc("cancel_school_invitation", {}) is None
 
 
+def _ligne_liaison(**surcharges: object) -> dict[str, object]:
+    return {
+        "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "etablissement_id": ETABLISSEMENT,
+        "etablissement_nom": "Collège A",
+        "eleve_id": ELEVE_A_ID,
+        "eleve_nom": "Dupont",
+        "eleve_prenom": "Jean",
+        "classe_id": CLASSE_A,
+        "classe_nom": "3ème A",
+        "statut": "actif",
+        "date_debut": "2026-09-01",
+        "can_revoke": False,
+        "can_quit": True,
+    } | surcharges
+
+
 def test_liste_liaisons_actives_pour_eleve(client_eleve_a: TestClient) -> None:
-    liaison_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-    tables = {
-        "liaison_eleve_etablissement": [
-            {
-                "id": liaison_id,
-                "etablissement_id": ETABLISSEMENT,
-                "eleve_id": ELEVE_A_ID,
-                "statut": "actif",
-                "date_debut": "2026-09-01",
-            }
-        ],
-        "etablissement": [
-            {
-                "id": ETABLISSEMENT,
-                "nom": "Collège A",
-                "admin_utilisateur_id": UTILISATEUR_ADMIN,
-            }
-        ],
-        "inscription_eleve_classe": [
-            {
-                "id": "11111111-1111-1111-1111-111111111111",
-                "liaison_id": liaison_id,
-                "classe_id": CLASSE_A,
-                "statut": "actif",
-            }
-        ],
-        "classe": [
-            {
-                "id": CLASSE_A,
-                "nom": "3ème A",
-            }
-        ],
-        "eleve": [
-            {
-                "id": ELEVE_A_ID,
-                "nom": "Dupont",
-                "prenom": "Jean",
-            }
-        ],
-    }
-    _installer_client_ecole(client_eleve_a, tables)
+    base = _installer_client_ecole(
+        client_eleve_a, {}, rpc_result=[_ligne_liaison()]
+    )
 
     response = client_eleve_a.get("/classes/liaisons")
 
     assert response.status_code == 200
     donnees = response.json()
+    assert base.rpc_calls == [("lister_liaisons_scolaires", {})]
     assert len(donnees) == 1
-    assert donnees[0]["id"] == liaison_id
     assert donnees[0]["etablissement_nom"] == "Collège A"
     assert donnees[0]["classe_nom"] == "3ème A"
+    assert donnees[0]["eleve_nom"] == "Dupont"
     assert donnees[0]["can_revoke"] is False
+    assert donnees[0]["can_quit"] is True
 
 
 def test_liste_liaisons_actives_pour_admin_avec_can_revoke(
     client_admin: TestClient,
 ) -> None:
-    liaison_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-    tables = {
-        "liaison_eleve_etablissement": [
-            {
-                "id": liaison_id,
-                "etablissement_id": ETABLISSEMENT,
-                "eleve_id": ELEVE_A_ID,
-                "statut": "actif",
-                "date_debut": "2026-09-01",
-            }
-        ],
-        "etablissement": [
-            {
-                "id": ETABLISSEMENT,
-                "nom": "Collège A",
-                "admin_utilisateur_id": UTILISATEUR_ADMIN,
-            }
-        ],
-        "inscription_eleve_classe": [
-            {
-                "id": "11111111-1111-1111-1111-111111111111",
-                "liaison_id": liaison_id,
-                "classe_id": CLASSE_A,
-                "statut": "actif",
-            }
-        ],
-        "classe": [
-            {
-                "id": CLASSE_A,
-                "nom": "3ème A",
-            }
-        ],
-        "eleve": [
-            {
-                "id": ELEVE_A_ID,
-                "nom": "Dupont",
-                "prenom": "Jean",
-            }
-        ],
-    }
-    _installer_client_ecole(client_admin, tables)
+    _installer_client_ecole(
+        client_admin,
+        {},
+        rpc_result=[_ligne_liaison(can_revoke=True, can_quit=False)],
+    )
 
     response = client_admin.get("/classes/liaisons")
 
     assert response.status_code == 200
     donnees = response.json()
-    assert len(donnees) == 1
     assert donnees[0]["can_revoke"] is True
+    assert donnees[0]["can_quit"] is False
 
 
 def test_liste_liaisons_vide(client_eleve_a: TestClient) -> None:
-    _installer_client_ecole(client_eleve_a, {"liaison_eleve_etablissement": []})
+    _installer_client_ecole(client_eleve_a, {}, rpc_result=[])
 
     response = client_eleve_a.get("/classes/liaisons")
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_liste_liaisons_resultat_inattendu_502(client_eleve_a: TestClient) -> None:
+    _installer_client_ecole(client_eleve_a, {}, rpc_result=None)
+
+    response = client_eleve_a.get("/classes/liaisons")
+
+    assert response.status_code == 502
+
+
+def test_quitter_liaison_appelle_la_rpc(client_eleve_a: TestClient) -> None:
+    liaison_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+    base = _installer_client_ecole(client_eleve_a, {}, rpc_result=None)
+
+    response = client_eleve_a.post(f"/classes/liaisons/{liaison_id}/quitter")
+
+    assert response.status_code == 204
+    assert base.rpc_calls == [
+        ("quitter_liaison_scolaire", {"p_liaison_id": liaison_id})
+    ]
+
+
+def test_quitter_liaison_introuvable_404(client_eleve_a: TestClient) -> None:
+    _installer_client_ecole(
+        client_eleve_a,
+        {},
+        rpc_error=UpstreamError("absent", details={"status_code": 404}),
+    )
+
+    response = client_eleve_a.post(
+        "/classes/liaisons/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/quitter"
+    )
+
+    assert response.status_code == 404
+
+
+def test_quitter_liaison_sans_jeton_401(app_anonyme: TestClient) -> None:
+    response = app_anonyme.post(
+        "/classes/liaisons/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/quitter"
+    )
+
+    assert response.status_code == 401
 
 
 def test_liste_liaisons_sans_jeton_401(app_anonyme: TestClient) -> None:

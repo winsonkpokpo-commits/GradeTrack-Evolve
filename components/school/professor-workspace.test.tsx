@@ -25,6 +25,9 @@ vi.mock("@/lib/api/ecole", async () => {
     fetchEmploiDuTempsClasse: vi.fn(),
     fetchNotesOfficiellesClasse: vi.fn(),
     creerNoteOfficielleClasse: vi.fn(),
+    affecterProfesseurClasse: vi.fn(),
+    fetchInvitationsProfesseurClasse: vi.fn(),
+    annulerInvitationProfesseur: vi.fn(),
   };
 });
 
@@ -91,6 +94,7 @@ describe("ProfessorWorkspace", () => {
     ]);
     vi.mocked(ecoleApi.fetchEmploiDuTempsClasse).mockResolvedValue([]);
     vi.mocked(ecoleApi.fetchNotesOfficiellesClasse).mockResolvedValue([]);
+    vi.mocked(ecoleApi.fetchInvitationsProfesseurClasse).mockResolvedValue([]);
     vi.mocked(ecoleApi.creerNoteOfficielleClasse).mockResolvedValue({
       id: "n-off-1",
       eleve_id: "el-1",
@@ -131,5 +135,45 @@ describe("ProfessorWorkspace", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Note officielle enregistrée.",
     );
+  });
+
+  it("invite un professeur hors équipe et liste l’invitation en attente", async () => {
+    vi.mocked(ecoleApi.affecterProfesseurClasse).mockResolvedValue({
+      resultat: "invite",
+      professeur_id: null,
+      invitation_id: "inv-1",
+    });
+
+    render(<ProfessorWorkspace isAdmin />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Référentiel & Équipe" }));
+    fireEvent.change(screen.getByLabelText("Adresse e-mail du professeur"), {
+      target: { value: "nouveau@ecole.fr" },
+    });
+    vi.mocked(ecoleApi.fetchInvitationsProfesseurClasse).mockResolvedValue([
+      {
+        id: "inv-1",
+        email_invite: "nouveau@ecole.fr",
+        specialite: null,
+        expire_le: "2027-01-04T00:00:00Z",
+        created_at: "2026-12-21T00:00:00Z",
+      },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter le professeur" }));
+
+    await waitFor(() =>
+      expect(ecoleApi.affecterProfesseurClasse).toHaveBeenCalledWith("c1", {
+        email: "nouveau@ecole.fr",
+        specialite: null,
+      }),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Invitation envoyée à nouveau@ecole.fr",
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Annuler l’invitation de nouveau@ecole.fr",
+      }),
+    ).toBeInTheDocument();
   });
 });

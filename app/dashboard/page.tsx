@@ -4,6 +4,7 @@ import { ProgressionDashboard } from "@/components/dashboard/progression-dashboa
 import { RecommandationsPanel } from "@/components/dashboard/recommandations-panel";
 import { FamilyLinksPanel } from "@/components/dashboard/family-links-panel";
 import { ParentInvitationClaim } from "@/components/auth/parent-invitation-claim";
+import { TeacherInvitationClaim } from "@/components/school/teacher-invitation-claim";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
@@ -27,6 +28,7 @@ export default async function DashboardPage() {
       <div className="space-y-6">
         <ProgressionDashboard />
         <RecommandationsPanel />
+        <TeacherInvitationClaim />
         <ParentInvitationClaim role="eleve" />
         <FamilyLinksPanel />
       </div>

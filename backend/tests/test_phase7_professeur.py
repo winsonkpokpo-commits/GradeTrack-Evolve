@@ -202,7 +202,9 @@ def test_eleves_et_affectation_professeur(client_admin: TestClient) -> None:
                     "date_debut": "2026-09-01",
                 }
             ],
-            "assigner_professeur_classe": PROF_ID,
+            "ajouter_professeur_classe": [
+                {"resultat": "affecte", "professeur_id": PROF_ID, "invitation_id": None}
+            ],
         },
     )
 
@@ -215,8 +217,9 @@ def test_eleves_et_affectation_professeur(client_admin: TestClient) -> None:
         json={"email": "  Prof@Ecole.FR ", "specialite": "Maths"},
     )
     assert prof.status_code == 201
+    assert prof.json()["resultat"] == "affecte"
     assert UUID(prof.json()["professeur_id"]) == UUID(PROF_ID)
-    assert ("assigner_professeur_classe", {
+    assert ("ajouter_professeur_classe", {
         "p_classe_id": CLASSE_A,
         "p_email": "prof@ecole.fr",
         "p_specialite": "Maths",

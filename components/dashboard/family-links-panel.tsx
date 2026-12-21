@@ -6,7 +6,10 @@ import {
   accepterDemandeParent,
   demanderLienParent,
   fetchDemandesParent,
+  fetchParentsLies,
+  revoquerParent,
   type DemandeParent,
+  type ParentLie,
 } from "@/lib/api/suivi";
 
 const TYPES_LIEN = [
@@ -22,6 +25,8 @@ export function FamilyLinksPanel() {
   const [email, setEmail] = useState("");
   const [lien, setLien] = useState("autre");
   const [demandes, setDemandes] = useState<DemandeParent[]>([]);
+  const [parentsActifs, setParentsActifs] = useState<ParentLie[]>([]);
+  const [revocationEnCours, setRevocationEnCours] = useState<string | null>(null);
   const [chargement, setChargement] = useState(true);
   const [envoi, setEnvoi] = useState(false);
   const [emailSoumis, setEmailSoumis] = useState(false);
@@ -29,9 +34,14 @@ export function FamilyLinksPanel() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
+  function chargerParentsActifs() {
+    return fetchParentsLies().then((parents) =>
+      setParentsActifs(parents.filter((parent) => parent.statut === "actif")),
+    );
+  }
+
   useEffect(() => {
-    void fetchDemandesParent()
-      .then(setDemandes)
+    void Promise.all([fetchDemandesParent().then(setDemandes), chargerParentsActifs()])
       .catch((cause) => {
         setErreur(cause instanceof Error ? cause.message : "Chargement impossible.");
       })
@@ -74,8 +84,33 @@ export function FamilyLinksPanel() {
         actuelles.filter((demande) => demande.utilisateurId !== utilisateurId),
       );
       setMessage("Le lien Parent a été activé.");
+      await chargerParentsActifs();
     } catch (cause) {
       setErreur(cause instanceof Error ? cause.message : "Acceptation impossible.");
+    }
+  }
+
+  async function retirer(utilisateurId: string, demandeEnAttente: boolean) {
+    setErreur(null);
+    setMessage(null);
+    setRevocationEnCours(utilisateurId);
+    try {
+      await revoquerParent(utilisateurId);
+      setDemandes((actuelles) =>
+        actuelles.filter((demande) => demande.utilisateurId !== utilisateurId),
+      );
+      setParentsActifs((actuels) =>
+        actuels.filter((parent) => parent.utilisateurId !== utilisateurId),
+      );
+      setMessage(
+        demandeEnAttente
+          ? "La demande a été refusée."
+          : "Ce parent n’a plus accès à tes résultats. Tu pourras l’inviter à nouveau.",
+      );
+    } catch (cause) {
+      setErreur(cause instanceof Error ? cause.message : "Retrait impossible.");
+    } finally {
+      setRevocationEnCours(null);
     }
   }
 
@@ -198,12 +233,55 @@ export function FamilyLinksPanel() {
                   </p>
                   <p className="text-slate-500">{demande.email}</p>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void accepter(demande.utilisateurId)}
+                    className="min-h-11 rounded-lg border border-indigo-200 px-3 text-sm font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  >
+                    Accepter l’accès
+                  </button>
+                  <button
+                    type="button"
+                    disabled={revocationEnCours === demande.utilisateurId}
+                    onClick={() => void retirer(demande.utilisateurId, true)}
+                    aria-label={`Refuser la demande de ${demande.prenom} ${demande.nom}`}
+                    className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+                  >
+                    Refuser
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="border-t border-slate-100 pt-4">
+        <h3 className="text-sm font-semibold text-slate-900">Parents ayant accès</h3>
+        {chargement ? null : parentsActifs.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-500">Aucun parent n’a accès à tes résultats.</p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {parentsActifs.map((parent) => (
+              <li
+                key={parent.utilisateurId}
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="text-sm">
+                  <p className="font-medium text-slate-900">
+                    {parent.prenom} {parent.nom}
+                  </p>
+                  <p className="text-slate-500">{parent.email}</p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => void accepter(demande.utilisateurId)}
-                  className="min-h-11 rounded-lg border border-indigo-200 px-3 text-sm font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  disabled={revocationEnCours === parent.utilisateurId}
+                  onClick={() => void retirer(parent.utilisateurId, false)}
+                  aria-label={`Retirer l’accès de ${parent.prenom} ${parent.nom}`}
+                  className="min-h-11 rounded-lg border border-rose-200 px-3 text-sm font-medium text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:opacity-60"
                 >
-                  Accepter l’accès
+                  {revocationEnCours === parent.utilisateurId ? "Retrait..." : "Retirer l’accès"}
                 </button>
               </li>
             ))}

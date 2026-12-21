@@ -1,0 +1,45 @@
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0025,
+-- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
+-- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
+-- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
+select migration,
+       case when present then 'OK' else 'MANQUANTE' end as etat,
+       verifie
+from (values
+    ('0001', to_regclass('public.utilisateur') is not null, 'table utilisateur'),
+    ('0002', exists (select 1 from pg_trigger where tgname = 'on_auth_user_created'
+                     and tgrelid = 'auth.users'::regclass), 'trigger on_auth_user_created'),
+    ('0005', exists (select 1 from public.matiere where code = 'MAT'), 'matiere MAT du catalogue'),
+    ('0006', exists (select 1 from information_schema.columns where table_schema = 'public'
+                     and table_name = 'matiere' and column_name = 'eleve_id'), 'colonne matiere.eleve_id'),
+    ('0007', exists (select 1 from pg_constraint where conname = 'note_type_valide'
+                     and pg_get_constraintdef(oid) like '%char_length%'), 'types d''evaluation libres'),
+    ('0008', exists (select 1 from information_schema.columns where table_schema = 'public'
+                     and table_name = 'trimestre' and column_name = 'eleve_id'), 'colonne trimestre.eleve_id'),
+    ('0009', exists (select 1 from pg_policies where schemaname = 'public'
+                     and tablename = 'recommandation_ia' and policyname = 'recommandation_select'), 'policy recommandation_select'),
+    ('0010', to_regclass('public.seance_etude') is not null, 'table seance_etude'),
+    ('0011', to_regclass('public.feedback_ressource') is not null, 'table feedback_ressource'),
+    ('0012', to_regclass('public.professeur_classe') is not null, 'table professeur_classe'),
+    ('0013', to_regprocedure('public.accept_school_invitation(uuid)') is not null, 'fonction accept_school_invitation'),
+    ('0014', to_regprocedure('public.lister_invitations_scolaires()') is not null, 'fonction lister_invitations_scolaires'),
+    ('0015', to_regprocedure('public.can_manage_school_link(uuid)') is not null, 'fonction can_manage_school_link'),
+    ('0016', to_regclass('public.admin_etablissement_onboarding') is not null, 'table admin_etablissement_onboarding'),
+    ('0017', to_regprocedure('public.lister_emploi_du_temps_scolaire_eleve()') is not null, 'fonction lister_emploi_du_temps_scolaire_eleve'),
+    ('0018', exists (select 1 from information_schema.columns where table_schema = 'public'
+                     and table_name = 'parent' and column_name = 'statut'), 'colonne parent.statut'),
+    ('0019', to_regprocedure('public.activer_lien_parent(uuid,uuid)') is not null
+             and to_regprocedure('public.lister_demandes_parent_eleve()') is not null, 'fonctions activer_lien_parent(2 args), lister_demandes_parent_eleve'),
+    ('0020', to_regclass('public.invitation_parent') is not null, 'table invitation_parent'),
+    ('0021', exists (select 1 from pg_constraint where conname = 'eleve_utilisateur_id_fkey'
+                     and confdeltype = 'c'), 'eleve -> utilisateur on delete cascade'),
+    ('0022', exists (select 1 from pg_proc where proname = 'handle_new_user'
+                     and prosrc like '%utilisateur_email_key%'), 'handle_new_user gere le conflit d''e-mail'),
+    ('0023', not exists (select 1 from pg_policies where schemaname = 'public'
+                     and tablename = 'professeur' and policyname in ('professeur_insert', 'professeur_update'))
+             and not has_column_privilege('authenticated', 'public.utilisateur', 'role', 'UPDATE'), 'role et professeur verrouilles'),
+    ('0024', to_regprocedure('public.lister_liaisons_scolaires()') is not null, 'fonction lister_liaisons_scolaires'),
+    ('0025', to_regclass('public.invitation_professeur') is not null
+             and to_regprocedure('public.accepter_invitation_professeur(uuid)') is not null, 'invitations professeur')
+) as v(migration, present, verifie)
+order by migration;

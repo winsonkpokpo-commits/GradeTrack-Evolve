@@ -76,6 +76,7 @@ export type LiaisonScolaire = {
   statut: string;
   date_debut: string | null;
   can_revoke: boolean;
+  can_quit: boolean;
 };
 
 export async function fetchLiaisonsScolaires(): Promise<LiaisonScolaire[]> {
@@ -86,6 +87,13 @@ export async function revoquerLiaisonScolaire(
   liaisonId: string,
 ): Promise<void> {
   await appelApi(`/classes/liaisons/${encodeURIComponent(liaisonId)}/revoke`, {
+    method: "POST",
+  });
+}
+
+/** L'élève met fin à sa liaison : l'établissement perd l'accès, l'élève garde ses notes. */
+export async function quitterLiaisonScolaire(liaisonId: string): Promise<void> {
+  await appelApi(`/classes/liaisons/${encodeURIComponent(liaisonId)}/quitter`, {
     method: "POST",
   });
 }
@@ -185,11 +193,18 @@ export async function fetchElevesClasse(
   );
 }
 
+export type ResultatAjoutProfesseur = {
+  /** « affecte » : membre de l'équipe ajouté ; « invite » : invitation à accepter. */
+  resultat: "affecte" | "invite";
+  professeur_id: string | null;
+  invitation_id: string | null;
+};
+
 export async function affecterProfesseurClasse(
   classeId: string,
   payload: { email: string; specialite?: string | null },
-): Promise<{ professeur_id: string }> {
-  return appelApi<{ professeur_id: string }>(
+): Promise<ResultatAjoutProfesseur> {
+  return appelApi<ResultatAjoutProfesseur>(
     `/classes/${encodeURIComponent(classeId)}/professeurs`,
     {
       method: "POST",
@@ -345,5 +360,60 @@ export async function supprimerNoteOfficielleClasse(
   await appelApi(
     `/classes/${encodeURIComponent(classeId)}/notes/${encodeURIComponent(noteId)}`,
     { method: "DELETE" },
+  );
+}
+
+// ------------------------------------------- 0025 : invitations professeur
+
+export type InvitationProfesseurClasse = {
+  id: string;
+  email_invite: string;
+  specialite: string | null;
+  expire_le: string;
+  created_at: string;
+};
+
+export type InvitationProfesseurRecue = {
+  id: string;
+  etablissement_id: string;
+  etablissement_nom: string;
+  classe_id: string;
+  classe_nom: string;
+  specialite: string | null;
+  expire_le: string;
+};
+
+export async function fetchInvitationsProfesseurClasse(
+  classeId: string,
+): Promise<InvitationProfesseurClasse[]> {
+  return appelApi<InvitationProfesseurClasse[]>(
+    `/classes/${encodeURIComponent(classeId)}/invitations-professeur`,
+  );
+}
+
+export async function annulerInvitationProfesseur(invitationId: string): Promise<void> {
+  await appelApi(
+    `/classes/invitations-professeur/${encodeURIComponent(invitationId)}/cancel`,
+    { method: "POST" },
+  );
+}
+
+export async function fetchInvitationsProfesseurRecues(): Promise<InvitationProfesseurRecue[]> {
+  return appelApi<InvitationProfesseurRecue[]>("/classes/invitations-professeur/recues");
+}
+
+export async function accepterInvitationProfesseur(
+  invitationId: string,
+): Promise<{ professeur_id: string }> {
+  return appelApi<{ professeur_id: string }>(
+    `/classes/invitations-professeur/${encodeURIComponent(invitationId)}/accepter`,
+    { method: "POST" },
+  );
+}
+
+export async function refuserInvitationProfesseur(invitationId: string): Promise<void> {
+  await appelApi(
+    `/classes/invitations-professeur/${encodeURIComponent(invitationId)}/refuser`,
+    { method: "POST" },
   );
 }

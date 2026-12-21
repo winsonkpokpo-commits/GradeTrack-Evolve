@@ -6,10 +6,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.core.errors import ForbiddenError, NotFoundError, UpstreamError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UpstreamError
 from app.dependencies.auth import CurrentUserId, DataClient
 from app.schemas.classe import ClasseRead
 from app.schemas.ecole import (
+    AcceptationInvitationProfesseurRead,
     AcceptationInvitationRead,
     AffectationProfesseurCreate,
     AffectationProfesseurRead,
@@ -22,6 +23,8 @@ from app.schemas.ecole import (
     EtablissementAdminRead,
     InvitationEtablissementCreate,
     InvitationEtablissementRead,
+    InvitationProfesseurClasseRead,
+    InvitationProfesseurRecueRead,
     InvitationScolaireDetailsRead,
     LiaisonScolaireDetailsRead,
     MaquetteItemCreate,
@@ -266,6 +269,99 @@ def cancel_school_invitation(
         )
 
 
+@router.get(
+    "/invitations-professeur/recues",
+    response_model=list[InvitationProfesseurRecueRead],
+    summary="Lister les invitations à enseigner reçues par l'utilisateur connecté",
+)
+def list_received_professor_invitations(
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[InvitationProfesseurRecueRead]:
+    lignes = client.rpc("lister_invitations_professeur_recues", {})
+    if not isinstance(lignes, list):
+        raise UpstreamError("La RPC des invitations reçues a renvoyé un résultat inattendu.")
+    return [InvitationProfesseurRecueRead.model_validate(ligne) for ligne in lignes]
+
+
+@router.post(
+    "/invitations-professeur/{invitation_id}/accepter",
+    response_model=AcceptationInvitationProfesseurRead,
+    summary="Accepter une invitation à enseigner",
+)
+def accept_professor_invitation(
+    invitation_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> AcceptationInvitationProfesseurRead:
+    try:
+        resultat = client.rpc(
+            "accepter_invitation_professeur", {"p_invitation_id": str(invitation_id)}
+        )
+    except UpstreamError as exc:
+        details = exc.details or {}
+        if details.get("upstream_details") == "teacher_conversion_requires_distinct_email":
+            raise ConflictError(
+                "Ce compte ne peut pas devenir Professeur : il contient déjà des données "
+                "ou un autre rôle. Utilisez une adresse e-mail distincte."
+            ) from exc
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Une adresse e-mail vérifiée correspondant à l'invitation est requise.",
+            not_found_msg="Invitation introuvable ou expirée.",
+            bad_request_msg="Invitation introuvable ou expirée.",
+        )
+    if not isinstance(resultat, str):
+        raise UpstreamError("La RPC d'acceptation a renvoyé un résultat inattendu.")
+    try:
+        professeur_id = UUID(resultat)
+    except ValueError as exc:
+        raise UpstreamError("Identifiant professeur invalide renvoyé par Supabase.") from exc
+    return AcceptationInvitationProfesseurRead(professeur_id=professeur_id)
+
+
+@router.post(
+    "/invitations-professeur/{invitation_id}/refuser",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Refuser une invitation à enseigner",
+)
+def decline_professor_invitation(
+    invitation_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> None:
+    try:
+        client.rpc("refuser_invitation_professeur", {"p_invitation_id": str(invitation_id)})
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Cette invitation ne vous est pas destinée.",
+            not_found_msg="Invitation en attente introuvable.",
+            bad_request_msg="Invitation en attente introuvable.",
+        )
+
+
+@router.post(
+    "/invitations-professeur/{invitation_id}/cancel",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Annuler une invitation professeur (administration)",
+)
+def cancel_professor_invitation(
+    invitation_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> None:
+    try:
+        client.rpc("annuler_invitation_professeur", {"p_invitation_id": str(invitation_id)})
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Seul un administrateur de l'établissement peut annuler l'invitation.",
+            not_found_msg="Invitation en attente introuvable.",
+            bad_request_msg="Invitation en attente introuvable.",
+        )
+
+
 @router.post(
     "/liaisons/{liaison_id}/revoke",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -290,6 +386,30 @@ def revoke_school_link(
         )
 
 
+@router.post(
+    "/liaisons/{liaison_id}/quitter",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Mettre fin à sa propre liaison scolaire (élève)",
+)
+def quit_school_link(
+    liaison_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> None:
+    """L'élève coupe l'accès de l'établissement ; il conserve ses notes."""
+    try:
+        client.rpc(
+            "quitter_liaison_scolaire",
+            {"p_liaison_id": str(liaison_id)},
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Seul l'élève concerné peut mettre fin à cette liaison.",
+            not_found_msg="Liaison active introuvable.",
+        )
+
+
 @router.get(
     "/liaisons",
     response_model=list[LiaisonScolaireDetailsRead],
@@ -299,79 +419,13 @@ def list_active_school_links(
     client: DataClient,
     current_user_id: CurrentUserId,
 ) -> list[LiaisonScolaireDetailsRead]:
-    """Liste les liaisons actives visibles par l'utilisateur connecté selon les policies RLS."""
-    liaisons = client.select_many(
-        "liaison_eleve_etablissement",
-        columns="id,etablissement_id,eleve_id,statut,date_debut,date_fin",
-        filters={"statut": "actif"},
-    )
-    if not liaisons:
-        return []
-
-    etablissements = {
-        str(row["id"]): row
-        for row in client.select_many(
-            "etablissement",
-            columns="id,nom,admin_utilisateur_id",
+    """La RPC filtre les liaisons visibles et calcule les actions permises."""
+    lignes = client.rpc("lister_liaisons_scolaires", {})
+    if not isinstance(lignes, list):
+        raise UpstreamError(
+            "La RPC lister_liaisons_scolaires a renvoyé un résultat inattendu."
         )
-    }
-    inscriptions = client.select_many(
-        "inscription_eleve_classe",
-        columns="id,liaison_id,classe_id,statut",
-        filters={"statut": "actif"},
-    )
-    inscriptions_par_liaison = {
-        str(row["liaison_id"]): str(row["classe_id"])
-        for row in inscriptions
-        if "liaison_id" in row and "classe_id" in row
-    }
-    classes = {
-        str(row["id"]): str(row.get("nom", ""))
-        for row in client.select_many("classe", columns="id,nom")
-    }
-    eleves = {
-        str(row["id"]): row
-        for row in client.select_many("eleve", columns="id,nom,prenom")
-    }
-
-    resultats: list[LiaisonScolaireDetailsRead] = []
-    for liaison in liaisons:
-        etab_id_str = str(liaison.get("etablissement_id", ""))
-        etab = etablissements.get(etab_id_str, {})
-        etab_nom = str(etab.get("nom") or "Établissement inconnu")
-        admin_uid = str(etab.get("admin_utilisateur_id") or "")
-
-        liaison_id_str = str(liaison.get("id", ""))
-        classe_id_str = inscriptions_par_liaison.get(liaison_id_str)
-        classe_nom = classes.get(classe_id_str) if classe_id_str else None
-
-        eleve_id_str = str(liaison.get("eleve_id", ""))
-        eleve_data = eleves.get(eleve_id_str, {})
-
-        can_revoke = admin_uid == current_user_id or (
-            client.rpc(
-                "is_establishment_admin",
-                {"p_etablissement_id": etab_id_str},
-            )
-            is True
-        )
-
-        resultats.append(
-            LiaisonScolaireDetailsRead(
-                id=UUID(liaison_id_str),
-                etablissement_id=UUID(etab_id_str),
-                etablissement_nom=etab_nom,
-                eleve_id=UUID(eleve_id_str),
-                eleve_nom=eleve_data.get("nom"),
-                eleve_prenom=eleve_data.get("prenom"),
-                classe_id=UUID(classe_id_str) if classe_id_str else None,
-                classe_nom=classe_nom,
-                statut=str(liaison.get("statut", "actif")),
-                date_debut=str(liaison.get("date_debut") or "") or None,
-                can_revoke=can_revoke,
-            )
-        )
-    return resultats
+    return [LiaisonScolaireDetailsRead.model_validate(ligne) for ligne in lignes]
 
 
 # --------------------------------------------- Routes de gestion par classe
@@ -407,7 +461,7 @@ def list_class_students(
     "/{classe_id}/professeurs",
     response_model=AffectationProfesseurRead,
     status_code=status.HTTP_201_CREATED,
-    summary="Affecter un professeur à une classe par adresse e-mail",
+    summary="Ajouter un professeur à une classe (affectation directe ou invitation)",
 )
 def assign_professor_to_class(
     classe_id: UUID,
@@ -415,9 +469,10 @@ def assign_professor_to_class(
     client: DataClient,
     current_user_id: CurrentUserId,
 ) -> AffectationProfesseurRead:
+    """Un membre de l'équipe est affecté ; tout autre compte reçoit une invitation à accepter."""
     try:
         resultat = client.rpc(
-            "assigner_professeur_classe",
+            "ajouter_professeur_classe",
             {
                 "p_classe_id": str(classe_id),
                 "p_email": donnees.email,
@@ -427,17 +482,38 @@ def assign_professor_to_class(
     except UpstreamError as exc:
         _traduire_erreur_supabase(
             exc,
-            forbidden_msg="Seul un administrateur de l'établissement peut affecter un professeur.",
-            not_found_msg="Classe ou compte utilisateur introuvable.",
+            forbidden_msg="Seul un administrateur de l'établissement peut ajouter un professeur.",
+            not_found_msg="Classe introuvable.",
             bad_request_msg="Adresse e-mail invalide.",
         )
-    if not isinstance(resultat, str):
-        raise UpstreamError("La RPC d'affectation professeur a renvoyé un résultat inattendu.")
+    if not isinstance(resultat, list) or len(resultat) != 1:
+        raise UpstreamError("La RPC d'ajout de professeur a renvoyé un résultat inattendu.")
+    return AffectationProfesseurRead.model_validate(resultat[0])
+
+
+@router.get(
+    "/{classe_id}/invitations-professeur",
+    response_model=list[InvitationProfesseurClasseRead],
+    summary="Lister les invitations professeur en attente d'une classe",
+)
+def list_professor_invitations(
+    classe_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[InvitationProfesseurClasseRead]:
     try:
-        professeur_id = UUID(resultat)
-    except ValueError as exc:
-        raise UpstreamError("Identifiant professeur invalide renvoyé par Supabase.") from exc
-    return AffectationProfesseurRead(professeur_id=professeur_id)
+        lignes = client.rpc(
+            "lister_invitations_professeur_classe", {"p_classe_id": str(classe_id)}
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Seul un administrateur de l'établissement peut voir ces invitations.",
+            not_found_msg="Classe introuvable.",
+        )
+    if not isinstance(lignes, list):
+        raise UpstreamError("La RPC des invitations professeur a renvoyé un résultat inattendu.")
+    return [InvitationProfesseurClasseRead.model_validate(ligne) for ligne in lignes]
 
 
 @router.get(

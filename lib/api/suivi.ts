@@ -140,3 +140,44 @@ export async function reclamerInvitationsParent(): Promise<ResultatReclamationPa
     compteConverti: resultat.compte_converti,
   };
 }
+
+export type ParentLie = {
+  utilisateurId: string;
+  nom: string;
+  prenom: string;
+  email: string;
+  lien: string | null;
+  statut: "en_attente" | "actif";
+  consentiLe: string | null;
+};
+
+export async function fetchParentsLies(): Promise<ParentLie[]> {
+  const lignes = await appelApi<
+    {
+      utilisateur_parent_id: string;
+      nom: string;
+      prenom: string;
+      email: string;
+      lien: string | null;
+      statut: "en_attente" | "actif";
+      consenti_le: string | null;
+    }[]
+  >("/famille/parents");
+  return lignes.map((ligne) => ({
+    utilisateurId: ligne.utilisateur_parent_id,
+    nom: ligne.nom,
+    prenom: ligne.prenom,
+    email: ligne.email,
+    lien: ligne.lien,
+    statut: ligne.statut,
+    consentiLe: ligne.consenti_le,
+  }));
+}
+
+/** Retire l'accès d'un parent actif, ou refuse une demande en attente. */
+export async function revoquerParent(parentUtilisateurId: string): Promise<void> {
+  await appelApi<{ message: string }>(
+    `/famille/parents/${encodeURIComponent(parentUtilisateurId)}/revoquer`,
+    { method: "POST" },
+  );
+}

@@ -102,6 +102,38 @@ def accepter_demande_parent(
     return {"message": "Le lien Parent est maintenant actif."}
 
 
+@router.get("/parents")
+def lister_parents(
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[dict]:
+    """Parents en attente ou actifs de l'élève connecté."""
+    _verifier_eleve(client, current_user_id)
+    resultat = client.rpc("lister_parents_eleve", {})
+    return resultat if isinstance(resultat, list) else []
+
+
+@router.post("/parents/{parent_utilisateur_id}/revoquer")
+def revoquer_parent(
+    parent_utilisateur_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> dict[str, str]:
+    """L'élève retire l'accès d'un seul parent ; le lien reste dans l'historique."""
+    _verifier_eleve(client, current_user_id)
+    eleve = get_profil_eleve(client, current_user_id)
+    revoque = client.rpc(
+        "revoquer_lien_parent",
+        {
+            "p_eleve_id": str(eleve["id"]),
+            "p_utilisateur_parent_id": str(parent_utilisateur_id),
+        },
+    )
+    if not revoque:
+        raise NotFoundError("Ce lien Parent n'est plus actif.")
+    return {"message": "Ce parent n'a plus accès à tes résultats."}
+
+
 @router.get("/invitations-parent")
 def compter_invitations_parent(
     client: DataClient,
@@ -123,7 +155,8 @@ def reclamer_invitations_parent(
     except UpstreamError as exc:
         details = exc.details or {}
         if (
-            details.get("upstream_code") == "PT001"
+            # PT409 depuis 0024 (HTTP 409) ; PT001 tant que 0024 n'est pas appliquee.
+            details.get("upstream_code") in {"PT409", "PT001"}
             and details.get("upstream_details")
             == "parent_conversion_requires_distinct_email"
         ):

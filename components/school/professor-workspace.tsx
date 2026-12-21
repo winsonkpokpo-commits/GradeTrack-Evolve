@@ -15,6 +15,7 @@ import {
 import {
   affecterProfesseurClasse,
   ajouterMatiereMaquette,
+  annulerInvitationProfesseur,
   creerClasseScolaire,
   creerCreneauEmploiDuTemps,
   creerNoteOfficielleClasse,
@@ -23,6 +24,7 @@ import {
   fetchElevesClasse,
   fetchEmploiDuTempsClasse,
   fetchEtablissementsAdmin,
+  fetchInvitationsProfesseurClasse,
   fetchMaquetteClasse,
   fetchNotesOfficiellesClasse,
   fetchTrimestresClasse,
@@ -34,6 +36,7 @@ import {
   type EleveClasse,
   type EmploiDuTempsCreneau,
   type EtablissementAdmin,
+  type InvitationProfesseurClasse,
   type MaquetteItem,
   type NoteOfficielle,
   type TrimestreClasse,
@@ -96,6 +99,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
 
   const [profEmail, setProfEmail] = useState("");
   const [profSpecialite, setProfSpecialite] = useState("");
+  const [invitationsProf, setInvitationsProf] = useState<InvitationProfesseurClasse[]>([]);
 
   const [noteInscriptionId, setNoteInscriptionId] = useState("");
   const [noteMatiereId, setNoteMatiereId] = useState("");
@@ -195,16 +199,32 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
     }
   }, [classeId, chargerDetailsClasse]);
 
+  const chargerInvitationsProf = useCallback(async (id: string) => {
+    if (!isAdmin || !id) {
+      setInvitationsProf([]);
+      return;
+    }
+    try {
+      setInvitationsProf(await fetchInvitationsProfesseurClasse(id));
+    } catch (cause) {
+      setErreur(messageErreur(cause));
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    void chargerInvitationsProf(classeId);
+  }, [classeId, chargerInvitationsProf]);
+
   async function executer(
-    action: () => Promise<void>,
+    action: () => Promise<string | void>,
     confirmation: string,
   ): Promise<void> {
     setErreur(null);
     setStatut(null);
     setEnvoi(true);
     try {
-      await action();
-      setStatut(confirmation);
+      const message = await action();
+      setStatut(message || confirmation);
     } catch (cause) {
       setErreur(messageErreur(cause));
     } finally {
@@ -233,13 +253,26 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
     event.preventDefault();
     if (!classeId) return;
     await executer(async () => {
-      await affecterProfesseurClasse(classeId, {
-        email: profEmail.trim(),
+      const email = profEmail.trim();
+      const resultat = await affecterProfesseurClasse(classeId, {
+        email,
         specialite: profSpecialite.trim() || null,
       });
       setProfEmail("");
       setProfSpecialite("");
+      if (resultat.resultat === "invite") {
+        await chargerInvitationsProf(classeId);
+        return `Invitation envoyée à ${email}. Cette personne deviendra professeur de la classe après l’avoir acceptée depuis son compte.`;
+      }
+      return "Professeur affecté à la classe.";
     }, "Professeur affecté à la classe.");
+  }
+
+  async function annulerInvitationProf(invitation: InvitationProfesseurClasse) {
+    await executer(async () => {
+      await annulerInvitationProfesseur(invitation.id);
+      await chargerInvitationsProf(classeId);
+    }, `Invitation pour ${invitation.email_invite} annulée.`);
   }
 
   async function soumettreNoteOfficielle(event: FormEvent<HTMLFormElement>) {
@@ -1017,9 +1050,14 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
                     <div className="flex items-center gap-2">
                       <UserPlus className="h-4 w-4 text-indigo-600" aria-hidden="true" />
                       <h2 className="text-base font-semibold text-slate-900">
-                        Affecter un professeur à cette classe
+                        Ajouter un professeur à cette classe
                       </h2>
                     </div>
+                    <p className="text-xs leading-5 text-slate-600">
+                      Un professeur ou un admin de l’établissement est ajouté
+                      directement. Toute autre adresse reçoit une invitation, qui
+                      doit être acceptée depuis le compte correspondant.
+                    </p>
                     <form
                       onSubmit={soumettreAffectationProf}
                       className="grid gap-3 sm:grid-cols-3"
@@ -1045,9 +1083,38 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
                         disabled={envoi}
                         className="min-h-10 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                       >
-                        Affecter le professeur
+                        Ajouter le professeur
                       </button>
                     </form>
+                    {invitationsProf.length > 0 ? (
+                      <div className="border-t border-slate-100 pt-3">
+                        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          Invitations en attente
+                        </h3>
+                        <ul className="mt-2 space-y-2">
+                          {invitationsProf.map((invitation) => (
+                            <li
+                              key={invitation.id}
+                              className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm"
+                            >
+                              <span className="text-slate-800">
+                                {invitation.email_invite}
+                                {invitation.specialite ? ` — ${invitation.specialite}` : ""}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={envoi}
+                                onClick={() => void annulerInvitationProf(invitation)}
+                                aria-label={`Annuler l’invitation de ${invitation.email_invite}`}
+                                className="rounded-lg px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                              >
+                                Annuler
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
                   </section>
                 ) : null}
               </div>
