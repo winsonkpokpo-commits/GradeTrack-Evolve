@@ -1,5 +1,5 @@
--- Verifie que les tables fondatrices restent fermees avant l'activation des
--- policies et du flux de consentement.
+-- Verifie les fondations du mode scolaire consenti (0012) telles que durcies
+-- par 0013 : RLS active, contraintes d'etablissement, ecritures via RPC.
 begin;
 
 select plan(8);
@@ -27,20 +27,16 @@ select ok(
     'RLS est active sur chaque nouvelle table'
 );
 
+-- Depuis 0013 : lecture via RLS, mais aucune ecriture directe sur les
+-- inscriptions ni modification/suppression directe des invitations (RPC seulement).
 select ok(
     not has_table_privilege(
-        'authenticated', 'public.professeur_classe', 'SELECT,INSERT,UPDATE,DELETE'
+        'authenticated', 'public.inscription_eleve_classe', 'INSERT,UPDATE,DELETE'
     )
     and not has_table_privilege(
-        'authenticated', 'public.invitation_eleve_etablissement', 'SELECT,INSERT,UPDATE,DELETE'
-    )
-    and not has_table_privilege(
-        'authenticated', 'public.inscription_eleve_classe', 'SELECT,INSERT,UPDATE,DELETE'
-    )
-    and not has_table_privilege(
-        'authenticated', 'public.type_evaluation_classe', 'SELECT,INSERT,UPDATE,DELETE'
+        'authenticated', 'public.invitation_eleve_etablissement', 'UPDATE,DELETE'
     ),
-    'authenticated ne peut pas acceder aux tables avant les policies'
+    'authenticated ne modifie inscriptions et invitations que via les RPC'
 );
 
 select ok(
@@ -108,17 +104,15 @@ select ok(
 );
 
 select ok(
-    not exists (
-        select 1 from pg_policies
-        where schemaname = 'public'
-          and tablename in (
-              'professeur_classe',
-              'invitation_eleve_etablissement',
-              'inscription_eleve_classe',
-              'type_evaluation_classe'
-          )
-    ),
-    'aucune policy ne donne encore acces aux nouvelles tables'
+    (select bool_and(c.relrowsecurity)
+       from pg_class c
+      where c.oid in (
+          'public.professeur_classe'::regclass,
+          'public.invitation_eleve_etablissement'::regclass,
+          'public.inscription_eleve_classe'::regclass,
+          'public.type_evaluation_classe'::regclass
+      )),
+    'la RLS est active sur toutes les tables du mode scolaire'
 );
 
 select * from finish();

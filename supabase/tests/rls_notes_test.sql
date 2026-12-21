@@ -1,97 +1,88 @@
--- =============================================================================
--- GradeTrack-Evolve -- Test manuel de validation Row Level Security
--- -----------------------------------------------------------------------------
--- Objectif : prouver qu'un eleve A ne peut PAS lire les notes d'un eleve B.
---
--- Prérequis :
---   1. La migration `0001_schema_initial.sql` a ete executee (schema + RLS).
---   2. Executer ce script dans le SQL Editor Supabase, en tant que superuser
---      (role `postgres` / `supabase_admin`), pour preparer les donnees de test.
---
--- Deroule :
---   1) Insertion de : 2 eleves (A et B), 1 admin etablissement (C),
---      un etablissement, un lien B->etablissement, et 1 note pour B.
---   2) Empreinte de session : on « se presente » en eleve A via les claims JWT
---      (methode `set_config` fournie par l'environnement Supabase).
---   3) SELECT sur `public.note` -> ATTENDU 0 ligne (A ne doit pas voir la note B).
---   4) Contre-preuve : on se presente en admin C de l'etablissement lie a B
---      -> la note de B devient lisible (1 ligne).
---
--- Remarque impersonation :
---   Si `set_config('request.jwt.claims', ...)` n'est pas disponible, utiliser :
---       SET request.jwt.claims = '{...}' ; SET ROLE authenticated ;
---       -- requetes --
---       RESET ROLE ;
--- =============================================================================
+-- Regression RLS des notes (modele 0013+) :
+--  * un eleve A ne lit aucune note d'un eleve B ;
+--  * l'admin de l'etablissement lie a B lit la note officielle de B
+--    (rattachee a une inscription), mais pas ses notes personnelles ;
+--  * l'admin d'un autre etablissement ne lit rien.
+-- Donnees fictives annulees par le rollback final. Succes : aucune erreur.
+begin;
 
--- ================= 1) Donnees de demonstration ==============================
-DO $$
-DECLARE
-    uid_a uuid := 'aaaaaaaa-0000-0000-0000-00000000000a';
-    uid_b uuid := 'bbbbbbbb-0000-0000-0000-00000000000b';
-    uid_c uuid := 'cccccccc-0000-0000-0000-00000000000c';
-    v_eleve_b  uuid;
-    v_etab     uuid;
-    v_matiere  uuid;
-BEGIN
-    -- Utilisateurs (profils)
-    INSERT INTO public.utilisateur (id, email, nom, prenom, role)
-        VALUES (uid_a, 'eleve.a@test.local',  'Alpha', 'A', 'eleve'),
-               (uid_b, 'eleve.b@test.local',  'Beta',  'B', 'eleve'),
-               (uid_c, 'admin.c@test.local',  'Gamma', 'C', 'admin_etablissement');
+insert into public.utilisateur (id, email, nom, prenom, role) values
+    ('aaaaaaaa-0000-4000-8000-00000000000a', 'eleve.a@rls.test', 'Alpha', 'A', 'eleve'),
+    ('bbbbbbbb-0000-4000-8000-00000000000b', 'eleve.b@rls.test', 'Beta', 'B', 'eleve'),
+    ('cccccccc-0000-4000-8000-00000000000c', 'admin.c@rls.test', 'Gamma', 'C', 'admin_etablissement'),
+    ('dddddddd-0000-4000-8000-00000000000d', 'admin.d@rls.test', 'Delta', 'D', 'admin_etablissement');
+insert into public.eleve (id, utilisateur_id) values
+    ('a0000000-0000-4000-8000-00000000000a', 'aaaaaaaa-0000-4000-8000-00000000000a'),
+    ('b0000000-0000-4000-8000-00000000000b', 'bbbbbbbb-0000-4000-8000-00000000000b');
+insert into public.etablissement (id, nom, ville, admin_utilisateur_id) values
+    ('e0000000-0000-4000-8000-00000000000c', 'Lycee C', 'Paris', 'cccccccc-0000-4000-8000-00000000000c'),
+    ('e0000000-0000-4000-8000-00000000000d', 'Lycee D', 'Lyon', 'dddddddd-0000-4000-8000-00000000000d');
+insert into public.classe (id, etablissement_id, nom, niveau)
+values ('c0000000-0000-4000-8000-00000000000c', 'e0000000-0000-4000-8000-00000000000c', '2nde 1', '2nde');
+insert into public.matiere (id, nom, code)
+values ('f0000000-0000-4000-8000-000000000001', 'Mathematiques RLS', 'RLSMAT');
+insert into public.maquette_pedagogique (etablissement_id, classe_id, matiere_id)
+values ('e0000000-0000-4000-8000-00000000000c', 'c0000000-0000-4000-8000-00000000000c',
+        'f0000000-0000-4000-8000-000000000001');
 
-    -- Profils eleves (A et B)
-    INSERT INTO public.eleve (id, utilisateur_id) VALUES (gen_random_uuid(), uid_a);
-    INSERT INTO public.eleve (id, utilisateur_id) VALUES (gen_random_uuid(), uid_b);
+-- Note personnelle de B saisie avant sa liaison scolaire.
+insert into public.note (eleve_id, matiere_id, valeur, commentaire)
+values ('b0000000-0000-4000-8000-00000000000b', 'f0000000-0000-4000-8000-000000000001', 12, 'perso B');
 
-    SELECT id INTO v_eleve_b FROM public.eleve WHERE utilisateur_id = uid_b;
+insert into public.liaison_eleve_etablissement (id, eleve_id, etablissement_id, statut)
+values ('10000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-00000000000b',
+        'e0000000-0000-4000-8000-00000000000c', 'actif');
+insert into public.inscription_eleve_classe (id, liaison_id, classe_id, etablissement_id)
+values ('20000000-0000-4000-8000-00000000000b', '10000000-0000-4000-8000-00000000000b',
+        'c0000000-0000-4000-8000-00000000000c', 'e0000000-0000-4000-8000-00000000000c');
+-- Note officielle de B.
+insert into public.note (eleve_id, matiere_id, valeur, commentaire, inscription_id)
+values ('b0000000-0000-4000-8000-00000000000b', 'f0000000-0000-4000-8000-000000000001', 15.5,
+        'officielle B', '20000000-0000-4000-8000-00000000000b');
 
-    -- Etablissement dont C est l'administrateur
-    INSERT INTO public.etablissement (id, nom, ville, admin_utilisateur_id)
-        VALUES (gen_random_uuid(), 'Lycee Test', 'Paris', uid_c)
-        RETURNING id INTO v_etab;
+set local role authenticated;
 
-    -- Liaison active : l'eleve B est lie a cet etablissement
-    INSERT INTO public.liaison_eleve_etablissement (eleve_id, etablissement_id, statut, date_debut)
-        VALUES (v_eleve_b, v_etab, 'actif', current_date);
+do $$
+declare
+    v_nombre integer;
+begin
+    -- Eleve A
+    perform set_config('request.jwt.claims',
+        '{"sub":"aaaaaaaa-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+    select count(*) into v_nombre from public.note
+     where eleve_id = 'b0000000-0000-4000-8000-00000000000b';
+    if v_nombre <> 0 then
+        raise exception 'L''eleve A lit % note(s) de B.', v_nombre;
+    end if;
 
-    -- Une matiere et une note pour l'eleve B
-    INSERT INTO public.matiere (nom, code) VALUES ('Mathematiques', 'MATH')
-        RETURNING id INTO v_matiere;
-    INSERT INTO public.note (eleve_id, matiere_id, valeur, type_evaluation, commentaire)
-        VALUES (v_eleve_b, v_matiere, 15.50, 'devoir', 'note privee de B');
+    -- Eleve B lit ses deux notes.
+    perform set_config('request.jwt.claims',
+        '{"sub":"bbbbbbbb-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+    select count(*) into v_nombre from public.note;
+    if v_nombre <> 2 then
+        raise exception 'L''eleve B doit lire ses 2 notes (%).', v_nombre;
+    end if;
 
-    RAISE NOTICE 'Seed OK : eleves A/B, admin C, etablissement, lien B et note de B.';
-END $$;
+    -- Admin C (etablissement lie) : la note officielle seulement.
+    perform set_config('request.jwt.claims',
+        '{"sub":"cccccccc-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+    select count(*) into v_nombre from public.note
+     where eleve_id = 'b0000000-0000-4000-8000-00000000000b';
+    if v_nombre <> 1 then
+        raise exception 'L''admin lie doit lire 1 note officielle (%).', v_nombre;
+    end if;
+    if exists (select 1 from public.note where commentaire = 'perso B') then
+        raise exception 'L''admin lie lit une note personnelle de B.';
+    end if;
 
--- ============ 2) CONTROLE AVANT IMPERSONATION (postgres, superuser) =========
--- En tant que postgres (contournement RLS), on doit VOIR la note de B.
-SELECT count(*) AS nb_notes_vues_par_postgres
-FROM public.note;
+    -- Admin D (autre etablissement) : rien.
+    perform set_config('request.jwt.claims',
+        '{"sub":"dddddddd-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+    select count(*) into v_nombre from public.note;
+    if v_nombre <> 0 then
+        raise exception 'Un admin d''un autre etablissement lit % note(s).', v_nombre;
+    end if;
+end;
+$$;
 
--- ============ 3) IMPERSONATION EN ELEVE A ===================================
-SELECT set_config('request.jwt.claims',
-   '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated","app_metadata":{"role":"eleve"}}');
-
--- ============ 4) VERIFICATION CLE : A ne lit pas les notes de B =============
--- ATTENDU : 0 ligne. Meme en forçant le filtre, RLS renvoie vide.
-SELECT count(*) AS nb_notes_visibles_par_eleve_a
-FROM public.note;
-
-SELECT n.id AS note_id, n.valeur
-FROM public.note n;   -- ATTENDU : aucun enregistrement visible
-
--- ============ 5) CONTRE-PREUVE : un admin lie lit la note de B ==============
-SELECT set_config('request.jwt.claims',
-    '{"sub":"cccccccc-0000-0000-0000-00000000000c","role":"authenticated","app_metadata":{"role":"admin_etablissement"}}');
-
--- ATTENDU : 1 ligne (l'admin C de l'etablissement lie a B lit la note de B).
-SELECT count(*) AS nb_notes_visibles_par_admin_c
-FROM public.note;
-
--- =============================================================================
--- FIN DU SCRIPT DE TEST. Les donnees de test restent en base ; purger avec :
---   DELETE FROM public.note ;
---   DELETE FROM public.liaison_eleve_etablissement ;
---   DELETE FROM public.eleve ; DELETE FROM public.utilisateur ;
--- =============================================================================
+rollback;

@@ -21,5 +21,14 @@ tests SQL locaux ne sont pas exécutés automatiquement sur Supabase.
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd run build
+npm.cmd run test:sql
 uv run --offline --env-file .env.local --python 3.13 --with-requirements backend\requirements.txt python -m pytest -q
 ```
+
+`npm run test:sql` rejoue toutes les migrations sur une base Postgres en mémoire
+(PGlite) puis exécute `supabase/tests/*.sql` ; aucune connexion à Supabase. Sous
+Windows, lancez les commandes npm depuis `C:\GradeTrack-Evolve` (PowerShell) : un
+chemin `c:/` en minuscule fait échouer Vitest.
+
+La CI GitHub (`.github/workflows/ci.yml`) exécute ces mêmes vérifications, avec
+pytest et `npm audit`, à chaque push sur `main` et à chaque pull request.

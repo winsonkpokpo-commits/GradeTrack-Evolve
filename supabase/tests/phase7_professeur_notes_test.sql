@@ -1,7 +1,8 @@
--- A executer dans une base de test apres 0012 a 0017, jamais en production.
+-- A executer dans une base de test apres 0012 a 0025, jamais en production.
+-- Depuis 0025, un compte eleve devient professeur en acceptant une invitation.
 begin;
 
-select plan(8);
+select plan(9);
 
 insert into public.utilisateur (id, email, nom, prenom, role)
 values
@@ -29,6 +30,10 @@ values ('12200000-0000-4000-8000-000000000001', 'b2000000-0000-4000-8000-0000000
 insert into public.inscription_eleve_classe (id, liaison_id, classe_id, etablissement_id, statut)
 values ('13200000-0000-4000-8000-000000000001', '12200000-0000-4000-8000-000000000001', 'd2000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-000000000001', 'actif');
 
+-- Le futur professeur a une adresse verifiee (necessaire pour accepter).
+insert into auth.users (id, email, email_confirmed_at)
+values ('a2000000-0000-4000-8000-000000000002', 'prof-p7@test.local', now());
+
 set local role authenticated;
 select set_config(
     'request.jwt.claims',
@@ -42,12 +47,12 @@ select ok(
 );
 
 select ok(
-    public.assigner_professeur_classe(
+    (select a.resultat from public.ajouter_professeur_classe(
         'd2000000-0000-4000-8000-000000000001',
         'prof-p7@test.local',
         'Mathematiques'
-    ) is not null,
-    'l''admin affecte un professeur a la classe'
+    ) a) = 'invite',
+    'l''admin invite un compte eleve a enseigner, sans conversion directe'
 );
 
 select ok(
@@ -59,6 +64,13 @@ select set_config(
     'request.jwt.claims',
     '{"sub":"a2000000-0000-4000-8000-000000000002","role":"authenticated"}',
     true
+);
+
+select ok(
+    public.accepter_invitation_professeur(
+        (select r.id from public.lister_invitations_professeur_recues() r)
+    ) is not null,
+    'le compte invite accepte et devient professeur de la classe'
 );
 
 select ok(

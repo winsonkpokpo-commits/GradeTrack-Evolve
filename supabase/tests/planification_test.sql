@@ -19,7 +19,11 @@ select ok(
 
 select ok(
     coalesce((
-        select position('can_write_own_student_data' in lower(qual)) > 0
+        -- Depuis 0013 : eleve proprietaire ou admin systeme uniquement.
+        select position('current_eleve_id()' in lower(qual)) > 0
+           and position('is_admin_systeme()' in lower(qual)) > 0
+           and position('staff' in lower(qual)) = 0
+           and position('parent' in lower(qual)) = 0
         from pg_policies
         where schemaname = 'public'
           and tablename = 'plan_etude'

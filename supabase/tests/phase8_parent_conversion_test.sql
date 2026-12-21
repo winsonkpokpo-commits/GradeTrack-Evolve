@@ -109,7 +109,7 @@ select set_config(
 );
 select throws_ok(
     $$ select public.reclamer_invitations_parent() $$,
-    'PT001',
+    'PT409',
     'Ce compte Eleve contient deja des donnees scolaires. Utilisez une adresse e-mail distincte pour le compte Parent.',
     'un compte avec une note ne peut pas etre converti'
 );
@@ -121,7 +121,7 @@ select set_config(
 );
 select throws_ok(
     $$ select public.reclamer_invitations_parent() $$,
-    'PT001',
+    'PT409',
     'Ce compte Eleve contient deja des donnees scolaires. Utilisez une adresse e-mail distincte pour le compte Parent.',
     'un compte avec un trimestre ne peut pas etre converti'
 );
@@ -133,7 +133,7 @@ select set_config(
 );
 select throws_ok(
     $$ select public.reclamer_invitations_parent() $$,
-    'PT001',
+    'PT409',
     'Ce compte Eleve contient deja des donnees scolaires. Utilisez une adresse e-mail distincte pour le compte Parent.',
     'un compte lie a un etablissement ne peut pas etre converti'
 );
