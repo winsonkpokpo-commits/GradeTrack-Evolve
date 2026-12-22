@@ -1,4 +1,4 @@
--- Diagnostic en lecture seule : indique, pour chaque migration 0001-0025,
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0027,
 -- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
 -- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
 -- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
@@ -34,12 +34,17 @@ from (values
     ('0021', exists (select 1 from pg_constraint where conname = 'eleve_utilisateur_id_fkey'
                      and confdeltype = 'c'), 'eleve -> utilisateur on delete cascade'),
     ('0022', exists (select 1 from pg_proc where proname = 'handle_new_user'
-                     and prosrc like '%utilisateur_email_key%'), 'handle_new_user gere le conflit d''e-mail'),
+                     and prosrc like '%utilisateur_email_key%')
+             or to_regprocedure('public.provisionner_profil_utilisateur(uuid)') is not null,
+             'handle_new_user gere le conflit d''e-mail (remplace par 0026)'),
     ('0023', not exists (select 1 from pg_policies where schemaname = 'public'
                      and tablename = 'professeur' and policyname in ('professeur_insert', 'professeur_update'))
              and not has_column_privilege('authenticated', 'public.utilisateur', 'role', 'UPDATE'), 'role et professeur verrouilles'),
     ('0024', to_regprocedure('public.lister_liaisons_scolaires()') is not null, 'fonction lister_liaisons_scolaires'),
     ('0025', to_regclass('public.invitation_professeur') is not null
-             and to_regprocedure('public.accepter_invitation_professeur(uuid)') is not null, 'invitations professeur')
+             and to_regprocedure('public.accepter_invitation_professeur(uuid)') is not null, 'invitations professeur'),
+    ('0026', to_regprocedure('public.provisionner_profil_utilisateur(uuid)') is not null, 'reinscription apres suppression de compte'),
+    ('0027', exists (select 1 from information_schema.columns where table_schema = 'public'
+                     and table_name = 'ressource' and column_name = 'niveaux'), 'ressources par matiere et niveau')
 ) as v(migration, present, verifie)
 order by migration;

@@ -8,7 +8,19 @@ export type Ressource = {
   description: string | null;
   matiere_id: string | null;
   tags: string[];
+  /** Codes du référentiel (MAT, FRA, PHC…) ; vide = toutes matières. */
+  matieres: string[];
+  /** Niveaux (6e … Tle) ; vide = tous niveaux. */
+  niveaux: string[];
   feedback_utile: boolean | null;
+};
+
+export type SuggestionRessources = {
+  matiere_id: string;
+  matiere_nom: string;
+  code: string;
+  moyenne: number;
+  ressources: Ressource[];
 };
 
 export type FeedbackRessource = {
@@ -19,6 +31,10 @@ export type FeedbackRessource = {
 
 export async function fetchRessources(): Promise<Ressource[]> {
   return appelApi("/ressources");
+}
+
+export async function fetchSuggestionsRessources(): Promise<SuggestionRessources[]> {
+  return appelApi("/ressources/suggestions");
 }
 
 export async function enregistrerFeedbackRessource(

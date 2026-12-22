@@ -5,6 +5,7 @@ import {
   BookOpen,
   ExternalLink,
   Search,
+  Target,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
@@ -12,8 +13,30 @@ import {
 import {
   enregistrerFeedbackRessource,
   fetchRessources,
+  fetchSuggestionsRessources,
   type Ressource,
+  type SuggestionRessources,
 } from "@/lib/api/ressources";
+import { LIBELLES_MATIERES, NIVEAUX_SCOLAIRES } from "@/lib/ressources/referentiel";
+
+const libelleNiveau = (code: string) =>
+  NIVEAUX_SCOLAIRES.find((niveau) => niveau.code === code)?.libelle ?? code;
+
+/** « 6e–3e », « 2nde–Terminale », « 6e–Terminale » ou liste courte. */
+function resumeNiveaux(niveaux: string[]): string | null {
+  if (niveaux.length === 0) return null;
+  const ordre = NIVEAUX_SCOLAIRES.map((niveau) => niveau.code as string);
+  const indices = niveaux
+    .map((niveau) => ordre.indexOf(niveau))
+    .filter((indice) => indice >= 0)
+    .sort((a, b) => a - b);
+  if (indices.length === 0) return null;
+  const contigus = indices.every((indice, i) => i === 0 || indice === indices[i - 1] + 1);
+  if (indices.length > 2 && contigus) {
+    return `${libelleNiveau(ordre[indices[0]])}–${libelleNiveau(ordre[indices[indices.length - 1]])}`;
+  }
+  return indices.map((indice) => libelleNiveau(ordre[indice])).join(", ");
+}
 
 function normaliser(texte: string): string {
   return texte
@@ -38,6 +61,11 @@ export function RessourcesPanel() {
   const [tagSaisi, setTagSaisi] = useState("");
   const [recherche, setRecherche] = useState("");
   const [tag, setTag] = useState("");
+  const [matiereSaisie, setMatiereSaisie] = useState("");
+  const [niveauSaisi, setNiveauSaisi] = useState("");
+  const [matiere, setMatiere] = useState("");
+  const [niveau, setNiveau] = useState("");
+  const [suggestions, setSuggestions] = useState<SuggestionRessources[]>([]);
 
   const chargerRessources = useCallback(async () => {
     setErreur(null);
@@ -54,6 +82,30 @@ export function RessourcesPanel() {
   useEffect(() => {
     void chargerRessources();
   }, [chargerRessources]);
+
+  // Les suggestions sont un complément : un échec ne bloque pas le catalogue.
+  useEffect(() => {
+    let actif = true;
+    fetchSuggestionsRessources()
+      .then((resultat) => {
+        if (actif) setSuggestions(resultat);
+      })
+      .catch(() => {
+        if (actif) setSuggestions([]);
+      });
+    return () => {
+      actif = false;
+    };
+  }, []);
+
+  const matieresDisponibles = useMemo(
+    () =>
+      Array.from(new Set(ressources.flatMap((ressource) => ressource.matieres)))
+        .sort((a, b) =>
+          (LIBELLES_MATIERES[a] ?? a).localeCompare(LIBELLES_MATIERES[b] ?? b, "fr"),
+        ),
+    [ressources],
+  );
 
   const tags = useMemo(
     () =>
@@ -78,9 +130,22 @@ export function RessourcesPanel() {
           ...ressource.tags,
         ].join(" "),
       );
-      return correspondAuTag && (!terme || texte.includes(terme));
+      const correspondALaMatiere =
+        !matiere ||
+        ressource.matieres.length === 0 ||
+        ressource.matieres.includes(matiere);
+      const correspondAuNiveau =
+        !niveau ||
+        ressource.niveaux.length === 0 ||
+        ressource.niveaux.includes(niveau);
+      return (
+        correspondAuTag &&
+        correspondALaMatiere &&
+        correspondAuNiveau &&
+        (!terme || texte.includes(terme))
+      );
     });
-  }, [recherche, ressources, tag]);
+  }, [matiere, niveau, recherche, ressources, tag]);
 
   async function envoyerFeedback(ressource: Ressource, utile: boolean) {
     setErreur(null);
@@ -131,6 +196,60 @@ export function RessourcesPanel() {
         </p>
       ) : null}
 
+      {suggestions.length > 0 ? (
+        <section
+          aria-labelledby="titre-suggestions-ressources"
+          className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5"
+        >
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700 ring-1 ring-amber-200">
+              <Target className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2
+                className="text-base font-semibold text-slate-900"
+                id="titre-suggestions-ressources"
+              >
+                Pour progresser
+              </h2>
+              <p className="text-xs text-slate-600">
+                Des ressources pour les matières où votre moyenne est sous 10/20
+              </p>
+            </div>
+          </div>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {suggestions.map((suggestion) => (
+              <li
+                className="rounded-xl border border-amber-200/80 bg-white p-4"
+                key={suggestion.matiere_id}
+              >
+                <p className="text-sm font-semibold text-slate-900">
+                  {suggestion.matiere_nom}{" "}
+                  <span className="font-normal text-slate-500">
+                    — moyenne {suggestion.moyenne.toFixed(1).replace(".", ",")}/20
+                  </span>
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {suggestion.ressources.map((ressource) => (
+                    <li key={ressource.id}>
+                      <a
+                        className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 underline-offset-2 hover:underline"
+                        href={ressource.url}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        {ressource.titre}
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div
         role="search"
         aria-labelledby="titre-recherche-ressources"
@@ -148,7 +267,7 @@ export function RessourcesPanel() {
               Trouver une ressource
             </h2>
             <p className="text-xs text-slate-500">
-              Filtrez par mot-clé ou sélectionnez un thème
+              Filtrez par mot-clé, matière, niveau ou thème
             </p>
           </div>
         </div>
@@ -156,12 +275,14 @@ export function RessourcesPanel() {
         <form
           action="/dashboard/ressources"
           aria-labelledby="titre-recherche-ressources"
-          className="grid gap-3.5 sm:grid-cols-[1fr_15rem_auto]"
+          className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_11rem_11rem_auto]"
           method="get"
           onSubmit={(event) => {
             event.preventDefault();
             setRecherche(rechercheSaisie);
             setTag(tagSaisi);
+            setMatiere(matiereSaisie);
+            setNiveau(niveauSaisi);
           }}
         >
           <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
@@ -180,6 +301,38 @@ export function RessourcesPanel() {
                 value={rechercheSaisie}
               />
             </div>
+          </label>
+          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Matière</span>
+            <select
+              className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+              name="matiere"
+              onChange={(event) => setMatiereSaisie(event.target.value)}
+              value={matiereSaisie}
+            >
+              <option value="">Toutes les matières</option>
+              {matieresDisponibles.map((code) => (
+                <option key={code} value={code}>
+                  {LIBELLES_MATIERES[code] ?? code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+            <span>Niveau</span>
+            <select
+              className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+              name="niveau"
+              onChange={(event) => setNiveauSaisi(event.target.value)}
+              value={niveauSaisi}
+            >
+              <option value="">Tous les niveaux</option>
+              {NIVEAUX_SCOLAIRES.map((valeur) => (
+                <option key={valeur.code} value={valeur.code}>
+                  {valeur.libelle}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
             <span>Thème</span>
@@ -307,6 +460,17 @@ export function RessourcesPanel() {
                   {ressource.description ? (
                     <p className="mt-1.5 text-sm leading-6 text-slate-600">
                       {ressource.description}
+                    </p>
+                  ) : null}
+                  {ressource.matieres.length > 0 || ressource.niveaux.length > 0 ? (
+                    <p className="mt-2 text-xs font-medium text-slate-500">
+                      {ressource.matieres
+                        .map((code) => LIBELLES_MATIERES[code] ?? code)
+                        .join(" · ")}
+                      {ressource.matieres.length > 0 && resumeNiveaux(ressource.niveaux)
+                        ? " — "
+                        : ""}
+                      {resumeNiveaux(ressource.niveaux) ?? ""}
                     </p>
                   ) : null}
                   <ul
