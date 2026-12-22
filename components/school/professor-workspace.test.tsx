@@ -36,6 +36,9 @@ vi.mock("@/lib/api/ecole", async () => {
 // Testé à part dans code-classe.test.tsx.
 vi.mock("@/components/school/code-classe-panel", () => ({ CodeClassePanel: () => null }));
 
+// Testé à part dans liste-classe.test.tsx.
+vi.mock("@/components/school/liste-classe-panel", () => ({ ListeClassePanel: () => null }));
+
 // Testé à part dans annee-scolaire.test.tsx.
 vi.mock("@/components/school/annee-scolaire-panel", () => ({ AnneeScolairePanel: () => null }));
 

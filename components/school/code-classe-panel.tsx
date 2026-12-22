@@ -227,6 +227,11 @@ export function CodeClassePanel({
                 <div className="min-w-0 text-sm">
                   <p className="font-semibold text-slate-900">{nomComplet(demande)}</p>
                   <p className="break-words text-slate-600">{demande.email}</p>
+                  {typeof demande.sur_liste === "boolean" ? (
+                    <p className={demande.sur_liste ? "font-medium text-emerald-800" : "font-medium text-amber-900"}>
+                      {demande.sur_liste ? "Nom présent sur la liste de la classe" : "Nom absent de la liste de la classe"}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex gap-2">
                   <button type="button" disabled={envoi} onClick={() => void decider(demande, true)} className={principal}>

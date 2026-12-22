@@ -65,6 +65,7 @@ def test_personnel_gere_le_code_et_les_demandes(client_admin: TestClient) -> Non
         rpc_overrides={
             "lire_code_classe": [{"code": None, "peut_valider": True}],
             "renouveler_code_classe": "ABCD2345",
+            "lister_demandes_liste": [{"demande_id": DEMANDE, "sur_liste": True}],
             "lister_demandes_classe": [
                 {"id": DEMANDE, "nom": "Test", "prenom": "Awa", "email": "awa@example.test",
                  "created_at": "2026-12-22T10:00:00Z"}
@@ -73,7 +74,7 @@ def test_personnel_gere_le_code_et_les_demandes(client_admin: TestClient) -> Non
     )
     assert client_admin.get(f"/classes/{CLASSE_A}/code").json() == {"code": None, "peut_valider": True}
     assert client_admin.post(f"/classes/{CLASSE_A}/code").json()["code"] == "ABCD2345"
-    assert client_admin.get(f"/classes/{CLASSE_A}/demandes").json()[0]["prenom"] == "Awa"
+    assert client_admin.get(f"/classes/{CLASSE_A}/demandes").json()[0]["sur_liste"] is True
     decision = client_admin.post(f"/classes/demandes/{DEMANDE}/decision", json={"accepter": True})
     assert decision.status_code == 204
     assert fake.rpc_calls[-1] == ("traiter_demande_classe", {"p_demande_id": DEMANDE, "p_accepter": True})

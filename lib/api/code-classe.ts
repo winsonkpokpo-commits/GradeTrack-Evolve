@@ -22,6 +22,8 @@ export type DemandeAValider = {
   prenom: string | null;
   email: string;
   created_at: string;
+  /** null : aucune liste importée pour la classe. */
+  sur_liste?: boolean | null;
 };
 
 export type CodeClasse = { code: string | null; peut_valider: boolean };

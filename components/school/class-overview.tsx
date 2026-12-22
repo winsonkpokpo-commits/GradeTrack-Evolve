@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { AlertTriangle, PenLine, UsersRound } from "lucide-react";
 
+import { GraphesClasse } from "@/components/school/graphes-classe";
 import type { EleveClasse, MaquetteItem, NoteOfficielle, TrimestreClasse } from "@/lib/api/ecole";
 import { SEUIL_MOYENNE, syntheseClasse } from "@/lib/classe/synthese";
 
@@ -44,6 +45,10 @@ export function ClassOverview({
   const synthese = useMemo(
     () => syntheseClasse({ eleves, maquette, notes, matieresConnues, trimestreId }),
     [eleves, maquette, notes, matieresConnues, trimestreId],
+  );
+  const notesPeriode = useMemo(
+    () => (trimestreId ? notes.filter((n) => n.trimestre_id === trimestreId) : notes),
+    [notes, trimestreId],
   );
   const matieresNotees = synthese.matieres.filter((m) => m.moyenneClasse !== null);
 
@@ -110,6 +115,8 @@ export function ClassOverview({
           ) : null}
         </div>
       ) : (
+        <>
+        <GraphesClasse eleves={eleves} maquette={maquette} notes={notesPeriode} syntheses={synthese.eleves} />
         <div className="grid gap-6 lg:grid-cols-5">
           <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card lg:col-span-3">
             <h3 className="text-sm font-semibold text-slate-900">Moyennes par matière</h3>
@@ -223,6 +230,7 @@ export function ClassOverview({
             </div>
           </details>
         </div>
+        </>
       )}
     </div>
   );

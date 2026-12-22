@@ -14,6 +14,7 @@ import {
 
 import { CodeClassePanel } from "@/components/school/code-classe-panel";
 import { AnneeScolairePanel } from "@/components/school/annee-scolaire-panel";
+import { ListeClassePanel } from "@/components/school/liste-classe-panel";
 import { ChampsNiveauSerie } from "@/components/school/champs-niveau-serie";
 import {
   affecterProfesseurClasse,
@@ -531,6 +532,8 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
               onEleveAccepte={() => void chargerDetailsClasse(classeId)}
             />
           )}
+
+          <ListeClassePanel key={`liste-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={anneeClose} />
 
           {/* KPIs classe */}
           <div className="grid gap-4 sm:grid-cols-4">

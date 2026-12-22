@@ -63,6 +63,8 @@ class MaDemande(BaseModel):
 
 class DemandeAValider(BaseModel):
     id: UUID
+    # None : aucune liste importée pour la classe (0039).
+    sur_liste: bool | None = None
     nom: str | None = None
     prenom: str | None = None
     email: str
@@ -159,8 +161,17 @@ def decider(
 def demandes_classe(
     classe_id: UUID, client: DataClient, current_user_id: CurrentUserId
 ) -> list[DemandeAValider]:
-    lignes = _rpc_liste(client, "lister_demandes_classe", {"p_classe_id": str(classe_id)})
-    return [DemandeAValider.model_validate(l) for l in lignes]
+    parametres = {"p_classe_id": str(classe_id)}
+    lignes = _rpc_liste(client, "lister_demandes_classe", parametres)
+    if not lignes:
+        return []
+    sur_liste = {
+        str(l["demande_id"]): l["sur_liste"]
+        for l in _rpc_liste(client, "lister_demandes_liste", parametres)
+    }
+    return [
+        DemandeAValider.model_validate(l | {"sur_liste": sur_liste.get(str(l["id"]))}) for l in lignes
+    ]
 
 
 @router.get("/{classe_id}/code", response_model=CodeClasse, summary="Lire le code d'une classe gérée")

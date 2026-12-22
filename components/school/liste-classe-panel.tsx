@@ -1,0 +1,387 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ClipboardList } from "lucide-react";
+
+import type { EleveClasse } from "@/lib/api/ecole";
+import {
+  fetchListeClasse,
+  importerListe,
+  rattacherLigne,
+  supprimerLigne,
+  type LigneListe,
+} from "@/lib/api/liste-classe";
+import { nomEleve } from "@/lib/classe/synthese";
+import { decoderFichier, lireListe, type LigneLue } from "@/lib/ecole/liste";
+
+const bouton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
+const principal = `${bouton} bg-indigo-600 text-white hover:bg-indigo-700`;
+const secondaire = `${bouton} border border-slate-300 text-slate-800 hover:bg-slate-50`;
+const STATUTS = { a_rejoindre: "Pas encore inscrit", inscrit: "Dans la classe", parti: "A quitté l’établissement" };
+
+function messageErreur(erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+}
+
+const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const dateFr = (iso: string) => iso.split("-").reverse().join("/");
+const nomLigne = (l: { nom: string; prenom: string }) => `${l.nom} ${l.prenom}`;
+
+/** Liste officielle de la classe : import, et qui a déjà rejoint. À monter avec `key={classeId}`. */
+export function ListeClassePanel({
+  classeId,
+  eleves,
+  lectureSeule = false,
+}: {
+  classeId: string;
+  eleves: EleveClasse[];
+  lectureSeule?: boolean;
+}) {
+  const [lignes, setLignes] = useState<LigneListe[] | null>(null);
+  const [peutGerer, setPeutGerer] = useState(false);
+  const [importOuvert, setImportOuvert] = useState(false);
+  const [texte, setTexte] = useState("");
+  const [apercu, setApercu] = useState<LigneLue[] | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [annonce, setAnnonce] = useState("");
+  const titre = useRef<HTMLHeadingElement>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
+  const titreApercu = useRef<HTMLHeadingElement>(null);
+
+  // `eleves` change quand une demande est acceptée : la liste se met à jour avec elle.
+  useEffect(() => {
+    let actif = true;
+    fetchListeClasse(classeId)
+      .then((liste) => {
+        if (!actif) return;
+        setLignes(liste.lignes);
+        setPeutGerer(liste.peut_gerer);
+      })
+      .catch((cause: unknown) => {
+        if (actif) setErreur(messageErreur(cause));
+      });
+    return () => {
+      actif = false;
+    };
+  }, [classeId, eleves]);
+
+  useEffect(() => {
+    if (apercu) titreApercu.current?.focus();
+  }, [apercu]);
+
+  async function executer(action: () => Promise<string>) {
+    setEnvoi(true);
+    setErreur(null);
+    setAnnonce("");
+    try {
+      const message = await action();
+      setLignes((await fetchListeClasse(classeId)).lignes);
+      setAnnonce(message);
+      titre.current?.focus();
+    } catch (cause) {
+      setErreur(messageErreur(cause));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  function verifier(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const lues = lireListe(texte);
+    const valides = lues.filter((l) => !l.probleme).length;
+    if (valides === 0 || valides > 200) {
+      setErreur(
+        valides === 0
+          ? "Aucun élève reconnu. Collez une ligne par élève : nom, prénom et, si possible, date de naissance."
+          : "200 élèves au plus par import.",
+      );
+      champ.current?.focus();
+      return;
+    }
+    setErreur(null);
+    setApercu(lues);
+  }
+
+  function importer() {
+    const eleves_ = (apercu ?? [])
+      .filter((l) => !l.probleme)
+      .map(({ nom, prenom, date_naissance }) => ({ nom, prenom, date_naissance }));
+    void executer(async () => {
+      const r = await importerListe(classeId, eleves_);
+      setApercu(null);
+      setTexte("");
+      setImportOuvert(false);
+      return [
+        `${pluriel(r.ajoutes, "élève")} ajouté${r.ajoutes > 1 ? "s" : ""}`,
+        r.doublons ? `${r.doublons} déjà sur la liste` : "",
+        r.rattaches ? `${r.rattaches} reconnu${r.rattaches > 1 ? "s" : ""} parmi les inscrits` : "",
+      ]
+        .filter(Boolean)
+        .join(", ")
+        .concat(".");
+    });
+  }
+
+  if (!lignes) {
+    return erreur ? (
+      <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+        {erreur}
+      </p>
+    ) : null;
+  }
+  const modifiable = peutGerer && !lectureSeule;
+  if (lignes.length === 0 && !modifiable) return null;
+
+  const inscrits = lignes.filter((l) => l.statut === "inscrit").length;
+  const libres = lignes.filter((l) => l.statut !== "inscrit");
+  const rattachees = new Set(lignes.map((l) => l.inscription_id));
+  const horsListe = lignes.length > 0 ? eleves.filter((e) => !rattachees.has(e.inscription_id)) : [];
+  const ignorees = apercu?.filter((l) => l.probleme) ?? [];
+  const retenues = apercu?.filter((l) => !l.probleme) ?? [];
+
+  return (
+    <section
+      aria-labelledby="liste-classe-titre"
+      className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700">
+            <ClipboardList aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 ref={titre} id="liste-classe-titre" tabIndex={-1} className="font-semibold text-slate-900">
+              Liste de la classe
+            </h2>
+            <p className="text-sm text-slate-600">
+              {lignes.length > 0
+                ? `${inscrits} sur ${pluriel(lignes.length, "élève")} ${inscrits > 1 ? "ont" : "a"} rejoint GradeTrack.`
+                : "Collez votre liste Excel : chaque élève qui entre avec le code retrouve sa ligne."}
+            </p>
+          </div>
+        </div>
+        {modifiable && !importOuvert ? (
+          <button type="button" className={lignes.length ? secondaire : principal} onClick={() => setImportOuvert(true)}>
+            {lignes.length ? "Ajouter des élèves" : "Importer la liste"}
+          </button>
+        ) : null}
+      </div>
+
+      <p role="status" className={annonce ? "text-sm font-medium text-emerald-800" : "sr-only"}>
+        {annonce}
+      </p>
+      {erreur ? (
+        <p id="liste-erreur" role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          {erreur}
+        </p>
+      ) : null}
+
+      {importOuvert && !apercu ? (
+        <form onSubmit={verifier} className="space-y-3 border-t border-slate-200 pt-4">
+          <div>
+            <label htmlFor="liste-texte" className="mb-1 block text-sm font-medium text-slate-700">
+              Élèves, un par ligne
+            </label>
+            <p id="liste-aide" className="mb-2 text-sm text-slate-600">
+              Copiez les colonnes nom, prénom et date de naissance depuis Excel, puis collez-les ici. La date est
+              facultative.
+            </p>
+            <textarea
+              ref={champ}
+              id="liste-texte"
+              rows={8}
+              required
+              autoComplete="off"
+              spellCheck={false}
+              value={texte}
+              aria-invalid={erreur ? true : undefined}
+              aria-describedby={erreur ? "liste-aide liste-erreur" : "liste-aide"}
+              onChange={(e) => {
+                setTexte(e.target.value);
+                setErreur(null);
+              }}
+              className="w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
+            />
+          </div>
+          <div>
+            <label htmlFor="liste-fichier" className="mb-1 block text-sm font-medium text-slate-700">
+              Ou choisissez un fichier CSV
+            </label>
+            <input
+              id="liste-fichier"
+              type="file"
+              accept=".csv,.txt,text/csv,text/plain"
+              className="block w-full text-sm text-slate-700"
+              onChange={(e) => {
+                const fichier = e.target.files?.[0];
+                if (!fichier) return;
+                if (fichier.size > 500_000) {
+                  setErreur("Fichier trop volumineux pour une liste de classe.");
+                  return;
+                }
+                void fichier.arrayBuffer().then((octets) => {
+                  setTexte(decoderFichier(octets));
+                  setErreur(null);
+                });
+              }}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className={principal}>
+              Vérifier la liste
+            </button>
+            <button
+              type="button"
+              className={`${bouton} text-slate-700 underline`}
+              onClick={() => {
+                setImportOuvert(false);
+                setErreur(null);
+                titre.current?.focus();
+              }}
+            >
+              Annuler
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {apercu ? (
+        <div className="space-y-3 border-t border-slate-200 pt-4">
+          <h3 ref={titreApercu} tabIndex={-1} className="font-semibold text-slate-900">
+            {pluriel(retenues.length, "élève")} à ajouter
+          </h3>
+          {ignorees.length > 0 ? (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+              <p className="font-semibold">{pluriel(ignorees.length, "ligne")} non importée{ignorees.length > 1 ? "s" : ""} :</p>
+              <ul className="list-disc pl-5">
+                {ignorees.map((l) => (
+                  <li key={l.numero}>
+                    Ligne {l.numero} ({nomLigne(l).trim() || "vide"}) : {l.probleme}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <div className="max-h-80 overflow-auto rounded-xl border border-slate-200">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Élèves reconnus dans la liste collée</caption>
+              <thead className="sticky top-0 bg-slate-50 text-slate-600">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-semibold">Nom</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Prénom</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Naissance</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {retenues.map((l) => (
+                  <tr key={l.numero}>
+                    <td className="px-3 py-2 font-medium text-slate-900">{l.nom}</td>
+                    <td className="px-3 py-2">{l.prenom}</td>
+                    <td className="px-3 py-2 tabular-nums">{l.date_naissance ? dateFr(l.date_naissance) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={envoi} className={principal} onClick={importer}>
+              Ajouter {pluriel(retenues.length, "élève")}
+            </button>
+            <button type="button" disabled={envoi} className={secondaire} onClick={() => setApercu(null)}>
+              Corriger la liste
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {modifiable && horsListe.length > 0 && libres.length > 0 ? (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <h3 className="text-sm font-semibold text-slate-900">Inscrits à rattacher à leur ligne</h3>
+          <p className="text-sm text-slate-700">Leur nom ne correspond pas exactement à la liste.</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {horsListe.map((eleve) => (
+              <li key={eleve.inscription_id}>
+                <form
+                  className="flex items-end gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const ligne = String(new FormData(e.currentTarget).get("ligne") ?? "");
+                    void executer(async () => {
+                      await rattacherLigne(classeId, ligne, eleve.inscription_id);
+                      return `${nomEleve(eleve)} est rattaché à la liste.`;
+                    });
+                  }}
+                >
+                  <div className="min-w-0 flex-1">
+                    <label htmlFor={`rattacher-${eleve.inscription_id}`} className="mb-1 block break-words text-sm text-slate-800">
+                      {nomEleve(eleve)}
+                    </label>
+                    <select
+                      id={`rattacher-${eleve.inscription_id}`}
+                      name="ligne"
+                      required
+                      defaultValue=""
+                      className="min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
+                    >
+                      <option value="">Choisissez sa ligne</option>
+                      {libres.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {nomLigne(l)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button type="submit" disabled={envoi} className={secondaire}>
+                    Rattacher{" "}<span className="sr-only">{nomEleve(eleve)}</span>
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {lignes.length > 0 ? (
+        <details>
+          <summary className="cursor-pointer py-2 text-sm font-semibold text-indigo-700">
+            Voir la liste ({pluriel(lignes.length, "élève")})
+          </summary>
+          <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200">
+            {lignes.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-900">{nomLigne(l)}</p>
+                  <p className="text-slate-600">
+                    {STATUTS[l.statut]}
+                    {l.date_naissance ? `, né(e) le ${dateFr(l.date_naissance)}` : ""}
+                  </p>
+                </div>
+                {modifiable ? (
+                  <button
+                    type="button"
+                    disabled={envoi}
+                    className={secondaire}
+                    onClick={() =>
+                      void executer(async () => {
+                        if (l.statut === "inscrit") {
+                          await rattacherLigne(classeId, l.id, null);
+                          return `Ligne de ${nomLigne(l)} détachée. L’élève reste dans la classe.`;
+                        }
+                        await supprimerLigne(classeId, l.id);
+                        return `${nomLigne(l)} retiré de la liste.`;
+                      })
+                    }
+                  >
+                    {l.statut === "inscrit" ? "Détacher" : "Retirer"}{" "}
+                    <span className="sr-only">{nomLigne(l)}</span>
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
+  );
+}
