@@ -7,9 +7,17 @@ import { ReviewSession } from "@/components/revision/review-session";
 import { creerFiche, fetchFiches, supprimerFiche, type Fiche } from "@/lib/api/etude";
 
 const champ =
-  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 export type BrouillonFiche = { recto: string; verso: string; passage_id: string | null };
+
+function BadgeIa() {
+  return (
+    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-indigo-700" title="Créée par l’IA à partir de vos sources">
+      IA
+    </span>
+  );
+}
 
 function messageErreur(erreur: unknown): string {
   return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
@@ -148,7 +156,7 @@ export function FichesPanel({
               className={`${champ} min-h-24`}
               maxLength={1000}
               onChange={(event) => setRecto(event.target.value)}
-              placeholder="Que dit la loi d’Ohm ?"
+              placeholder="Exemple : que dit la loi d’Ohm ?"
               required
               value={recto}
             />
@@ -159,7 +167,7 @@ export function FichesPanel({
               className={`${champ} min-h-24`}
               maxLength={2000}
               onChange={(event) => setVerso(event.target.value)}
-              placeholder="U = R × I"
+              placeholder="Exemple : U = R × I"
               required
               value={verso}
             />
@@ -204,7 +212,10 @@ export function FichesPanel({
             {fiches.map((fiche) => (
               <li className="flex items-start justify-between gap-3 py-3" key={fiche.id}>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">{fiche.recto}</p>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {fiche.recto}
+                    {fiche.origine === "ia" ? <BadgeIa /> : null}
+                  </p>
                   <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{fiche.verso}</p>
                   <p className="mt-1 text-xs text-slate-500">
                     Boîte {fiche.boite}/5 · {libelleProchaine(fiche.prochaine_revision)}

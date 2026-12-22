@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CarnetWorkspace } from "@/components/carnet/carnet-workspace";
 import {
+  ajouterLien,
   ajouterPdf,
   ajouterTexte,
   fetchCarnet,
@@ -12,7 +13,7 @@ import {
   supprimerSource,
   type CarnetDetail,
 } from "@/lib/api/carnets";
-import { fetchFiches, fetchQuestions, fetchTentatives } from "@/lib/api/etude";
+import { fetchFiches, fetchQuestions, fetchTentatives, genererDepuisSource } from "@/lib/api/etude";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
@@ -43,6 +44,7 @@ vi.mock("@/lib/api/etude", () => ({
   fetchQuiz: vi.fn(),
   fetchTentatives: vi.fn(),
   supprimerQuestion: vi.fn(),
+  genererDepuisSource: vi.fn(),
 }));
 
 const SOURCE = {
@@ -71,6 +73,7 @@ describe("CarnetWorkspace", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(fetchCarnet).mockResolvedValue(CARNET);
+    vi.mocked(genererDepuisSource).mockResolvedValue({ nb_fiches: 8, nb_questions: 4, generations_restantes: 9 });
   });
 
   it("recherche, surligne les termes et ouvre le passage dans sa source", async () => {
@@ -140,6 +143,59 @@ describe("CarnetWorkspace", () => {
     expect(await screen.findByRole("button", { name: "chapitre-3 (PDF)" })).toBeTruthy();
     expect(ajouterPdf).toHaveBeenCalledWith("c1", fichier, "");
     expect(screen.getByRole("heading", { name: "Sources (3)" })).toBeTruthy();
+  });
+
+  it("génère fiches et quiz par l'IA après l'ajout d'une source, sauf si l'élève décoche", async () => {
+    vi.mocked(ajouterTexte).mockResolvedValue({ ...SOURCE, id: "s2", titre: "Résumé" });
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    const caseIa = screen.getByRole("checkbox", { name: /Créer automatiquement les fiches et le quiz/ });
+    expect(caseIa).toBeChecked();
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
+    fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "U = R × I" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
+
+    expect(
+      (await screen.findByText(/8 fiches et 4 questions créées depuis « Résumé »/)).closest("[role=status]"),
+    ).toBeTruthy();
+    expect(genererDepuisSource).toHaveBeenCalledWith("c1", "s2");
+    fireEvent.click(screen.getByRole("button", { name: "Voir les fiches" }));
+    expect(screen.getByRole("tab", { name: "Fiches" })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Sources" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Créer automatiquement/ }));
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
+    fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "Encore" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
+    await screen.findAllByRole("button", { name: "Résumé (Texte)" });
+    expect(genererDepuisSource).toHaveBeenCalledTimes(1);
+  });
+
+  it("ne génère pas pour un lien sans note, et explique un quota atteint", async () => {
+    vi.mocked(ajouterLien).mockResolvedValue({ ...SOURCE, id: "s4", type: "lien", titre: "PhET" });
+    vi.mocked(fetchSource).mockResolvedValue({
+      ...SOURCE,
+      passages: [{ id: "p1", ordre: 1, texte: "La loi d'Ohm : U = R × I." }],
+    });
+    vi.mocked(genererDepuisSource).mockRejectedValue(
+      new Error("Vous avez utilisé vos 10 générations du jour. Elles reviennent demain. (ia_quota_reached)"),
+    );
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Lien" }));
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "PhET" } });
+    fireEvent.change(screen.getByLabelText("Adresse du lien"), { target: { value: "https://phet.colorado.edu" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
+    await screen.findByRole("button", { name: "PhET (Lien)" });
+    expect(genererDepuisSource).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cours du 12 novembre (Texte)" }));
+    const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
+    fireEvent.click(within(lecture).getByRole("button", { name: "Générer fiches et quiz (IA)" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("10 générations du jour");
+    expect(genererDepuisSource).toHaveBeenCalledWith("c1", "s1");
   });
 
   it("affiche le refus d'un PDF scanné", async () => {

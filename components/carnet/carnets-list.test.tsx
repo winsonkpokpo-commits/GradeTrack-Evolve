@@ -54,6 +54,24 @@ describe("CarnetsList", () => {
     expect(creerCarnet).toHaveBeenCalledWith({ titre: "SVT", matiere_id: null });
   });
 
+  it("explique qu'il faut un titre au lieu de rester sans réaction", async () => {
+    vi.mocked(fetchCarnets).mockResolvedValue([]);
+    render(<CarnetsList />);
+    await screen.findByText(/pas encore de carnet/);
+
+    const bouton = screen.getByRole("button", { name: "Créer le carnet" }) as HTMLButtonElement;
+    expect(bouton.disabled).toBe(false);
+    fireEvent.click(bouton);
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Écrivez d’abord un titre pour le carnet.");
+    expect(creerCarnet).not.toHaveBeenCalled();
+    const champ = screen.getByPlaceholderText("Exemple : PCT — électricité");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.change(champ, { target: { value: "SVT" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("affiche l'erreur de l'API, par exemple la limite de carnets", async () => {
     vi.mocked(fetchCarnets).mockResolvedValue([]);
     vi.mocked(creerCarnet).mockRejectedValue(new Error("Vous avez atteint la limite de 30 carnets."));

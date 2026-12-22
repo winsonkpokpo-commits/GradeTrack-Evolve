@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 TypeQuestion = Literal["qcm", "vrai_faux", "reponse_courte"]
+Origine = Literal["eleve", "ia"]
 
 
 def _nettoyer(valeur: str) -> str:
@@ -52,6 +53,7 @@ class FicheRead(BaseModel):
     prochaine_revision: date
     nb_revisions: int = 0
     nb_reussites: int = 0
+    origine: Origine = "eleve"
     created_at: datetime | None = None
 
 
@@ -143,6 +145,7 @@ class QuestionRead(BaseModel):
     reponses_acceptees: list[str]
     explication: str | None = None
     passage_id: UUID | None = None
+    origine: Origine = "eleve"
 
 
 class QuestionQuizRead(BaseModel):
@@ -191,3 +194,11 @@ class TentativeRead(BaseModel):
     nb_questions: int
     nb_correctes: int
     created_at: datetime | None = None
+
+
+class GenerationRead(BaseModel):
+    """Résultat d'une génération IA depuis une source."""
+
+    nb_fiches: int
+    nb_questions: int
+    generations_restantes: int

@@ -18,13 +18,21 @@ import {
 } from "@/lib/api/etude";
 
 const champ =
-  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 const LIBELLES_TYPE: Record<TypeQuestion, string> = {
   qcm: "QCM",
   vrai_faux: "Vrai ou faux",
   reponse_courte: "Réponse courte",
 };
+
+function BadgeIa() {
+  return (
+    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-indigo-700" title="Créée par l’IA à partir de vos sources">
+      IA
+    </span>
+  );
+}
 
 function messageErreur(erreur: unknown): string {
   return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
@@ -443,7 +451,10 @@ export function QuizPanel({ carnetId }: { carnetId: string }) {
             {questions.map((question) => (
               <li className="flex items-start justify-between gap-3 py-3" key={question.id}>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-slate-500">{LIBELLES_TYPE[question.type]}</p>
+                  <p className="text-xs font-semibold text-slate-500">
+                    {LIBELLES_TYPE[question.type]}
+                    {question.origine === "ia" ? <BadgeIa /> : null}
+                  </p>
                   <p className="text-sm text-slate-900">{question.enonce}</p>
                 </div>
                 {aSupprimer === question.id ? (

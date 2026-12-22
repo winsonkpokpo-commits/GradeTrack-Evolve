@@ -5,6 +5,8 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* L'interface est claire : les champs natifs ne passent pas en sombre. */
+    color-scheme: light;
   }
 
   body {

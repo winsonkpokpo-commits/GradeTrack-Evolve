@@ -94,6 +94,15 @@ describe("FichesPanel", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("500 fiches");
   });
 
+  it("signale les fiches créées par l'IA", async () => {
+    vi.mocked(fetchFiches).mockResolvedValue([FICHE, { ...FICHE, id: "f9", recto: "Unité ?", origine: "ia" }]);
+    render(<FichesPanel carnetId="c1" />);
+    await screen.findByText("Unité ?");
+    const badges = screen.getAllByTitle("Créée par l’IA à partir de vos sources");
+    expect(badges).toHaveLength(1);
+    expect(badges[0].closest("p")?.textContent).toContain("Unité ?");
+  });
+
   it("calcule la date du jour à l'heure du Bénin", () => {
     expect(dateBenin(new Date("2026-12-21T23:30:00Z"))).toBe("2026-12-22");
     expect(dateBenin(new Date("2026-12-22T22:59:00Z"))).toBe("2026-12-22");

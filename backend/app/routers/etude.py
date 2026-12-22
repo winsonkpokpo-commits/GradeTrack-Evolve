@@ -34,11 +34,10 @@ from app.services.ressource import normaliser
 
 router = APIRouter(tags=["etude"])
 
-_FICHE_COLUMNS = (
-    "id,carnet_id,recto,verso,passage_id,boite,prochaine_revision,"
-    "nb_revisions,nb_reussites,created_at"
-)
-_QUESTION_COLUMNS = "id,carnet_id,type,enonce,choix,reponses_acceptees,explication,passage_id"
+# « * » : les colonnes ajoutées plus tard (origine, 0030) arrivent sans casser
+# une API déployée avant la migration ; les schémas de lecture filtrent.
+_FICHE_COLUMNS = "*"
+_QUESTION_COLUMNS = "*"
 
 
 def _eleve_id(client: DataClient, current_user_id: str) -> str:

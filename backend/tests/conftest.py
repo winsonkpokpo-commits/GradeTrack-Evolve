@@ -184,6 +184,10 @@ class FakeSupabaseClient:
         self._tables.setdefault(table, []).append(ligne)
         return dict(ligne)
 
+    def insert_many(self, table: str, payloads: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Insère plusieurs lignes, comme une seule requête PostgREST."""
+        return [self.insert_one(table, payload) for payload in payloads]
+
     def update_rows(
         self,
         table: str,

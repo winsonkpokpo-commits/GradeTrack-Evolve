@@ -120,6 +120,22 @@ class SupabaseRestClient:
         _raise_for_status(response, table)
         return response.json()[0]
 
+    def insert_many(self, table: str, payloads: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Insère plusieurs lignes en une requête (tout ou rien), les renvoie."""
+        if not payloads:
+            return []
+        response = _call_httpx(
+            httpx.post,
+            f"{self._base_url}/rest/v1/{table}",
+            table,
+            json=payloads,
+            params={"select": "*"},
+            headers={**self._headers, **self._REPRESENTATION_HEADERS},
+            timeout=_TIMEOUT_SECONDS,
+        )
+        _raise_for_status(response, table)
+        return response.json()
+
     def update_rows(
         self,
         table: str,

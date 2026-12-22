@@ -1,4 +1,4 @@
--- Diagnostic en lecture seule : indique, pour chaque migration 0001-0029,
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0030,
 -- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
 -- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
 -- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
@@ -49,6 +49,8 @@ from (values
     ('0028', to_regclass('public.carnet_passage') is not null
              and to_regprocedure('public.rechercher_carnet(uuid, text, integer)') is not null, 'carnets, sources et recherche'),
     ('0029', to_regclass('public.question_quiz') is not null
-             and to_regprocedure('public.reviser_fiche(uuid, text)') is not null, 'fiches, revisions et quiz')
+             and to_regprocedure('public.reviser_fiche(uuid, text)') is not null, 'fiches, revisions et quiz'),
+    ('0030', to_regclass('public.usage_ia') is not null
+             and to_regprocedure('public.reserver_generation_ia(integer)') is not null, 'generation IA et quota')
 ) as v(migration, present, verifie)
 order by migration;

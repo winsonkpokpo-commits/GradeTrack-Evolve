@@ -18,6 +18,7 @@ export function CarnetsList() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [titre, setTitre] = useState("");
   const [matiereId, setMatiereId] = useState("");
+  const [titreManquant, setTitreManquant] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
   const charger = useCallback(async () => {
@@ -44,7 +45,11 @@ export function CarnetsList() {
 
   async function creer(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!titre.trim()) return;
+    if (!titre.trim()) {
+      setTitreManquant(true);
+      return;
+    }
+    setTitreManquant(false);
     setEnvoi(true);
     setErreur(null);
     try {
@@ -74,21 +79,30 @@ export function CarnetsList() {
           puis vous cherchez dedans.
         </p>
         <div className="mt-4 grid gap-3.5 sm:grid-cols-[1fr_14rem_auto]">
-          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+          <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-slate-700">
             <span>Titre du carnet</span>
             <input
-              className="min-h-10 rounded-xl border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+              className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               maxLength={120}
-              onChange={(event) => setTitre(event.target.value)}
-              placeholder="PCT — électricité"
-              required
+              aria-describedby={titreManquant ? "titre-carnet-manquant" : undefined}
+              aria-invalid={titreManquant || undefined}
+              onChange={(event) => {
+                setTitre(event.target.value);
+                if (event.target.value.trim()) setTitreManquant(false);
+              }}
+              placeholder="Exemple : PCT — électricité"
               value={titre}
             />
+            {titreManquant ? (
+              <span className="font-normal text-red-700" id="titre-carnet-manquant" role="alert">
+                Écrivez d’abord un titre pour le carnet.
+              </span>
+            ) : null}
           </label>
-          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+          <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-slate-700">
             <span>Matière (facultatif)</span>
             <select
-              className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+              className="min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               onChange={(event) => setMatiereId(event.target.value)}
               value={matiereId}
             >
@@ -103,7 +117,7 @@ export function CarnetsList() {
           <div className="flex items-end">
             <button
               className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
-              disabled={envoi || !titre.trim()}
+              disabled={envoi}
               type="submit"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />

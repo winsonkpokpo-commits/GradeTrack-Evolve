@@ -10,6 +10,7 @@ export type Fiche = {
   prochaine_revision: string;
   nb_revisions: number;
   nb_reussites: number;
+  origine?: Origine;
   created_at: string | null;
 };
 
@@ -30,6 +31,8 @@ export type ResultatRevision = "su" | "rate";
 
 export type TypeQuestion = "qcm" | "vrai_faux" | "reponse_courte";
 
+export type Origine = "eleve" | "ia";
+
 export type Question = {
   id: string;
   carnet_id: string;
@@ -39,6 +42,7 @@ export type Question = {
   reponses_acceptees: string[];
   explication: string | null;
   passage_id: string | null;
+  origine?: Origine;
 };
 
 export type QuestionQuiz = Pick<Question, "id" | "type" | "enonce" | "choix">;
@@ -135,4 +139,11 @@ export function corrigerQuiz(
 
 export function fetchTentatives(carnetId: string): Promise<Tentative[]> {
   return appelApi(`${carnet(carnetId)}/tentatives`);
+}
+
+export type Generation = { nb_fiches: number; nb_questions: number; generations_restantes: number };
+
+/** Fiches et questions créées par l'IA à partir d'une source du carnet. */
+export function genererDepuisSource(carnetId: string, sourceId: string): Promise<Generation> {
+  return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/generer`, { method: "POST" });
 }

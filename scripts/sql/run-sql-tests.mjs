@@ -92,7 +92,10 @@ async function main() {
   for (const fichier of tests) {
     const db = await base.clone();
     try {
-      const sortie = lignesTexte(await db.exec(fs.readFileSync(path.join(dossierTests, fichier), "utf8")));
+      const contenu = fs.readFileSync(path.join(dossierTests, fichier), "utf8");
+      // Un fichier vidé par erreur ne doit pas passer pour un test réussi.
+      if (!contenu.replace(/--.*$/gm, "").trim()) throw new Error("fichier de test vide");
+      const sortie = lignesTexte(await db.exec(contenu));
       const problemes = sortie.filter((l) => l.startsWith("not ok") || l.startsWith("# Looks like"));
       const reussis = sortie.filter((l) => l.startsWith("ok ")).length;
       if (problemes.length > 0) {
