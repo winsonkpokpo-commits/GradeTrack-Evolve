@@ -29,12 +29,27 @@ export type FeedbackRessource = {
   utile: boolean;
 };
 
+// Tolère une API déployée avant 0027 (sans matières ni niveaux).
+function completerRessource(ressource: Ressource): Ressource {
+  return {
+    ...ressource,
+    tags: ressource.tags ?? [],
+    matieres: ressource.matieres ?? [],
+    niveaux: ressource.niveaux ?? [],
+  };
+}
+
 export async function fetchRessources(): Promise<Ressource[]> {
-  return appelApi("/ressources");
+  const ressources = await appelApi<Ressource[]>("/ressources");
+  return ressources.map(completerRessource);
 }
 
 export async function fetchSuggestionsRessources(): Promise<SuggestionRessources[]> {
-  return appelApi("/ressources/suggestions");
+  const suggestions = await appelApi<SuggestionRessources[]>("/ressources/suggestions");
+  return suggestions.map((suggestion) => ({
+    ...suggestion,
+    ressources: suggestion.ressources.map(completerRessource),
+  }));
 }
 
 export async function enregistrerFeedbackRessource(
