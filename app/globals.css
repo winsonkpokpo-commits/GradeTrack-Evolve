@@ -7,6 +7,8 @@
     scroll-behavior: smooth;
     /* L'interface est claire : les champs natifs ne passent pas en sombre. */
     color-scheme: light;
+    /* Cases à cocher et boutons radio aux couleurs de l'application (indigo-600). */
+    accent-color: #4f46e5;
   }
 
   body {

@@ -59,17 +59,21 @@ describe("CarnetsList", () => {
     render(<CarnetsList />);
     await screen.findByText(/pas encore de carnet/);
 
+    expect(screen.getByPlaceholderText("Exemple : PCT — électricité")).toHaveAttribute("aria-invalid", "false");
     const bouton = screen.getByRole("button", { name: "Créer le carnet" }) as HTMLButtonElement;
     expect(bouton.disabled).toBe(false);
     fireEvent.click(bouton);
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Écrivez d’abord un titre pour le carnet.");
-    expect(creerCarnet).not.toHaveBeenCalled();
     const champ = screen.getByPlaceholderText("Exemple : PCT — électricité");
     expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(document.activeElement).toBe(champ);
+    // L'erreur est liée au champ : elle est lue quand le focus y arrive.
+    expect(champ).toHaveAccessibleDescription("Erreur : écrivez d’abord un titre pour le carnet.");
+    expect(creerCarnet).not.toHaveBeenCalled();
 
     fireEvent.change(champ, { target: { value: "SVT" } });
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(champ).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByText(/écrivez d’abord un titre/)).toBeNull();
   });
 
   it("affiche l'erreur de l'API, par exemple la limite de carnets", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NotebookPen, Plus } from "lucide-react";
 
 import { creerCarnet, fetchCarnets, type Carnet } from "@/lib/api/carnets";
@@ -19,6 +19,7 @@ export function CarnetsList() {
   const [titre, setTitre] = useState("");
   const [matiereId, setMatiereId] = useState("");
   const [titreManquant, setTitreManquant] = useState(false);
+  const champTitre = useRef<HTMLInputElement>(null);
   const [envoi, setEnvoi] = useState(false);
 
   const charger = useCallback(async () => {
@@ -47,6 +48,8 @@ export function CarnetsList() {
     event.preventDefault();
     if (!titre.trim()) {
       setTitreManquant(true);
+      // Le focus sur le champ fait lire l'erreur, liée par aria-describedby.
+      champTitre.current?.focus();
       return;
     }
     setTitreManquant(false);
@@ -85,7 +88,8 @@ export function CarnetsList() {
               className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               maxLength={120}
               aria-describedby={titreManquant ? "titre-carnet-manquant" : undefined}
-              aria-invalid={titreManquant || undefined}
+              aria-invalid={titreManquant}
+              ref={champTitre}
               onChange={(event) => {
                 setTitre(event.target.value);
                 if (event.target.value.trim()) setTitreManquant(false);
@@ -94,8 +98,8 @@ export function CarnetsList() {
               value={titre}
             />
             {titreManquant ? (
-              <span className="font-normal text-red-700" id="titre-carnet-manquant" role="alert">
-                Écrivez d’abord un titre pour le carnet.
+              <span className="font-normal text-red-700" id="titre-carnet-manquant">
+                Erreur : écrivez d’abord un titre pour le carnet.
               </span>
             ) : null}
           </label>
