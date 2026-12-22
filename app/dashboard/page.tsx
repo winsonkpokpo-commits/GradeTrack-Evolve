@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { ProgressionDashboard } from "@/components/dashboard/progression-dashboard";
 import { RevisionsDuJourCard } from "@/components/revision/review-session";
+import { MaitrisePanel } from "@/components/dashboard/maitrise-panel";
 import { RecommandationsPanel } from "@/components/dashboard/recommandations-panel";
 import { FamilyLinksPanel } from "@/components/dashboard/family-links-panel";
 import { ParentInvitationClaim } from "@/components/auth/parent-invitation-claim";
@@ -28,6 +29,7 @@ export default async function DashboardPage() {
     >
       <div className="space-y-6">
         <RevisionsDuJourCard />
+        <MaitrisePanel />
         <ProgressionDashboard />
         <RecommandationsPanel />
         <TeacherInvitationClaim />

@@ -13,6 +13,7 @@ from app.routers import (
     carnet,
     etude,
     generation,
+    maitrise,
     classe,
     famille,
     matiere,
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     application.include_router(carnet.router)
     application.include_router(etude.router)
     application.include_router(generation.router)
+    application.include_router(maitrise.router)
 
     @application.get("/health", tags=["systeme"], summary="Sonde de disponibilité")
     def health() -> dict[str, str]:
