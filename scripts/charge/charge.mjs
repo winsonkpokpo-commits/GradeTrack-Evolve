@@ -5,11 +5,10 @@
 //   npm run charge                    # 50 eleves, 3 minutes
 //   npm run charge -- 20 60           # 20 eleves, 60 secondes
 //
-// Identifiants : un compte eleve de TEST (donnees synthetiques) dans
-// .env.charge.local (ignore par Git) :
-//   GT_EMAIL=...
-//   GT_PASSWORD=...
-//   GT_API_URL=https://gradetrack-api-synthetic-preview.onrender.com   (facultatif)
+// Compte : un eleve de TEST aux donnees fictives, prepare sans mot de passe a
+// retenir par « npm run charge:preparer » (identifiants dans .env.charge.local,
+// ignore par Git ; SQL a executer une fois dans Supabase), puis supprime par
+// « npm run charge:nettoyer ». GT_API_URL (facultatif) change l'API visee.
 // L'URL Supabase et la cle publique viennent de .env.local. Le mot de passe
 // n'est jamais affiche. Tous les eleves virtuels partagent ce compte : la
 // charge cote API et base est la meme, seules les donnees lues sont communes.
@@ -40,7 +39,7 @@ const PAGES = {
 const PARCOURS = ["tableau de bord", "tableau de bord", "carnets", "notes", "ressources", "planification"];
 
 function manque(nom) {
-  console.error(`Variable manquante : ${nom} (voir l'en-tete de scripts/charge/charge.mjs).`);
+  console.error(`Variable manquante : ${nom}. Lancez d'abord npm run charge:preparer.`);
   process.exit(2);
 }
 if (!SUPABASE) manque("NEXT_PUBLIC_SUPABASE_URL");
@@ -58,7 +57,11 @@ async function connexion() {
     body: JSON.stringify({ email: process.env.GT_EMAIL, password: process.env.GT_PASSWORD }),
   });
   if (!reponse.ok) {
-    console.error(`Connexion du compte de test refusee (HTTP ${reponse.status}).`);
+    console.error(
+      `Connexion du compte de test refusee (HTTP ${reponse.status}). ` +
+        "Le compte existe-t-il ? Executez scripts/charge/compte_charge.local.sql dans Supabase " +
+        "(fichier cree par npm run charge:preparer).",
+    );
     process.exit(2);
   }
   return (await reponse.json()).access_token;

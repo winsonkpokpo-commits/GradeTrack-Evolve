@@ -11,7 +11,9 @@
     "test:sql": "node scripts/sql/run-sql-tests.mjs",
     "sql:audit": "node scripts/sql/generer-audit-rls.mjs",
     "lint": "eslint . --max-warnings=0",
-    "charge": "node scripts/charge/charge.mjs"
+    "charge": "node scripts/charge/charge.mjs",
+    "charge:preparer": "node scripts/charge/preparer-compte.mjs",
+    "charge:nettoyer": "node scripts/charge/nettoyer-compte.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
