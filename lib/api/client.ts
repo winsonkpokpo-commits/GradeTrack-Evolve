@@ -27,7 +27,8 @@ export async function appelApi<T>(
     response = await fetch(`${API_BASE_URL}${chemin}`, {
       ...init,
       headers: {
-        "Content-Type": "application/json",
+        // Un FormData (fichier) fixe lui-même son Content-Type multipart.
+        ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         Authorization: `Bearer ${jeton}`,
         ...init?.headers,
       },

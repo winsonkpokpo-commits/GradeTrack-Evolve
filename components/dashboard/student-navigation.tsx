@@ -5,6 +5,7 @@ import {
   CalendarClock,
   FileSpreadsheet,
   GraduationCap,
+  NotebookPen,
 } from "lucide-react";
 
 export type StudentPage =
@@ -12,6 +13,7 @@ export type StudentPage =
   | "notes"
   | "planification"
   | "ressources"
+  | "carnets"
   | "school";
 
 type StudentNavigationProps = {
@@ -37,6 +39,7 @@ const links: {
     icon: CalendarClock,
   },
   { href: "/dashboard/ressources", label: "Ressources", page: "ressources", icon: BookOpen },
+  { href: "/dashboard/carnets", label: "Mes carnets", page: "carnets", icon: NotebookPen },
   { href: "/ecole", label: "Mon école", page: "school", icon: GraduationCap },
 ];
 

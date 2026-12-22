@@ -1,0 +1,132 @@
+import { appelApi } from "@/lib/api/client";
+
+export type TypeSource = "texte" | "lien" | "pdf";
+
+export type Carnet = {
+  id: string;
+  titre: string;
+  matiere_id: string | null;
+  description: string | null;
+  nb_sources: number;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export type SourceCarnet = {
+  id: string;
+  carnet_id: string;
+  type: TypeSource;
+  titre: string;
+  url: string | null;
+  nb_caracteres: number;
+  created_at: string | null;
+};
+
+export type CarnetDetail = Carnet & { sources: SourceCarnet[] };
+
+export type Passage = { id: string; ordre: number; texte: string };
+
+export type SourceDetail = SourceCarnet & { passages: Passage[] };
+
+/** Les termes trouvés sont encadrés par ⟦ et ⟧ dans `extrait`. */
+export type ResultatRecherche = {
+  source_id: string;
+  source_titre: string;
+  source_type: TypeSource;
+  passage_id: string;
+  ordre: number;
+  extrait: string;
+  rang: number;
+};
+
+const base = (carnetId: string) => `/carnets/${encodeURIComponent(carnetId)}`;
+
+export function fetchCarnets(): Promise<Carnet[]> {
+  return appelApi("/carnets");
+}
+
+export function creerCarnet(donnees: {
+  titre: string;
+  matiere_id?: string | null;
+  description?: string | null;
+}): Promise<Carnet> {
+  return appelApi("/carnets", { method: "POST", body: JSON.stringify(donnees) });
+}
+
+export function fetchCarnet(carnetId: string): Promise<CarnetDetail> {
+  return appelApi(base(carnetId));
+}
+
+export function modifierCarnet(
+  carnetId: string,
+  donnees: { titre?: string; matiere_id?: string | null; description?: string | null },
+): Promise<Carnet> {
+  return appelApi(base(carnetId), { method: "PATCH", body: JSON.stringify(donnees) });
+}
+
+export function supprimerCarnet(carnetId: string): Promise<void> {
+  return appelApi(base(carnetId), { method: "DELETE" });
+}
+
+export function ajouterTexte(
+  carnetId: string,
+  donnees: { titre: string; contenu: string },
+): Promise<SourceCarnet> {
+  return appelApi(`${base(carnetId)}/sources/texte`, {
+    method: "POST",
+    body: JSON.stringify(donnees),
+  });
+}
+
+export function ajouterLien(
+  carnetId: string,
+  donnees: { titre: string; url: string; note?: string },
+): Promise<SourceCarnet> {
+  return appelApi(`${base(carnetId)}/sources/lien`, {
+    method: "POST",
+    body: JSON.stringify(donnees),
+  });
+}
+
+export function ajouterPdf(
+  carnetId: string,
+  fichier: File,
+  titre?: string,
+): Promise<SourceCarnet> {
+  const formulaire = new FormData();
+  formulaire.set("fichier", fichier);
+  if (titre?.trim()) formulaire.set("titre", titre.trim());
+  return appelApi(`${base(carnetId)}/sources/pdf`, { method: "POST", body: formulaire });
+}
+
+export function fetchSource(carnetId: string, sourceId: string): Promise<SourceDetail> {
+  return appelApi(`${base(carnetId)}/sources/${encodeURIComponent(sourceId)}`);
+}
+
+export function supprimerSource(carnetId: string, sourceId: string): Promise<void> {
+  return appelApi(`${base(carnetId)}/sources/${encodeURIComponent(sourceId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function rechercherCarnet(
+  carnetId: string,
+  requete: string,
+): Promise<ResultatRecherche[]> {
+  return appelApi(`${base(carnetId)}/recherche?q=${encodeURIComponent(requete)}`);
+}
+
+/** Découpe un extrait en segments, pour surligner sans jamais injecter de HTML. */
+export function segmentsExtrait(extrait: string): { texte: string; trouve: boolean }[] {
+  const segments: { texte: string; trouve: boolean }[] = [];
+  const motif = /⟦([^⟧]*)⟧/g;
+  let position = 0;
+  for (const correspondance of extrait.matchAll(motif)) {
+    const debut = correspondance.index ?? 0;
+    if (debut > position) segments.push({ texte: extrait.slice(position, debut), trouve: false });
+    segments.push({ texte: correspondance[1], trouve: true });
+    position = debut + correspondance[0].length;
+  }
+  if (position < extrait.length) segments.push({ texte: extrait.slice(position), trouve: false });
+  return segments;
+}

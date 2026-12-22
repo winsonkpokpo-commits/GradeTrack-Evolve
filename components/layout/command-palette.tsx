@@ -11,6 +11,7 @@ import {
   Command,
   FileSpreadsheet,
   GraduationCap,
+  NotebookPen,
   Search,
   ShieldCheck,
   Users,
@@ -67,6 +68,15 @@ function itemsForRole(role: UserRole): CommandItem[] {
         section: "Navigation",
         keywords: "ressources cours exercices liens themes",
         icon: BookOpen,
+      },
+      {
+        id: "nav-carnets",
+        label: "Mes carnets",
+        description: "Cours, liens et PDF par chapitre, recherche dans le texte",
+        href: "/dashboard/carnets",
+        section: "Navigation",
+        keywords: "carnet notebook cours pdf sources recherche notes",
+        icon: NotebookPen,
       },
       {
         id: "nav-ecole",

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 
 const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const dossierMigrations = path.join(racine, "supabase/migrations");
@@ -61,7 +62,7 @@ async function main() {
     .filter((f) => f.endsWith(".sql") && f.includes(filtre))
     .sort();
 
-  const base = new PGlite({ extensions: { pgcrypto } });
+  const base = new PGlite({ extensions: { pgcrypto, unaccent } });
   await base.exec(SOCLE_SUPABASE);
   for (const fichier of migrations) {
     try {

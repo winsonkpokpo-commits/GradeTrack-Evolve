@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.core.errors import AppError
 from app.routers import (
     admin_onboarding,
+    carnet,
     classe,
     famille,
     matiere,
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
     application.include_router(planification.router)
     application.include_router(ressource.router)
     application.include_router(suivi.router)
+    application.include_router(carnet.router)
 
     @application.get("/health", tags=["systeme"], summary="Sonde de disponibilité")
     def health() -> dict[str, str]:

@@ -1,0 +1,170 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { CarnetWorkspace } from "@/components/carnet/carnet-workspace";
+import {
+  ajouterPdf,
+  ajouterTexte,
+  fetchCarnet,
+  fetchSource,
+  rechercherCarnet,
+  supprimerCarnet,
+  supprimerSource,
+  type CarnetDetail,
+} from "@/lib/api/carnets";
+
+const mocks = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock("@/lib/api/carnets", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/api/carnets")>();
+  return {
+    segmentsExtrait: original.segmentsExtrait,
+    ajouterLien: vi.fn(),
+    ajouterPdf: vi.fn(),
+    ajouterTexte: vi.fn(),
+    fetchCarnet: vi.fn(),
+    fetchSource: vi.fn(),
+    rechercherCarnet: vi.fn(),
+    supprimerCarnet: vi.fn(),
+    supprimerSource: vi.fn(),
+  };
+});
+
+const SOURCE = {
+  id: "s1",
+  carnet_id: "c1",
+  type: "texte" as const,
+  titre: "Cours du 12 novembre",
+  url: null,
+  nb_caracteres: 80,
+  created_at: null,
+};
+
+const CARNET: CarnetDetail = {
+  id: "c1",
+  titre: "PCT — électricité",
+  matiere_id: null,
+  description: null,
+  nb_sources: 1,
+  created_at: null,
+  updated_at: null,
+  sources: [SOURCE],
+};
+
+describe("CarnetWorkspace", () => {
+  afterEach(cleanup);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchCarnet).mockResolvedValue(CARNET);
+  });
+
+  it("recherche, surligne les termes et ouvre le passage dans sa source", async () => {
+    vi.mocked(rechercherCarnet).mockResolvedValue([
+      {
+        source_id: "s1",
+        source_titre: "Cours du 12 novembre",
+        source_type: "texte",
+        passage_id: "p2",
+        ordre: 2,
+        extrait: "Les ⟦résistances⟧ en série s'additionnent.",
+        rang: 0.6,
+      },
+    ]);
+    vi.mocked(fetchSource).mockResolvedValue({
+      ...SOURCE,
+      passages: [
+        { id: "p1", ordre: 1, texte: "La loi d'Ohm : U = R × I." },
+        { id: "p2", ordre: 2, texte: "Les résistances en série s'additionnent." },
+      ],
+    });
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "resistance" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+
+    const resultats = await screen.findByRole("region", { name: "Résultats de la recherche" });
+    expect(within(resultats).getByText("résistances").tagName).toBe("MARK");
+    expect(within(resultats).getByText("Cours du 12 novembre · passage 2")).toBeTruthy();
+
+    fireEvent.click(within(resultats).getByRole("button", { name: "Voir le passage dans sa source" }));
+    const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
+    const passages = within(lecture).getAllByRole("listitem");
+    expect(passages[1]).toHaveAttribute("aria-current", "true");
+    expect(passages[0]).not.toHaveAttribute("aria-current");
+    expect(rechercherCarnet).toHaveBeenCalledWith("c1", "resistance");
+  });
+
+  it("dit clairement quand la recherche ne trouve rien", async () => {
+    vi.mocked(rechercherCarnet).mockResolvedValue([]);
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "photosynthèse" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+
+    expect(await screen.findByText("Aucun passage ne correspond à cette recherche.")).toBeTruthy();
+  });
+
+  it("ajoute un texte puis un PDF à la liste des sources", async () => {
+    vi.mocked(ajouterTexte).mockResolvedValue({ ...SOURCE, id: "s2", titre: "Résumé" });
+    vi.mocked(ajouterPdf).mockResolvedValue({ ...SOURCE, id: "s3", type: "pdf", titre: "chapitre-3" });
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
+    fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "U = R × I" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
+    expect(await screen.findByRole("button", { name: "Résumé (Texte)" })).toBeTruthy();
+    expect(ajouterTexte).toHaveBeenCalledWith("c1", { titre: "Résumé", contenu: "U = R × I" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "PDF" }));
+    const fichier = new File(["%PDF-1.4"], "chapitre-3.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByLabelText("Fichier PDF (10 Mo au plus)"), { target: { files: [fichier] } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
+    expect(await screen.findByRole("button", { name: "chapitre-3 (PDF)" })).toBeTruthy();
+    expect(ajouterPdf).toHaveBeenCalledWith("c1", fichier, "");
+    expect(screen.getByRole("heading", { name: "Sources (3)" })).toBeTruthy();
+  });
+
+  it("affiche le refus d'un PDF scanné", async () => {
+    vi.mocked(ajouterPdf).mockRejectedValue(
+      new Error("Aucun texte n'a été trouvé dans ce PDF. S'il s'agit d'une photo ou d'un scan, copiez le texte dans une source « Texte »."),
+    );
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "PDF" }));
+    fireEvent.change(screen.getByLabelText("Fichier PDF (10 Mo au plus)"), {
+      target: { files: [new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("photo ou d'un scan");
+  });
+
+  it("demande confirmation avant de supprimer une source ou le carnet", async () => {
+    vi.mocked(supprimerSource).mockResolvedValue(undefined);
+    vi.mocked(supprimerCarnet).mockResolvedValue(undefined);
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer la source Cours du 12 novembre" }));
+    expect(supprimerSource).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmer" }));
+    expect(await screen.findByText("Ajoutez un cours, un lien ou un PDF pour commencer.")).toBeTruthy();
+    expect(supprimerSource).toHaveBeenCalledWith("c1", "s1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer le carnet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmer la suppression" }));
+    await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/dashboard/carnets"));
+  });
+
+  it("explique qu'un carnet est introuvable", async () => {
+    vi.mocked(fetchCarnet).mockRejectedValue(new Error("Carnet introuvable."));
+    render(<CarnetWorkspace carnetId="inconnu" />);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Carnet introuvable.");
+    expect(screen.getByRole("link", { name: "Retour à mes carnets" })).toHaveAttribute("href", "/dashboard/carnets");
+  });
+});

@@ -1,4 +1,4 @@
--- Diagnostic en lecture seule : indique, pour chaque migration 0001-0027,
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0028,
 -- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
 -- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
 -- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
@@ -45,6 +45,8 @@ from (values
              and to_regprocedure('public.accepter_invitation_professeur(uuid)') is not null, 'invitations professeur'),
     ('0026', to_regprocedure('public.provisionner_profil_utilisateur(uuid)') is not null, 'reinscription apres suppression de compte'),
     ('0027', exists (select 1 from information_schema.columns where table_schema = 'public'
-                     and table_name = 'ressource' and column_name = 'niveaux'), 'ressources par matiere et niveau')
+                     and table_name = 'ressource' and column_name = 'niveaux'), 'ressources par matiere et niveau'),
+    ('0028', to_regclass('public.carnet_passage') is not null
+             and to_regprocedure('public.rechercher_carnet(uuid, text, integer)') is not null, 'carnets, sources et recherche')
 ) as v(migration, present, verifie)
 order by migration;
