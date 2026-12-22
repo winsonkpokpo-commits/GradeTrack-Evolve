@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, FileText, FileUp, Link2, Search, Sparkles, Trash2, X } from "lucide-react";
 
+import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel";
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
 import { genererDepuisSource } from "@/lib/api/etude";
@@ -215,10 +216,11 @@ function AjoutSource({
   );
 }
 
-type Onglet = "sources" | "fiches" | "quiz";
+type Onglet = "sources" | "demander" | "fiches" | "quiz";
 
 const ONGLETS: { id: Onglet; libelle: string }[] = [
   { id: "sources", libelle: "Sources" },
+  { id: "demander", libelle: "Demander" },
   { id: "fiches", libelle: "Fiches" },
   { id: "quiz", libelle: "Quiz" },
 ];
@@ -236,6 +238,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   const [onglet, setOnglet] = useState<Onglet>("sources");
   const [brouillon, setBrouillon] = useState<BrouillonFiche | null>(null);
   const brouillonUtilise = useCallback(() => setBrouillon(null), []);
+  const [echanges, setEchanges] = useState<Echange[]>([]);
   const [generation, setGeneration] = useState<{ etat: "en_cours" | "ok" | "erreur"; message: string } | null>(null);
 
   async function lancerGeneration(source: { id: string; titre: string }) {
@@ -444,7 +447,19 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         ))}
       </div>
 
-      {onglet === "fiches" ? (
+      {onglet === "demander" ? (
+        <div aria-labelledby="onglet-demander" id="panneau-demander" role="tabpanel">
+          <DemanderPanel
+            carnetId={carnetId}
+            echanges={echanges}
+            onCitation={(citation) => {
+              setOnglet("sources");
+              void ouvrir(citation.source_id, citation.passage_id);
+            }}
+            onEchanges={setEchanges}
+          />
+        </div>
+      ) : onglet === "fiches" ? (
         <div aria-labelledby="onglet-fiches" id="panneau-fiches" role="tabpanel">
           <FichesPanel brouillon={brouillon} carnetId={carnetId} onBrouillonUtilise={brouillonUtilise} />
         </div>

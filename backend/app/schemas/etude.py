@@ -202,3 +202,30 @@ class GenerationRead(BaseModel):
     nb_fiches: int
     nb_questions: int
     generations_restantes: int
+
+
+class QuestionCarnetCreate(BaseModel):
+    """Question libre posée à son carnet."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(max_length=500)
+
+    _question = field_validator("question")(_nettoyer)
+
+
+class CitationRead(BaseModel):
+    numero: int
+    passage_id: UUID
+    source_id: UUID
+    source_titre: str
+    ordre: int
+
+
+class ReponseCarnetRead(BaseModel):
+    """Réponse tirée des sources : ``[n]`` dans le texte renvoie à ``citations``."""
+
+    trouve: bool
+    reponse: str
+    citations: list[CitationRead] = Field(default_factory=list)
+    utilisations_restantes: int | None = None

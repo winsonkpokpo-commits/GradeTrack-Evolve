@@ -91,6 +91,35 @@ class SupabaseRestClient:
         _raise_for_status(response, table)
         return response.json()
 
+    def select_in(
+        self,
+        table: str,
+        colonne: str,
+        valeurs: list[str],
+        *,
+        columns: str = "*",
+        filters: dict[str, str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Lignes dont ``colonne`` vaut l'une des ``valeurs`` (filtre PostgREST ``in``)."""
+        if not valeurs:
+            return []
+        params: dict[str, str] = {
+            "select": columns,
+            colonne: "in.(" + ",".join(f'"{v}"' for v in valeurs) + ")",
+        }
+        for column, value in (filters or {}).items():
+            params[column] = f"eq.{value}"
+        response = _call_httpx(
+            httpx.get,
+            f"{self._base_url}/rest/v1/{table}",
+            table,
+            params=params,
+            headers=self._headers,
+            timeout=_TIMEOUT_SECONDS,
+        )
+        _raise_for_status(response, table)
+        return response.json()
+
     def select_one(
         self,
         table: str,

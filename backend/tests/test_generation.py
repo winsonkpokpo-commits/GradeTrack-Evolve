@@ -119,7 +119,7 @@ def test_genere_et_enregistre_les_fiches_et_questions_valides(client_eleve_a: Te
     reponse = client.post(_url())
 
     assert reponse.status_code == 201, reponse.text
-    assert reponse.json() == {"nb_fiches": 3, "nb_questions": 3, "generations_restantes": 9}
+    assert reponse.json() == {"nb_fiches": 3, "nb_questions": 3, "generations_restantes": 19}
     fiches = base._tables["fiche"]
     assert [f["recto"] for f in fiches] == ["Que dit la loi d'Ohm ?", "Unité de la résistance ?", "Passage inconnu ?"]
     assert [f["passage_id"] for f in fiches] == [P1, P2, None]
@@ -155,7 +155,7 @@ def test_quota_du_jour_atteint(client_eleve_a: TestClient, base: FakeQuotaClient
     client = _brancher(client_eleve_a, base, fausse)
     reponse = client.post(_url())
     assert reponse.status_code == 429
-    assert "générations du jour" in reponse.json()["error"]["message"]
+    assert "utilisations de l'IA du jour" in reponse.json()["error"]["message"]
     assert fausse.messages == []
 
 

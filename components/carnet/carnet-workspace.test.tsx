@@ -13,7 +13,7 @@ import {
   supprimerSource,
   type CarnetDetail,
 } from "@/lib/api/carnets";
-import { fetchFiches, fetchQuestions, fetchTentatives, genererDepuisSource } from "@/lib/api/etude";
+import { demanderAuCarnet, fetchFiches, fetchQuestions, fetchTentatives, genererDepuisSource } from "@/lib/api/etude";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
@@ -45,6 +45,8 @@ vi.mock("@/lib/api/etude", () => ({
   fetchTentatives: vi.fn(),
   supprimerQuestion: vi.fn(),
   genererDepuisSource: vi.fn(),
+  demanderAuCarnet: vi.fn(),
+  segmentsReponse: (texte: string) => [{ texte }],
 }));
 
 const SOURCE = {
@@ -255,6 +257,34 @@ describe("CarnetWorkspace", () => {
     expect(screen.getByRole("tab", { name: "Fiches" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("Fiche liée au passage choisi dans vos sources.")).toBeTruthy();
     expect((screen.getByLabelText("Réponse (verso)") as HTMLTextAreaElement).value).toBe("La loi d'Ohm : U = R × I.");
+  });
+
+  it("ouvre le passage cité par une réponse et garde la conversation entre les onglets", async () => {
+    vi.mocked(demanderAuCarnet).mockResolvedValue({
+      trouve: true,
+      reponse: "U = R × I.",
+      citations: [{ numero: 1, passage_id: "p1", source_id: "s1", source_titre: "Cours du 12 novembre", ordre: 1 }],
+      utilisations_restantes: 19,
+    });
+    vi.mocked(fetchSource).mockResolvedValue({
+      ...SOURCE,
+      passages: [{ id: "p1", ordre: 1, texte: "La loi d'Ohm : U = R × I." }],
+    });
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Demander" }));
+    fireEvent.change(screen.getByLabelText("Votre question"), { target: { value: "Loi d'Ohm ?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Demander" }));
+    fireEvent.click(await screen.findByRole("button", { name: "[1] Cours du 12 novembre · passage 1" }));
+
+    expect(screen.getByRole("tab", { name: "Sources" })).toHaveAttribute("aria-selected", "true");
+    const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
+    expect(within(lecture).getAllByRole("listitem")[0]).toHaveAttribute("aria-current", "true");
+    expect(fetchSource).toHaveBeenCalledWith("c1", "s1");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Demander" }));
+    expect(screen.getByText("Loi d'Ohm ?")).toBeTruthy();
   });
 
   it("explique qu'un carnet est introuvable", async () => {

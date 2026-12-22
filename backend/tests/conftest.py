@@ -163,6 +163,21 @@ class FakeSupabaseClient:
             lignes = sorted(lignes, key=lambda l: str(l.get(colonne_ordre, "")))
         return [dict(ligne) for ligne in lignes]
 
+    def select_in(
+        self,
+        table: str,
+        colonne: str,
+        valeurs: list[str],
+        *,
+        columns: str = "*",
+        filters: dict[str, str] | None = None,
+    ) -> list[dict[str, Any]]:
+        voulues = {str(v) for v in valeurs}
+        return [
+            l for l in self.select_many(table, columns=columns, filters=filters)
+            if str(l.get(colonne)) in voulues
+        ]
+
     def select_one(
         self,
         table: str,

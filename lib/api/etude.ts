@@ -147,3 +147,43 @@ export type Generation = { nb_fiches: number; nb_questions: number; generations_
 export function genererDepuisSource(carnetId: string, sourceId: string): Promise<Generation> {
   return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/generer`, { method: "POST" });
 }
+
+export type Citation = {
+  numero: number;
+  passage_id: string;
+  source_id: string;
+  source_titre: string;
+  ordre: number;
+};
+
+export type ReponseCarnet = {
+  trouve: boolean;
+  /** Texte où `[n]` renvoie à la citation de numéro n. */
+  reponse: string;
+  citations: Citation[];
+  utilisations_restantes: number | null;
+};
+
+/** Question libre au carnet : l'IA répond à partir des seules sources, en les citant. */
+export function demanderAuCarnet(carnetId: string, question: string): Promise<ReponseCarnet> {
+  return appelApi(`${carnet(carnetId)}/demander`, { method: "POST", body: JSON.stringify({ question }) });
+}
+
+/** Découpe une réponse en texte et renvois `[n]` vers les citations connues. */
+export function segmentsReponse(
+  texte: string,
+  citations: Citation[],
+): ({ texte: string } | { citation: Citation })[] {
+  const parNumero = new Map(citations.map((c) => [c.numero, c]));
+  const segments: ({ texte: string } | { citation: Citation })[] = [];
+  let debut = 0;
+  for (const m of texte.matchAll(/\[(\d{1,3})\]/g)) {
+    const citation = parNumero.get(Number(m[1]));
+    if (!citation) continue;
+    if (m.index > debut) segments.push({ texte: texte.slice(debut, m.index) });
+    segments.push({ citation });
+    debut = m.index + m[0].length;
+  }
+  if (debut < texte.length) segments.push({ texte: texte.slice(debut) });
+  return segments;
+}

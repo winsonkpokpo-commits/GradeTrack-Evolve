@@ -8,7 +8,7 @@ génération réservée est rendue.
 """
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -16,16 +16,19 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.errors import AppError, UpstreamError
 from app.db.rest_client import SupabaseRestClient
 from app.dependencies.auth import CurrentUserId, DataClient
-from app.schemas.etude import GenerationRead
+from app.schemas.etude import CitationRead, GenerationRead, QuestionCarnetCreate, ReponseCarnetRead
 from app.services.carnet_acces import carnet_ou_404, traduire_erreur
 from app.services.eleve import get_profil_eleve
 from app.services.ia import (
-    GENERATIONS_PAR_JOUR,
+    UTILISATIONS_IA_PAR_JOUR,
     ClientIa,
     IaIndisponibleError,
     QuotaIaError,
+    TEXTE_MAX,
     client_ia_depuis_env,
     generer,
+    repondre,
+    requete_recherche,
 )
 
 router = APIRouter(tags=["etude"])
@@ -40,11 +43,11 @@ ClientIaDep = Annotated[ClientIa | None, Depends(get_client_ia)]
 
 def _reserver(client: SupabaseRestClient) -> int:
     try:
-        restantes = client.rpc("reserver_generation_ia", {"p_limite": GENERATIONS_PAR_JOUR})
+        restantes = client.rpc("reserver_generation_ia", {"p_limite": UTILISATIONS_IA_PAR_JOUR})
     except UpstreamError as exc:
         if (exc.details or {}).get("upstream_code") == "PT429":
             raise QuotaIaError(
-                f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} générations du jour. "
+                f"Vous avez utilisé vos {UTILISATIONS_IA_PAR_JOUR} utilisations de l'IA du jour. "
                 "Elles reviennent demain."
             ) from exc
         raise
@@ -119,4 +122,109 @@ def generer_depuis_source(
         nb_fiches=len(generation.fiches),
         nb_questions=len(generation.questions),
         generations_restantes=restantes,
+    )
+
+
+# ------------------------------------------------------- Demander au carnet
+
+_PASSAGES_RECHERCHE = 8
+_PAS_DE_SOURCE = (
+    "Je ne trouve rien sur ce sujet dans vos sources. Ajoutez le cours qui en parle, "
+    "ou reformulez la question avec les mots du cours."
+)
+
+
+def _passages_pour_question(
+    client: SupabaseRestClient, carnet_id: UUID, eleve_id: str, question: str
+) -> list[dict[str, Any]]:
+    """Passages envoyés à l'IA : tout le carnet s'il est court, sinon les meilleurs résultats."""
+    sources = client.select_many(
+        "carnet_source",
+        columns="id,titre,nb_caracteres,created_at",
+        order="created_at.asc",
+        filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id},
+    )
+    titres = {str(s["id"]): str(s["titre"]) for s in sources}
+    if not sources:
+        return []
+    total = sum(int(s.get("nb_caracteres") or 0) for s in sources)
+    if total <= TEXTE_MAX:
+        rang_source = {str(s["id"]): i for i, s in enumerate(sources)}
+        passages = client.select_in(
+            "carnet_passage", "source_id", list(titres),
+            columns="id,source_id,ordre,texte", filters={"eleve_id": eleve_id},
+        )
+        passages.sort(key=lambda p: (rang_source.get(str(p["source_id"]), 0), int(p["ordre"])))
+    else:
+        requete = requete_recherche(question)
+        if not requete:
+            return []
+        resultats = client.rpc(
+            "rechercher_carnet",
+            {"p_carnet_id": str(carnet_id), "p_requete": requete, "p_limite": _PASSAGES_RECHERCHE},
+        ) or []
+        ordre = [str(r["passage_id"]) for r in resultats]
+        lignes = {
+            str(p["id"]): p
+            for p in client.select_in(
+                "carnet_passage", "id", ordre,
+                columns="id,source_id,ordre,texte", filters={"eleve_id": eleve_id},
+            )
+        }
+        passages = [lignes[i] for i in ordre if i in lignes]
+    choisis: list[dict[str, Any]] = []
+    taille = 0
+    for passage in passages:
+        if choisis and taille + len(str(passage["texte"])) > TEXTE_MAX:
+            break
+        choisis.append(passage | {"source_titre": titres.get(str(passage["source_id"]), "")})
+        taille += len(str(passage["texte"]))
+    return choisis
+
+
+@router.post(
+    "/carnets/{carnet_id}/demander",
+    response_model=ReponseCarnetRead,
+    summary="Poser une question à ses sources (IA, réponse citée)",
+)
+def demander_au_carnet(
+    carnet_id: UUID,
+    donnees: QuestionCarnetCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    client_ia: ClientIaDep,
+) -> ReponseCarnetRead:
+    if client_ia is None:
+        raise IaIndisponibleError("Les réponses de l'IA ne sont pas encore activées sur ce serveur.")
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    carnet_ou_404(client, carnet_id, eleve_id)
+    passages = _passages_pour_question(client, carnet_id, eleve_id, donnees.question)
+    if not passages:
+        # Rien à lire : pas d'appel à l'IA, pas de quota consommé.
+        return ReponseCarnetRead(trouve=False, reponse=_PAS_DE_SOURCE)
+
+    restantes = _reserver(client)
+    try:
+        reponse = repondre(client_ia, donnees.question, [str(p["texte"]) for p in passages])
+    except AppError:
+        _rendre(client)
+        raise
+    if reponse is None:
+        _rendre(client)
+        raise IaIndisponibleError("L'IA n'a pas su formuler de réponse. Réessayez.")
+    citations = [
+        CitationRead(
+            numero=numero,
+            passage_id=passages[numero - 1]["id"],
+            source_id=passages[numero - 1]["source_id"],
+            source_titre=passages[numero - 1]["source_titre"],
+            ordre=int(passages[numero - 1]["ordre"]),
+        )
+        for numero in reponse.numeros_cites
+    ]
+    return ReponseCarnetRead(
+        trouve=reponse.trouve,
+        reponse=reponse.reponse,
+        citations=citations,
+        utilisations_restantes=restantes,
     )
