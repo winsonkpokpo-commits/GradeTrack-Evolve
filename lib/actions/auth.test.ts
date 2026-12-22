@@ -67,4 +67,28 @@ describe("auth server actions", () => {
     });
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
+
+  it("sends the confirmation link to the auth callback of the current deployment", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "grade-track-evolve.vercel.app");
+    const signUp = vi.fn().mockResolvedValue({
+      data: { session: null, user: { id: "student-id" } },
+      error: null,
+    });
+    mocks.createClient.mockResolvedValue({ auth: { signUp } });
+
+    const formData = new FormData();
+    formData.set("email", "student@example.test");
+    formData.set("password", "correct-horse");
+    formData.set("nom", "Doe");
+    formData.set("prenom", "Jane");
+    formData.set("type_compte", "eleve");
+
+    await signup({ error: null }, formData);
+
+    expect(signUp.mock.calls[0][0].options.emailRedirectTo).toBe(
+      "https://grade-track-evolve.vercel.app/auth/callback?flow=email",
+    );
+    vi.unstubAllEnvs();
+  });
 });

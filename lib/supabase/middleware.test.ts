@@ -1,3 +1,4 @@
+import { AuthSessionMissingError } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -47,6 +48,46 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
+});
+
+describe("updateSession site root", () => {
+  it("forwards an auth code that lands on the site root to the callback", async () => {
+    const response = await updateSession(
+      new NextRequest("https://grade-track-evolve.vercel.app/?code=abc&flow=email"),
+    );
+    const location = redirectUrl(response);
+
+    expect(location.pathname).toBe("/auth/callback");
+    expect(location.searchParams.get("code")).toBe("abc");
+    expect(location.searchParams.get("flow")).toBe("email");
+    expect(mocks.getUser).not.toHaveBeenCalled();
+  });
+
+  it("sends an anonymous visitor of the root to /login without an error", async () => {
+    mocks.getUser.mockResolvedValue({
+      data: { user: null },
+      error: new AuthSessionMissingError(),
+    });
+
+    const response = await updateSession(
+      new NextRequest("https://grade-track-evolve.vercel.app/"),
+    );
+    const location = redirectUrl(response);
+
+    expect(location.pathname).toBe("/login");
+    expect(location.search).toBe("");
+  });
+
+  it("treats a missing session on a protected page as a plain sign-in request", async () => {
+    mocks.getUser.mockResolvedValue({
+      data: { user: null },
+      error: new AuthSessionMissingError(),
+    });
+
+    const location = redirectUrl(await updateSession(dashboardRequest()));
+
+    expect(location.searchParams.get("auth_error")).toBe("required");
+  });
 });
 
 describe("updateSession auth failures", () => {

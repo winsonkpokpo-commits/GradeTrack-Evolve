@@ -12,6 +12,8 @@ const authErrorMessages: Record<string, string> = {
   session:
     "La connexion a été acceptée, mais la session n’a pas pu être rétablie. Réessayez et contactez le support si le problème persiste.",
   required: "Connectez-vous pour accéder à cette page.",
+  email_link:
+    "Votre adresse est confirmée, mais le lien n’a pas pu ouvrir de session (lien expiré ou ouvert sur un autre appareil). Connectez-vous avec votre e-mail et votre mot de passe.",
   configuration:
     "Le service d’authentification est mal configuré. Contactez le support.",
   profile:

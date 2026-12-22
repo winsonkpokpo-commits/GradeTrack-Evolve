@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getRoleHomePath, isUserRole, toUserRole } from "@/lib/auth";
+import { getAuthSiteUrl } from "@/lib/auth/site-url";
 import { signupErrorMessage } from "@/lib/auth/signup-errors";
 import { SupabaseConfigurationError } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -125,12 +126,20 @@ export async function signup(
     return { error: "Tous les champs sont obligatoires." };
   }
 
+  // Sans emailRedirectTo, Supabase renvoie le lien de confirmation vers la
+  // « Site URL », ou le code n'est jamais echange contre une session.
+  const siteUrl = getAuthSiteUrl();
+  const emailRedirectTo = siteUrl
+    ? new URL("/auth/callback?flow=email", siteUrl).toString()
+    : undefined;
+
   let result;
   try {
     result = await supabase.auth.signUp({
       email,
       password,
       options: {
+        ...(emailRedirectTo ? { emailRedirectTo } : {}),
         data: {
           nom,
           prenom,

@@ -67,4 +67,43 @@ describe("Google auth callback", () => {
       "https://grade-track-evolve-preview-team.vercel.app/administration/onboarding?auth_attempt=google",
     );
   });
+
+  it("lands an email confirmation link on the dashboard", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "grade-track-evolve.vercel.app");
+    auth.exchangeCodeForSession.mockResolvedValue({
+      data: { user: { user_metadata: { type_compte: "eleve" } } },
+      error: null,
+    });
+
+    const response = await GET(
+      new NextRequest(
+        "https://grade-track-evolve.vercel.app/auth/callback?code=email-code&flow=email",
+      ),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://grade-track-evolve.vercel.app/dashboard?auth_attempt=email",
+    );
+  });
+
+  it("explains a confirmation link that cannot open a session", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "grade-track-evolve.vercel.app");
+    auth.exchangeCodeForSession.mockResolvedValue({
+      data: { user: null },
+      error: { message: "code verifier missing" },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await GET(
+      new NextRequest(
+        "https://grade-track-evolve.vercel.app/auth/callback?code=email-code&flow=email",
+      ),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://grade-track-evolve.vercel.app/login?auth_error=email_link",
+    );
+  });
 });

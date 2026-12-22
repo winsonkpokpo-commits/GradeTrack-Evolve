@@ -26,9 +26,12 @@ export async function GET(request: NextRequest) {
   }
 
   const loginUrl = new URL("/login", siteUrl);
+  // Les liens de confirmation e-mail arrivent ici avec flow=email (emailRedirectTo).
+  const fluxEmail = request.nextUrl.searchParams.get("flow") === "email";
+  const codeErreur = fluxEmail ? "email_link" : "google";
   const code = request.nextUrl.searchParams.get("code");
   if (!code) {
-    loginUrl.searchParams.set("auth_error", "google");
+    loginUrl.searchParams.set("auth_error", codeErreur);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -48,14 +51,14 @@ export async function GET(request: NextRequest) {
   try {
     exchangeResult = await supabase.auth.exchangeCodeForSession(code);
   } catch (exchangeError) {
-    console.error("Unable to complete Google OAuth.", exchangeError);
-    loginUrl.searchParams.set("auth_error", "google");
+    console.error("Unable to complete the auth code exchange.", exchangeError);
+    loginUrl.searchParams.set("auth_error", codeErreur);
     return NextResponse.redirect(loginUrl);
   }
   const { data, error } = exchangeResult;
   if (error) {
-    console.error("Unable to complete Google OAuth.", error.message);
-    loginUrl.searchParams.set("auth_error", "google");
+    console.error("Unable to complete the auth code exchange.", error.message);
+    loginUrl.searchParams.set("auth_error", codeErreur);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -101,6 +104,6 @@ export async function GET(request: NextRequest) {
     onboardingAdmin ? "/administration/onboarding" : "/dashboard",
     siteUrl,
   );
-  destination.searchParams.set("auth_attempt", "google");
+  destination.searchParams.set("auth_attempt", fluxEmail ? "email" : "google");
   return NextResponse.redirect(destination);
 }

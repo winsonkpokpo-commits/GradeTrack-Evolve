@@ -1,4 +1,5 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 import {
@@ -36,6 +37,14 @@ export async function updateSession(request: NextRequest) {
     }
     return NextResponse.redirect(url);
   };
+
+  // Filet de securite : un code d'auth arrive a la racine (repli Supabase sur
+  // la « Site URL ») est transmis au callback qui l'echange contre une session.
+  if (pathname === "/" && request.nextUrl.searchParams.has("code")) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = "/auth/callback";
+    return NextResponse.redirect(callbackUrl);
+  }
 
   let supabaseConfig: ReturnType<typeof getSupabasePublicConfig>;
   try {
@@ -79,6 +88,11 @@ export async function updateSession(request: NextRequest) {
     if (isPublicPath) return supabaseResponse;
     return redirect("/login", { auth_error: "session" });
   }
+  // Aucune session : visiteur non connecte, pas une erreur.
+  if (authError && isAuthSessionMissingError(authError)) {
+    user = null;
+    authError = null;
+  }
   if (authError) {
     console.error("Unable to validate the Supabase session:", authError.message);
     if (isPublicPath) return supabaseResponse;
@@ -88,6 +102,7 @@ export async function updateSession(request: NextRequest) {
   // 1. Utilisateur non connecté -> /login (sauf pages publiques).
   if (!user) {
     if (isPublicPath) return supabaseResponse;
+    if (pathname === "/") return redirect("/login");
     const authAttempt = request.nextUrl.searchParams.get("auth_attempt");
     return redirect("/login", {
       auth_error: authAttempt ? "session" : "required",
