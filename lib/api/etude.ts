@@ -60,6 +60,18 @@ export type ResultatQuiz = {
   nb_questions: number;
   nb_correctes: number;
   corrections: CorrectionQuestion[];
+  /** Questions ratées ajoutées automatiquement aux fiches à réviser. */
+  fiches_creees?: number;
+};
+
+export type PointFaible = {
+  fiche_id: string;
+  recto: string;
+  nb_revisions: number;
+  nb_echecs: number;
+  passage_id: string | null;
+  source_id: string | null;
+  source_titre: string | null;
 };
 
 export type Tentative = {
@@ -135,6 +147,10 @@ export function corrigerQuiz(
     method: "POST",
     body: JSON.stringify({ reponses }),
   });
+}
+
+export function fetchPointsFaibles(carnetId: string): Promise<PointFaible[]> {
+  return appelApi(`${carnet(carnetId)}/points-faibles`);
 }
 
 export function fetchTentatives(carnetId: string): Promise<Tentative[]> {

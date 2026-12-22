@@ -23,18 +23,29 @@ const authErrorMessages: Record<string, string> = {
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [compteSupprime, setCompteSupprime] = useState(false);
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
     login,
     { error: null },
   );
 
   useEffect(() => {
-    const errorCode = new URLSearchParams(window.location.search).get("auth_error");
+    const params = new URLSearchParams(window.location.search);
+    const errorCode = params.get("auth_error");
     setAuthError(errorCode ? authErrorMessages[errorCode] ?? null : null);
+    setCompteSupprime(params.get("compte") === "supprime");
   }, []);
 
   return (
     <form action={formAction} className="space-y-4">
+      {compteSupprime ? (
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800"
+        >
+          Votre compte et toutes ses données ont été supprimés.
+        </p>
+      ) : null}
       {authError ? (
         <p
           role="alert"

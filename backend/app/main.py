@@ -11,6 +11,7 @@ from app.core.errors import AppError
 from app.routers import (
     admin_onboarding,
     carnet,
+    compte,
     etude,
     generation,
     maitrise,
@@ -71,6 +72,7 @@ def create_app() -> FastAPI:
     application.include_router(etude.router)
     application.include_router(generation.router)
     application.include_router(maitrise.router)
+    application.include_router(compte.router)
 
     @application.get("/health", tags=["systeme"], summary="Sonde de disponibilité")
     def health() -> dict[str, str]:

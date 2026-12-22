@@ -4,7 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 
 import { ReviewSession } from "@/components/revision/review-session";
-import { creerFiche, fetchFiches, supprimerFiche, type Fiche } from "@/lib/api/etude";
+import {
+  creerFiche,
+  fetchFiches,
+  fetchPointsFaibles,
+  supprimerFiche,
+  type Fiche,
+  type PointFaible,
+} from "@/lib/api/etude";
 
 const champ =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
@@ -43,12 +50,16 @@ export function FichesPanel({
   carnetId,
   brouillon,
   onBrouillonUtilise,
+  onRelire,
 }: {
   carnetId: string;
   brouillon?: BrouillonFiche | null;
   onBrouillonUtilise?: () => void;
+  /** Ouvre un passage dans l'onglet Sources. */
+  onRelire?: (sourceId: string, passageId: string) => void;
 }) {
   const [fiches, setFiches] = useState<Fiche[]>([]);
+  const [pointsFaibles, setPointsFaibles] = useState<PointFaible[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [recto, setRecto] = useState("");
@@ -61,6 +72,10 @@ export function FichesPanel({
   const charger = useCallback(async () => {
     setErreur(null);
     setChargement(true);
+    // Encart facultatif : son échec ne bloque pas la liste des fiches.
+    fetchPointsFaibles(carnetId)
+      .then(setPointsFaibles)
+      .catch(() => setPointsFaibles([]));
     try {
       setFiches(await fetchFiches(carnetId));
     } catch (cause) {
@@ -138,6 +153,40 @@ export function FichesPanel({
 
   return (
     <div className="space-y-6">
+      {pointsFaibles.length > 0 ? (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="text-base font-semibold text-amber-950" id="titre-points-faibles">
+            Points faibles
+          </h2>
+          <p className="mt-1 text-sm text-amber-900">
+            Les fiches que vous ratez le plus souvent. Relire le passage du cours aide à les retenir.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {pointsFaibles.map((point) => (
+              <li className="rounded-xl bg-white p-3 text-sm text-slate-800" key={point.fiche_id}>
+                <p className="font-medium" id={`point-faible-${point.fiche_id}`}>
+                  {point.recto}
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Ratée {point.nb_echecs} fois sur {point.nb_revisions} révision{point.nb_revisions > 1 ? "s" : ""}
+                </p>
+                {point.source_id && point.passage_id && onRelire ? (
+                  <button
+                    // Nom distinct par fiche : texte visible, puis la question concernée.
+                    aria-labelledby={`relire-${point.fiche_id} point-faible-${point.fiche_id}`}
+                    className="mt-2 text-xs font-semibold text-indigo-700 underline"
+                    id={`relire-${point.fiche_id}`}
+                    onClick={() => onRelire(point.source_id as string, point.passage_id as string)}
+                    type="button"
+                  >
+                    Relire le passage{point.source_titre ? ` (${point.source_titre})` : ""}
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <form
         aria-labelledby="titre-nouvelle-fiche"
         className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"

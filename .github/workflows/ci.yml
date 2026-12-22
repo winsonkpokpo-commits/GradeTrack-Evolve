@@ -23,7 +23,7 @@ env:
 
 jobs:
   frontend:
-    name: Frontend (types, tests, build, audit)
+    name: Frontend (types, lint, tests, build, audit)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,6 +34,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       - run: npm run build
       - name: Vulnerabilites des dependances de production

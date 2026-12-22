@@ -1,6 +1,41 @@
 # GradeTrack Evolve
 ## Rapport d’état du projet et guide de reprise du codage
 
+## Mise à jour du 22 décembre 2026 — Carnet IA, maîtrise, CI et audit RLS
+
+Cette section remplace les états plus anciens ci-dessous quand ils se contredisent.
+
+**En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
+
+**Migrations** : `0001` à `0032` appliquées en ligne (confirmé par l’utilisateur et par `supabase/diagnostics/verifier_migrations_appliquees.sql`) ; `0033` et `0034` écrites, à appliquer. Les migrations à partir de `0023` sont rejouables.
+
+**Livré depuis la Phase 8** :
+- Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
+- Fiches en révision espacée (boîtes 1 à 5, date du Bénin) et quiz corrigé côté serveur (`0029`).
+- Génération IA des fiches et du quiz depuis une source, et « Demander à mon cours » : réponses tirées des seules sources, avec citations vers les passages (`0030`). Fournisseur : Cloudflare Workers AI, modèle `@cf/mistralai/mistral-small-3.1-24b-instruct`, offre gratuite. Variables Render `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_AI_TOKEN`. Quota partagé de 20 utilisations IA par élève et par jour. Seuls le texte du cours et la question sont envoyés, jamais nom, e-mail ou notes.
+- Points faibles (AI-3, sans migration) : les questions ratées au quiz deviennent automatiquement des fiches (sans doublon), et l’onglet Fiches liste les fiches les plus souvent ratées avec le passage à relire.
+- Maîtrise par matière (AI-5, `0031`) : objectif de moyenne privé par matière, note nécessaire au prochain devoir (coefficient habituel de la matière), fiches maîtrisées et à réviser, dernier quiz, carnets liés. Panneau en tête du tableau de bord élève.
+- Sécurité : `0032` retire six politiques RLS de `matiere` créées hors dépôt. L’une rendait les matières personnelles des élèves visibles de tous, deux autres laissaient tout compte ajouter une matière publique.
+
+**Garde-fous automatiques (CI GitHub Actions à chaque push)** : typecheck, ESLint (`npm run lint`, zéro avertissement), Vitest, build, audit npm, pytest, et tests SQL sur PGlite (`npm run test:sql` : migrations, rejeu des migrations rejouables, tests `supabase/tests/*.sql`). La CI vérifie aussi que `supabase/diagnostics/audit_politiques_rls.sql` décrit exactement les politiques des migrations : après toute migration qui touche aux politiques, lancer `npm run sql:audit` et committer le fichier régénéré.
+
+**Audit RLS de la base en ligne** : exécuter `supabase/diagnostics/audit_politiques_rls.sql` dans Supabase (lecture seule). Résultat attendu : aucune ligne. Chaque ligne signale une politique en trop ou manquante, une RLS désactivée ou une table inconnue.
+
+**Vérifications au 22 décembre 2026** : 228 tests pytest, 167 tests Vitest, typecheck, lint, build et tous les tests SQL passent.
+
+**Audit RLS du 22 décembre 2026** : sept politiques hors dépôt trouvées sur `classe` (`classe_owned_*`) et `parent` (`parent_insert/update/delete`, que `0020` devait supprimer) ; `0033` les retire.
+
+**Suppression de compte (`0034`)** : page `/compte` (lien « Mon compte » sous l’adresse e-mail, dans la barre latérale). Décisions de l’utilisateur : réservée aux comptes élève et parent (professeurs et admins passent par l’établissement), tout est supprimé y compris les notes saisies par un professeur, suppression immédiate après avoir tapé `SUPPRIMER`. La fonction `supprimer_mon_compte` vide d’abord les tables liées sans cascade, puis supprime le profil `public.utilisateur` et l’identifiant `auth.users` (pas de clé étrangère entre les deux).
+
+**Tests de charge** : cible fixée par l’utilisateur, environ 50 élèves simultanés. Script en lecture seule `npm run charge` (`scripts/charge/charge.mjs`) : parcours réaliste des pages élève avec pauses de lecture, sans écriture ni appel IA ; objectif p95 ≤ 1,5 s et moins de 1 % d’erreurs. Identifiants d’un compte élève de test dans `.env.charge.local` (ignoré par Git).
+
+**Reste à faire** :
+1. Appliquer `0033` et `0034` en ligne avec leurs tests, puis relancer l’audit RLS (attendu : aucune ligne).
+2. Lancer le test de charge contre l’API déployée et dimensionner l’hébergement du pilote à partir du résultat.
+3. Nettoyage des comptes de test en ligne.
+4. Côté professeur et parent : prochaines fonctionnalités.
+5. AI-4 (tutorat adaptatif) et AI-7 (pilote réel) : le pilote exige de quitter l’hébergement gratuit et les données synthétiques, et un vrai consentement.
+
 ## Mise à jour — invitations Parent, garde-fou de conversion et Google OAuth
 
 - L’utilisateur confirme l’exécution distante de `0015` à `0019`. Ne pas rejouer ni modifier `0019`; l’état complet du schéma distant n’est pas audité.
@@ -114,9 +149,14 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 | Phase 5 — disponibilité et plans d’étude | Code et migration 0010 vérifiés sur Supabase via la page élève | Créneaux hebdomadaires/ponctuels, plans et séances ; la page charge son état vide sans erreur. Les contraintes API/trigger protègent les créations. Le test pgTAP est préparé mais non exécuté. |
 | Phase 6 — ressources extrascolaires | Code et migration 0011 vérifiés sur Supabase via le catalogue | Deux ressources et leurs tags sont affichés ; feedback élève disponible. Tests ressources inclus dans les suites (5 backend, 4 UI) ; pgTAP non exécuté. |
 | Phase 7 — établissement, professeur, liaison et temps réel | Code livré; l’utilisateur confirme l’exécution de `0015` à `0017` | Les validations pgTAP de Phase 7 restent à exécuter sur un projet de test/staging. |
-| Phase 8 — parents, audit RLS, charge et migration d’hébergement | Parcours Parent/Google, audit RLS statique et préparation Vercel/Render réalisés localement | `0020` et pgTAP restent à appliquer/tester en staging. Le déploiement de prévisualisation est à faire manuellement après validation; essais de charge à définir et mesurer. Pré-bêta gratuite limitée aux données synthétiques. |
-| AI-0 — cadrage produit et architecture IA | À cadrer | Choisir la première matière et le groupe d’élèves ; décider consentement, stockage, suppression, limites de fichiers et frontière fournisseur avant d’envoyer des documents à un modèle. |
-| AI-1 à AI-7 — Notebook, ingestion/RAG, diagnostic, tutorat adaptatif, maîtrise, intégration et pilote | Pas de réalisation démontrée dans les éléments consultés | Construire des tranches verticales mesurables et liées aux sources ; ces travaux complètent les phases originales et ne les remplacent pas. |
+| Phase 8 — parents, audit RLS, charge et migration d’hébergement | Parents, consentement, déploiement Vercel/Render, CI et audit RLS automatisé livrés (mise à jour du 22 décembre 2026) | Restent : audit RLS en ligne à exécuter, suppression de compte (décisions produit en attente), nettoyage des comptes de test, tests de charge. Pré-bêta gratuite limitée aux données synthétiques. |
+| AI-0 — cadrage produit et architecture IA | Fait | Programme béninois collège/lycée, budget 0 €, Cloudflare Workers AI (Gemini écarté pour des mineurs), envoi limité au texte du cours et à la question. |
+| AI-1 et AI-2 — Notebook, ingestion, recherche et questions citées | Livrés (`0028`, `0030`) | Sources texte/lien/PDF, recherche plein texte, « Demander à mon cours » avec citations. |
+| AI-3 — génération et diagnostic | Livré | Fiches et quiz générés par l’IA ; questions ratées transformées en fiches ; points faibles avec passage à relire. |
+| AI-4 — tutorat adaptatif | À faire | |
+| AI-5 — maîtrise par matière | Livré (`0031`) | Objectif de moyenne et note nécessaire au prochain devoir, fiches maîtrisées et à réviser. |
+| AI-6 — intégration au tableau de bord | Livré | Fiches à réviser du jour et maîtrise par matière sur le tableau de bord. |
+| AI-7 — pilote réel | Plus tard | Exige un hébergement adapté aux vraies données d’élèves et un consentement réel. |
 
 ### Dette et risques à ne pas perdre de vue
 
@@ -131,12 +171,9 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 
 ## 4. Prochaine étape concrète
 
-1. Sur un projet Supabase de staging distinct, appliquer `0020_phase8_demande_lien_parent.sql` une fois, puis exécuter `supabase/tests/phase8_parent_consentement_test.sql` et `supabase/tests/phase8_parent_conversion_test.sql`. Ne pas rejouer `0019` et ne pas utiliser la production pour ces essais.
-2. Configurer Google OAuth et les Redirect URLs du site dans Supabase/Google Cloud, puis tester le parcours avec des comptes de test dédiés et des profils/données synthétiques.
-3. Après réussite des tests pgTAP, créer manuellement le projet Vercel et le service Render à partir de la configuration préparée. Limiter cette pré-bêta aux données synthétiques; aucune ressource d’hébergement n’a été créée par l’agent.
-4. Fixer la concurrence visée, puis mesurer latence et taux d’erreur sur l’environnement de prévisualisation; aucune charge cible n’est encore définie et aucun test de charge n’est revendiqué.
+Voir « Reste à faire » dans la mise à jour du 22 décembre 2026, en tête de ce document. Les étapes de cette section antérieures à décembre (staging `0020`, Google OAuth, création Vercel/Render) sont faites.
 
-Avant tout `db push`, réconcilier aussi les migrations `0009` à `0014` dans le ledger; cette dette historique ne bloque pas la configuration de prévisualisation, mais interdit un `db push` aveugle.
+Ne jamais lancer `supabase db push` : l’historique des migrations distantes n’est pas réconcilié, et toutes les migrations sont appliquées à la main par l’utilisateur.
 
 ### Décision produit — liaison scolaire avec consentement (Phase 7)
 

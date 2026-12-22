@@ -6,11 +6,13 @@ navigateur qu'après la remise de la copie.
 """
 from __future__ import annotations
 
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.core.errors import UpstreamError
+from app.db.rest_client import SupabaseRestClient
 from app.dependencies.auth import CurrentUserId, DataClient
 from app.schemas.etude import (
     CopieQuiz,
@@ -19,6 +21,7 @@ from app.schemas.etude import (
     FicheCreate,
     FicheRead,
     FicheUpdate,
+    PointFaibleRead,
     QuestionCreate,
     QuestionQuizRead,
     QuestionRead,
@@ -278,9 +281,130 @@ def correct_quiz(
             "nb_correctes": nb_correctes,
         },
     )
+    ratees = [questions[c.question_id] for c in corrections if not c.correcte]
     return ResultatQuizRead(
-        nb_questions=len(corrections), nb_correctes=nb_correctes, corrections=corrections
+        nb_questions=len(corrections),
+        nb_correctes=nb_correctes,
+        corrections=corrections,
+        fiches_creees=_fiches_depuis_erreurs(client, carnet_id, eleve_id, ratees),
     )
+
+
+def _verso_depuis_question(question: QuestionRead) -> str:
+    attendue = question.reponses_acceptees[0]
+    verso = f"Réponse : {attendue[:1].upper()}{attendue[1:]}"
+    if question.explication:
+        verso += f"\n\n{question.explication}"
+    return verso[:2000]
+
+
+def _fiches_depuis_erreurs(
+    client: SupabaseRestClient, carnet_id: UUID, eleve_id: str, ratees: list[QuestionRead]
+) -> int:
+    """Transforme les questions ratées en fiches, pour que la révision espacée
+    prenne le relais sans que l'élève ait rien à recopier.
+
+    Une question déjà présente en fiche (même recto) n'est pas dupliquée. Si
+    la limite de fiches est atteinte, le quiz reste corrigé : rien n'est créé.
+    """
+    if not ratees:
+        return 0
+    existantes = client.select_many(
+        "fiche", columns="recto", filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id}
+    )
+    deja = {normaliser(str(f["recto"])) for f in existantes}
+    nouvelles: list[dict[str, Any]] = []
+    for question in ratees:
+        cle = normaliser(question.enonce)
+        if cle in deja:
+            continue
+        deja.add(cle)
+        nouvelles.append(
+            {
+                "carnet_id": str(carnet_id),
+                "eleve_id": eleve_id,
+                "recto": question.enonce[:1000],
+                "verso": _verso_depuis_question(question),
+                "passage_id": str(question.passage_id) if question.passage_id else None,
+                "origine": question.origine,
+            }
+        )
+    if not nouvelles:
+        return 0
+    try:
+        client.insert_many("fiche", nouvelles)
+    except UpstreamError:
+        return 0
+    return len(nouvelles)
+
+
+# Une fiche est un point faible quand elle a été ratée au moins une fois et
+# réussie moins d'une fois sur deux.
+POINTS_FAIBLES_MAX = 5
+
+
+@router.get(
+    "/carnets/{carnet_id}/points-faibles",
+    response_model=list[PointFaibleRead],
+    summary="Fiches les plus souvent ratées, avec le passage à relire",
+)
+def list_points_faibles(
+    carnet_id: UUID, client: DataClient, current_user_id: CurrentUserId
+) -> list[PointFaibleRead]:
+    eleve_id = _eleve_id(client, current_user_id)
+    carnet_ou_404(client, carnet_id, eleve_id)
+    fiches = client.select_many(
+        "fiche",
+        columns="id,recto,nb_revisions,nb_reussites,passage_id",
+        filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id},
+    )
+    faibles = []
+    for fiche in fiches:
+        revisions = int(fiche["nb_revisions"])
+        echecs = revisions - int(fiche["nb_reussites"])
+        if echecs >= 1 and int(fiche["nb_reussites"]) * 2 < revisions:
+            faibles.append((echecs, revisions, fiche))
+    faibles.sort(key=lambda t: (-t[0], t[1] - t[0], str(t[2]["recto"]).casefold()))
+    faibles = faibles[:POINTS_FAIBLES_MAX]
+
+    # Passages et sources lus sous RLS : un passage supprimé disparaît du lien.
+    passages = {
+        str(p["id"]): p
+        for p in client.select_in(
+            "carnet_passage",
+            "id",
+            [str(f["passage_id"]) for _, _, f in faibles if f.get("passage_id")],
+            columns="id,source_id",
+            filters={"eleve_id": eleve_id},
+        )
+    }
+    sources = {
+        str(s["id"]): str(s["titre"])
+        for s in client.select_in(
+            "carnet_source",
+            "id",
+            sorted({str(p["source_id"]) for p in passages.values()}),
+            columns="id,titre",
+            filters={"eleve_id": eleve_id},
+        )
+    }
+
+    resultat = []
+    for echecs, revisions, fiche in faibles:
+        passage = passages.get(str(fiche.get("passage_id")))
+        source_id = str(passage["source_id"]) if passage else None
+        resultat.append(
+            PointFaibleRead(
+                fiche_id=fiche["id"],
+                recto=str(fiche["recto"]),
+                nb_revisions=revisions,
+                nb_echecs=echecs,
+                passage_id=fiche["passage_id"] if passage else None,
+                source_id=source_id,
+                source_titre=sources.get(source_id) if source_id else None,
+            )
+        )
+    return resultat
 
 
 @router.get(

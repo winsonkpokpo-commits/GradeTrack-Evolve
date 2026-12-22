@@ -700,7 +700,7 @@ export type Database = {
         };
       };
     };
-    Views: {};
+    Views: Record<string, never>;
     Functions: {
       creer_demande_lien_parent: {
         Args: { p_parent_email: string; p_lien: string };

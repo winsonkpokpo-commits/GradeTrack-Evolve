@@ -185,6 +185,20 @@ class ResultatQuizRead(BaseModel):
     nb_questions: int
     nb_correctes: int
     corrections: list[CorrectionQuestion]
+    # Questions ratées transformées en fiches à réviser (sans doublon).
+    fiches_creees: int = 0
+
+
+class PointFaibleRead(BaseModel):
+    """Fiche souvent ratée, avec le passage à relire s'il est connu."""
+
+    fiche_id: UUID
+    recto: str
+    nb_revisions: int
+    nb_echecs: int
+    passage_id: UUID | None = None
+    source_id: UUID | None = None
+    source_titre: str | None = None
 
 
 class TentativeRead(BaseModel):

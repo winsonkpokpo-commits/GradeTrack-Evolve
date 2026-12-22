@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
   GraduationCap,
@@ -77,7 +77,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
   const dialogueRef = useRef<HTMLDialogElement>(null);
   const dialogueRevocationRef = useRef<HTMLDialogElement>(null);
 
-  async function chargerDonnees() {
+  const chargerDonnees = useCallback(async () => {
     setChargement(true);
     setErreur(null);
     try {
@@ -97,11 +97,11 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
     } finally {
       setChargement(false);
     }
-  }
+  }, [mode]);
 
   useEffect(() => {
     void chargerDonnees();
-  }, [mode]);
+  }, [chargerDonnees]);
 
   async function soumettreInvitation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

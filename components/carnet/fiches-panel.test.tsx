@@ -2,11 +2,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { dateBenin, FichesPanel } from "@/components/carnet/fiches-panel";
-import { creerFiche, fetchFiches, supprimerFiche, type Fiche } from "@/lib/api/etude";
+import { creerFiche, fetchFiches, fetchPointsFaibles, supprimerFiche, type Fiche } from "@/lib/api/etude";
 
 vi.mock("@/lib/api/etude", () => ({
   creerFiche: vi.fn(),
   fetchFiches: vi.fn(),
+  fetchPointsFaibles: vi.fn(),
   supprimerFiche: vi.fn(),
   fetchRevisions: vi.fn(),
   reviserFiche: vi.fn(),
@@ -27,7 +28,39 @@ const FICHE: Fiche = {
 
 describe("FichesPanel", () => {
   afterEach(cleanup);
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchPointsFaibles).mockResolvedValue([]);
+  });
+
+  it("montre les points faibles et ouvre le passage à relire", async () => {
+    vi.mocked(fetchFiches).mockResolvedValue([FICHE]);
+    vi.mocked(fetchPointsFaibles).mockResolvedValue([
+      { fiche_id: "f1", recto: "Loi d’Ohm ?", nb_revisions: 4, nb_echecs: 3, passage_id: "p1", source_id: "s1", source_titre: "Électricité" },
+      { fiche_id: "f2", recto: "Unité ?", nb_revisions: 1, nb_echecs: 1, passage_id: null, source_id: null, source_titre: null },
+    ]);
+    const onRelire = vi.fn();
+    render(<FichesPanel carnetId="c1" onRelire={onRelire} />);
+
+    const titre = await screen.findByRole("heading", { name: "Points faibles" });
+    const section = titre.closest("section") as HTMLElement;
+    expect(section.textContent).toContain("Ratée 3 fois sur 4 révisions");
+    expect(section.textContent).toContain("Ratée 1 fois sur 1 révision");
+    const boutons = screen.getAllByRole("button", { name: /Relire le passage/ });
+    expect(boutons).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Relire le passage (Électricité) Loi d’Ohm ?" }));
+    expect(onRelire).toHaveBeenCalledWith("s1", "p1");
+  });
+
+  it("cache les points faibles s'il n'y en a pas ou si leur chargement échoue", async () => {
+    vi.mocked(fetchFiches).mockResolvedValue([FICHE]);
+    vi.mocked(fetchPointsFaibles).mockRejectedValue(new Error("hors ligne"));
+    render(<FichesPanel carnetId="c1" />);
+
+    expect(await screen.findByText("Loi d’Ohm ?")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Points faibles" })).toBeNull();
+    expect(screen.queryByText("hors ligne")).toBeNull();
+  });
 
   it("liste les fiches avec leur boîte et en ajoute une", async () => {
     vi.mocked(fetchFiches).mockResolvedValue([FICHE]);

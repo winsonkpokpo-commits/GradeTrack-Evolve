@@ -282,19 +282,27 @@ export function WorkspaceShell({
               isCompact ? "flex-col justify-center" : "justify-between"
             }`}
           >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white ring-2 ring-slate-800">
+            <Link
+              href="/compte"
+              className="flex min-w-0 items-center gap-2.5 rounded-lg p-1 transition hover:bg-slate-800/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white ring-2 ring-slate-800"
+              >
                 {getInitials(userEmail)}
               </span>
               {!isCompact ? (
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-white">
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-semibold text-white">
                     {userEmail ?? "Compte connecté"}
-                  </p>
-                  <p className="truncate text-xs text-slate-400">{roleLabel}</p>
-                </div>
-              ) : null}
-            </div>
+                  </span>
+                  <span className="block truncate text-xs text-slate-400">{roleLabel} · Mon compte</span>
+                </span>
+              ) : (
+                <span className="sr-only">Mon compte</span>
+              )}
+            </Link>
 
             <form action={logout}>
               <button

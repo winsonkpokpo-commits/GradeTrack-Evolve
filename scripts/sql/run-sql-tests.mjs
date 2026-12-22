@@ -9,46 +9,13 @@
 // est produit ; un test en DO-block echoue s'il leve une erreur.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { PGlite } from "@electric-sql/pglite";
-import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
-import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
+import { baseAvecMigrations, dossierMigrations, fichierAudit, listerMigrations, racine } from "./base.mjs";
 
-const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const dossierMigrations = path.join(racine, "supabase/migrations");
 const dossierTests = path.join(racine, "supabase/tests");
 const shim = fs.readFileSync(path.join(dossierTests, "support/pgtap_shim.sql"), "utf8");
 // Migrations ecrites pour etre rejouables (create or replace, if not exists...).
 const PREMIERE_MIGRATION_REJOUABLE = "0023";
-
-// Socle minimal imitant Supabase : schema auth, roles, privileges par defaut.
-const SOCLE_SUPABASE = `
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
-create schema auth;
-create schema extensions;
-create table auth.users (
-    id uuid primary key default gen_random_uuid(),
-    instance_id uuid, aud text, role text, email text, encrypted_password text,
-    email_confirmed_at timestamptz, confirmed_at timestamptz,
-    raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}',
-    created_at timestamptz default now(), updated_at timestamptz default now(),
-    is_anonymous boolean default false
-);
-create function auth.jwt() returns jsonb language sql stable as
-  $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
-create function auth.uid() returns uuid language sql stable as
-  $$ select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), auth.jwt() ->> 'sub')::uuid $$;
-create function auth.role() returns text language sql stable as
-  $$ select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), auth.jwt() ->> 'role') $$;
-grant usage on schema auth, extensions, public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-create publication supabase_realtime;
-`;
 
 function lignesTexte(resultats) {
   return resultats.flatMap((r) => r.rows.flatMap((ligne) => Object.values(ligne).map(String)));
@@ -56,25 +23,32 @@ function lignesTexte(resultats) {
 
 async function main() {
   const filtre = process.argv[2] ?? "";
-  const migrations = fs.readdirSync(dossierMigrations).filter((f) => f.endsWith(".sql")).sort();
+  const migrations = listerMigrations();
   const tests = fs
     .readdirSync(dossierTests)
     .filter((f) => f.endsWith(".sql") && f.includes(filtre))
     .sort();
 
-  const base = new PGlite({ extensions: { pgcrypto, unaccent } });
-  await base.exec(SOCLE_SUPABASE);
-  for (const fichier of migrations) {
-    try {
-      await base.exec(fs.readFileSync(path.join(dossierMigrations, fichier), "utf8"));
-    } catch (erreur) {
-      console.error(`ECHEC migration ${fichier} : ${erreur.message}`);
-      process.exit(1);
-    }
+  let base;
+  try {
+    base = await baseAvecMigrations();
+  } catch (erreur) {
+    console.error(`ECHEC ${erreur.message}`);
+    process.exit(1);
   }
   console.log(`${migrations.length} migrations appliquees.`);
 
   let echecs = 0;
+
+  // L'audit RLS doit decrire exactement les politiques des migrations.
+  const ecarts = (await base.query(fs.readFileSync(fichierAudit, "utf8"))).rows;
+  if (ecarts.length > 0) {
+    echecs += 1;
+    console.log("FAIL audit_politiques_rls.sql n'est plus a jour : lancez npm run sql:audit");
+    ecarts.forEach((e) => console.log(`       ${Object.values(e).join(" | ")}`));
+  } else {
+    console.log("ok   audit_politiques_rls.sql a jour");
+  }
 
   const rejeu = await base.clone();
   for (const fichier of migrations.filter((f) => f >= PREMIERE_MIGRATION_REJOUABLE)) {

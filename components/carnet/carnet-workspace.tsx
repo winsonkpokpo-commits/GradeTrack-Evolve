@@ -461,7 +461,15 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         </div>
       ) : onglet === "fiches" ? (
         <div aria-labelledby="onglet-fiches" id="panneau-fiches" role="tabpanel">
-          <FichesPanel brouillon={brouillon} carnetId={carnetId} onBrouillonUtilise={brouillonUtilise} />
+          <FichesPanel
+            brouillon={brouillon}
+            carnetId={carnetId}
+            onBrouillonUtilise={brouillonUtilise}
+            onRelire={(sourceId, passageId) => {
+              setOnglet("sources");
+              void ouvrir(sourceId, passageId);
+            }}
+          />
         </div>
       ) : onglet === "quiz" ? (
         <div aria-labelledby="onglet-quiz" id="panneau-quiz" role="tabpanel">

@@ -35,6 +35,7 @@ vi.mock("@/lib/api/carnets", async (importOriginal) => {
 vi.mock("@/lib/api/etude", () => ({
   creerFiche: vi.fn(),
   fetchFiches: vi.fn(),
+  fetchPointsFaibles: vi.fn(() => Promise.resolve([])),
   supprimerFiche: vi.fn(),
   fetchRevisions: vi.fn(),
   reviserFiche: vi.fn(),

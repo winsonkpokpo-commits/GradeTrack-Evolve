@@ -37,7 +37,7 @@ export function MaitrisePanel() {
   }
 
   return (
-    <section aria-labelledby="maitrise-titre" className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 id="maitrise-titre" className="text-lg font-semibold text-slate-900">
         Maîtrise par matière
       </h2>
@@ -129,7 +129,7 @@ function CarteMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onChange: (
         : "border-amber-200";
 
   return (
-    <li className={`rounded-2xl border ${ton} bg-white p-4`} aria-labelledby={`${id}-nom`}>
+    <li className={`rounded-2xl border ${ton} bg-white p-4`}>
       <div className="flex items-baseline justify-between gap-3">
         <h3 id={`${id}-nom`} className="font-semibold text-slate-900">
           {ligne.matiere_nom}

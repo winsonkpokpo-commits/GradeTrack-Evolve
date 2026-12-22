@@ -268,6 +268,13 @@ function SessionQuiz({ carnetId, onFin }: { carnetId: string; onFin: () => void 
       {resultat ? (
         <p className="rounded-xl bg-indigo-50 p-4 text-sm font-semibold text-indigo-900" role="status">
           Score : {resultat.nb_correctes}/{resultat.nb_questions}
+          {resultat.fiches_creees ? (
+            <span className="mt-1 block font-normal">
+              {resultat.fiches_creees === 1
+                ? "1 question ratée a été ajoutée à vos fiches à réviser."
+                : `${resultat.fiches_creees} questions ratées ont été ajoutées à vos fiches à réviser.`}
+            </span>
+          ) : null}
         </p>
       ) : null}
       <ol className="space-y-4">

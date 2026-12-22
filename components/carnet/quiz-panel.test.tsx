@@ -131,6 +131,31 @@ describe("QuizPanel", () => {
     expect(screen.getByText("Bonne réponse")).toBeTruthy();
   });
 
+  it("annonce les questions ratées ajoutées aux fiches", async () => {
+    vi.mocked(fetchQuestions).mockResolvedValue([QCM]);
+    vi.mocked(fetchQuiz).mockResolvedValue([
+      { id: "q2", type: "vrai_faux", enonce: "L’ohm mesure l’intensité.", choix: [] },
+    ]);
+    vi.mocked(corrigerQuiz).mockResolvedValue({
+      nb_questions: 1,
+      nb_correctes: 0,
+      corrections: [
+        { question_id: "q2", correcte: false, reponse_donnee: "vrai", reponse_attendue: "faux", explication: null, passage_id: null },
+      ],
+      fiches_creees: 1,
+    });
+    render(<QuizPanel carnetId="c1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Lancer le quiz" }));
+    const quiz = await screen.findByRole("form", { name: "Quiz" });
+    fireEvent.click(within(quiz).getByLabelText("Vrai"));
+    fireEvent.click(within(quiz).getByRole("button", { name: "Valider mes réponses" }));
+
+    const statut = await screen.findByRole("status");
+    await vi.waitFor(() => expect(statut.textContent).toContain("Score : 0/1"));
+    expect(statut.textContent).toContain("1 question ratée a été ajoutée à vos fiches à réviser.");
+  });
+
   it("demande confirmation avant de supprimer une question", async () => {
     vi.mocked(fetchQuestions).mockResolvedValue([QCM]);
     vi.mocked(supprimerQuestion).mockResolvedValue(undefined);
