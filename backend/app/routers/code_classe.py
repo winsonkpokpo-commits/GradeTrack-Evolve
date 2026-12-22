@@ -9,15 +9,17 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.errors import UpstreamError
 from app.dependencies.auth import CurrentUserId, DataClient
+from app.services.rpc_ecole import appeler, appeler_liste
 
 router = APIRouter(prefix="/classes", tags=["code-classe"])
 
 _MESSAGES = {
+    "annee_close": "L'année de cette classe est close : elle se consulte, mais ne se modifie plus.",
     "classe_non_geree": "Vous n'êtes pas autorisé à gérer cette classe.",
     "designation_reservee_admin": "Seul un administrateur de l'établissement désigne le professeur principal.",
     "professeur_hors_classe": "Ce professeur n'enseigne pas dans cette classe.",
@@ -93,22 +95,11 @@ class DesignationPrincipal(BaseModel):
 
 
 def _rpc(client: DataClient, nom: str, parametres: dict[str, Any]) -> Any:
-    try:
-        return client.rpc(nom, parametres)
-    except UpstreamError as exc:
-        details = exc.details or {}
-        code = str(details.get("upstream_code") or "")
-        message = _MESSAGES.get(str(details.get("upstream_details") or ""))
-        if message and code in {"PT403", "PT404", "PT409", "PT422"}:
-            raise HTTPException(status_code=int(code[2:]), detail=message) from exc
-        raise
+    return appeler(client, nom, parametres, _MESSAGES)
 
 
 def _rpc_liste(client: DataClient, nom: str, parametres: dict[str, Any]) -> list[dict[str, Any]]:
-    resultat = _rpc(client, nom, parametres)
-    if not isinstance(resultat, list):
-        raise UpstreamError(f"La RPC {nom} a renvoyé un résultat inattendu.")
-    return resultat
+    return appeler_liste(client, nom, parametres, _MESSAGES)
 
 
 # ---------------------------------------------------------------- Côté élève

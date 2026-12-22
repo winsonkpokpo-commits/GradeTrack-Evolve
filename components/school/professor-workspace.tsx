@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { CodeClassePanel } from "@/components/school/code-classe-panel";
+import { AnneeScolairePanel } from "@/components/school/annee-scolaire-panel";
 import { ChampsNiveauSerie } from "@/components/school/champs-niveau-serie";
 import {
   affecterProfesseurClasse,
@@ -98,7 +99,6 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
   const [showCreateClass, setShowCreateClass] = useState(false);
   const [newClassEtabId, setNewClassEtabId] = useState("");
   const [newClassNom, setNewClassNom] = useState("");
-  const [newClassAnnee, setNewClassAnnee] = useState("");
 
   const [profEmail, setProfEmail] = useState("");
   const [profSpecialite, setProfSpecialite] = useState("");
@@ -126,8 +126,9 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
   const [edtFin, setEdtFin] = useState("09:00");
   const [edtSalle, setEdtSalle] = useState("");
 
-  const chargerBase = useCallback(async () => {
-    setChargement(true);
+  // `silencieux` : actualise sans remplacer l'écran par l'état de chargement.
+  const chargerBase = useCallback(async (silencieux = false) => {
+    setChargement(!silencieux);
     setErreur(null);
     try {
       const [classesChargees, matieresChargees, etabsCharges] = await Promise.all([
@@ -140,7 +141,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
       setEtablissements(etabsCharges);
       setNewClassEtabId((prev) => prev || etabsCharges[0]?.id || "");
       setClasseId((prev) =>
-        classesChargees.some((c) => c.id === prev)
+        classesChargees.some((c) => c.id === prev && !c.annee_close)
           ? prev
           : (classesChargees[0]?.id ?? ""),
       );
@@ -244,11 +245,9 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
         nom: newClassNom.trim(),
         niveau: String(form.get("niveau") ?? ""),
         serie: String(form.get("serie") ?? "") || null,
-        annee_scolaire: newClassAnnee.trim() || null,
         appliquer_modele: form.get("appliquer_modele") === "on",
       });
       setNewClassNom("");
-      setNewClassAnnee("");
       setShowCreateClass(false);
       await chargerBase();
       return classe.referentiel_prerempli > 0
@@ -270,7 +269,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
       setProfSpecialite("");
       if (resultat.resultat === "invite") {
         await chargerInvitationsProf(classeId);
-        return `Invitation envoyée à ${email}. Cette personne deviendra professeur de la classe après l’avoir acceptée depuis son compte.`;
+        return `Invitation créée pour ${email}. GradeTrack n’envoie pas d’e-mail : prévenez cette personne. Elle se connecte, ou crée un compte, avec cette adresse, puis accepte sur son tableau de bord.`;
       }
       return "Professeur affecté à la classe.";
     }, "Professeur affecté à la classe.");
@@ -367,6 +366,9 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
     return map;
   }, [catalogueMatieres]);
 
+  const classeActive = classes.find((c) => c.id === classeId);
+  const anneeClose = classeActive?.annee_close ?? false;
+
   if (chargement) {
     return (
       <div className="space-y-4">
@@ -397,6 +399,18 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
         </p>
       ) : null}
 
+      {etablissements.map((etablissement) => (
+        <AnneeScolairePanel
+          key={etablissement.id}
+          etablissement={etablissement}
+          classes={classes}
+          onChange={() => {
+            // L'un après l'autre : le passage d'année change la classe affichée.
+            void chargerDetailsClasse(classeId).then(() => chargerBase(true));
+          }}
+        />
+      ))}
+
       {/* Sélecteur de classe + bouton Créer une classe */}
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
         <div className="min-w-60 flex-1">
@@ -418,6 +432,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
               classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.etablissement_nom} — {c.nom} ({c.niveau})
+                  {c.annee_close ? ` — ${c.annee_scolaire}, année close` : ""}
                 </option>
               ))
             )}
@@ -479,18 +494,6 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
             classeChamp={inputClass}
           />
           <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <label htmlFor="new-class-annee" className="mb-1 block text-xs font-semibold text-slate-700">
-                Année
-              </label>
-              <input
-                id="new-class-annee"
-                value={newClassAnnee}
-                onChange={(e) => setNewClassAnnee(e.target.value)}
-                placeholder="2026-2027"
-                className={inputClass}
-              />
-            </div>
             <button
               type="submit"
               disabled={envoi}
@@ -516,12 +519,18 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
 
       {classeId ? (
         <>
-          <CodeClassePanel
-            key={classeId}
-            classeId={classeId}
-            isAdmin={isAdmin}
-            onEleveAccepte={() => void chargerDetailsClasse(classeId)}
-          />
+          {anneeClose ? (
+            <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950">
+              Année {classeActive?.annee_scolaire} close : cette classe se consulte, mais ne se modifie plus.
+            </p>
+          ) : (
+            <CodeClassePanel
+              key={classeId}
+              classeId={classeId}
+              isAdmin={isAdmin}
+              onEleveAccepte={() => void chargerDetailsClasse(classeId)}
+            />
+          )}
 
           {/* KPIs classe */}
           <div className="grid gap-4 sm:grid-cols-4">
@@ -616,6 +625,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
           ) : null}
 
           {/* Onglet 1 : Notes officielles & Élèves */}
+          <fieldset disabled={anneeClose} className="contents">
           {onglet === "notes" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-notes" className="grid gap-6 xl:grid-cols-12">
               <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card xl:col-span-5">
@@ -1111,8 +1121,10 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
                     </div>
                     <p className="text-xs leading-5 text-slate-600">
                       Un professeur ou un admin de l’établissement est ajouté
-                      directement. Toute autre adresse reçoit une invitation, qui
-                      doit être acceptée depuis le compte correspondant.
+                      directement. Pour toute autre personne, une invitation l’attend
+                      sur son tableau de bord GradeTrack pendant 14 jours. Aucun
+                      e-mail ne part : prévenez-la vous-même. Si elle a déjà un
+                      compte Élève avec des notes, utilisez une autre adresse.
                     </p>
                     <form
                       onSubmit={soumettreAffectationProf}
@@ -1345,6 +1357,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
               </div>
             </section>
           ) : null}
+          </fieldset>
         </>
       ) : null}
     </div>

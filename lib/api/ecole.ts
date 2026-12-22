@@ -19,6 +19,8 @@ export type ClasseScolaireGeree = {
   nom: string;
   niveau: string;
   annee_scolaire: string | null;
+  serie?: string | null;
+  annee_close?: boolean;
 };
 
 export async function fetchInvitationsScolaires(): Promise<InvitationScolaire[]> {

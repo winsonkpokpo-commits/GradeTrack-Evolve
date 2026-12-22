@@ -36,6 +36,9 @@ vi.mock("@/lib/api/ecole", async () => {
 // Testé à part dans code-classe.test.tsx.
 vi.mock("@/components/school/code-classe-panel", () => ({ CodeClassePanel: () => null }));
 
+// Testé à part dans annee-scolaire.test.tsx.
+vi.mock("@/components/school/annee-scolaire-panel", () => ({ AnneeScolairePanel: () => null }));
+
 vi.mock("@/lib/api/notes", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api/notes")>(
     "@/lib/api/notes",
@@ -211,13 +214,24 @@ describe("ProfessorWorkspace", () => {
       }),
     );
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Invitation envoyée à nouveau@ecole.fr",
+      "Invitation créée pour nouveau@ecole.fr",
     );
     expect(
       await screen.findByRole("button", {
         name: "Annuler l’invitation de nouveau@ecole.fr",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("rend une classe d’année close consultable mais pas modifiable", async () => {
+    const classes = await ecoleApi.fetchClassesScolairesGerees();
+    vi.mocked(ecoleApi.fetchClassesScolairesGerees).mockResolvedValueOnce(
+      classes.slice(0, 1).map((c) => ({ ...c, annee_close: true })),
+    );
+    render(<ProfessorWorkspace isAdmin />);
+    expect(await screen.findByText(/Année 2026-2027 close/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Référentiel/ }));
+    expect(await screen.findByRole("button", { name: "Créer la période" })).toBeDisabled();
   });
 
   it("crée une classe de 2nde C avec son référentiel prérempli", async () => {
@@ -240,7 +254,6 @@ describe("ProfessorWorkspace", () => {
         nom: "2nde C1",
         niveau: "2nde",
         serie: "C",
-        annee_scolaire: null,
         appliquer_modele: true,
       }),
     );

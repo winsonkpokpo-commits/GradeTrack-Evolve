@@ -896,10 +896,13 @@ def list_class_official_notes(
     _classe_geree_ou_erreur(client, classe_id)
     inscriptions = client.select_many(
         "inscription_eleve_classe",
-        columns="id",
-        filters={"classe_id": str(classe_id), "statut": "actif"},
+        columns="id,statut",
+        filters={"classe_id": str(classe_id)},
     )
-    inscription_ids = {str(item["id"]) for item in inscriptions if "id" in item}
+    # « ancien » : élève d'une année close, dont les notes restent consultables.
+    inscription_ids = {
+        str(item["id"]) for item in inscriptions if item.get("statut") in ("actif", "ancien")
+    }
     if not inscription_ids:
         return []
 

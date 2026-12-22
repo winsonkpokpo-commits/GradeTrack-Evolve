@@ -182,6 +182,8 @@ def test_liste_classes_gerees_appelle_la_rpc(client_admin: TestClient) -> None:
         "nom": "3ème A",
         "niveau": "3ème",
         "annee_scolaire": "2025-2026",
+        "serie": None,
+        "annee_close": True,
     }
     base = _installer_client_ecole(client_admin, {}, rpc_result=[classe])
 

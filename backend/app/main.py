@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from app.core.errors import AppError
 from app.routers import (
     admin_onboarding,
+    annee_scolaire,
     carnet,
     compte,
     etude,
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
 
     application.include_router(matiere.router)
     application.include_router(admin_onboarding.router)
+    application.include_router(annee_scolaire.router)
     # Avant classe.router : « /classes/demandes » ne doit pas tomber sur « /classes/{classe_id} ».
     application.include_router(code_classe.router)
     application.include_router(classe.router)

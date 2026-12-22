@@ -68,6 +68,8 @@ class ClasseScolaireRead(BaseModel):
     nom: str
     niveau: str
     annee_scolaire: str | None = None
+    serie: str | None = None
+    annee_close: bool = False
 
 
 class AcceptationInvitationRead(BaseModel):

@@ -293,7 +293,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 <option value="" disabled>
                   Sélectionnez une classe
                 </option>
-                {classes.map((classe) => (
+                {classes.filter((classe) => !classe.annee_close).map((classe) => (
                   <option key={classe.id} value={classe.id}>
                     {classe.etablissement_nom} — {classe.nom} ({classe.niveau}
                     {classe.annee_scolaire ? `, ${classe.annee_scolaire}` : ""})
