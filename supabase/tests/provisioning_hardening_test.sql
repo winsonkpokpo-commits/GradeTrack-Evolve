@@ -36,6 +36,10 @@ begin
         'Existant',
         'eleve'::public.role_utilisateur
     );
+    -- Depuis 0026, un profil sans compte Auth et sans donnee est retire a la
+    -- reinscription ; celui-ci est reference, il doit donc etre conserve.
+    insert into public.notification (utilisateur_id, message)
+    values (v_existing_id, 'donnee qui reference le profil');
 
     insert into auth.users (id, email, raw_user_meta_data)
     values (
