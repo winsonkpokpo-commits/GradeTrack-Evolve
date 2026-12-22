@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { MessageCircleQuestion, Send } from "lucide-react";
 
-import { demanderAuCarnet, segmentsReponse, type Citation, type ReponseCarnet } from "@/lib/api/etude";
+import { ReponseCitee } from "@/components/carnet/reponse-citee";
+import { demanderAuCarnet, type Citation, type ReponseCarnet } from "@/lib/api/etude";
 
 export type Echange = { id: number; question: string; reponse: ReponseCarnet | null; erreur: string | null };
 
@@ -12,49 +13,6 @@ function messageErreur(erreur: unknown): string {
 }
 
 const EXEMPLES = ["Explique-moi la notion principale du cours.", "Quelles sont les définitions à retenir ?"];
-
-function Reponse({ reponse, onCitation }: { reponse: ReponseCarnet; onCitation: (c: Citation) => void }) {
-  return (
-    <div
-      className={`rounded-xl p-4 text-sm leading-6 ${
-        reponse.trouve ? "bg-slate-50 text-slate-800" : "bg-amber-50 text-amber-900"
-      }`}
-    >
-      <p className="whitespace-pre-line">
-        {segmentsReponse(reponse.reponse, reponse.citations).map((segment, index) =>
-          "texte" in segment ? (
-            <span key={index}>{segment.texte}</span>
-          ) : (
-            <button
-              aria-label={`Source ${segment.citation.numero} : ${segment.citation.source_titre}, passage ${segment.citation.ordre}`}
-              className="mx-0.5 inline-flex min-w-5 items-center justify-center rounded-md bg-indigo-100 px-1 align-baseline text-xs font-semibold text-indigo-800 hover:bg-indigo-200"
-              key={index}
-              onClick={() => onCitation(segment.citation)}
-              type="button"
-            >
-              {segment.citation.numero}
-            </button>
-          ),
-        )}
-      </p>
-      {reponse.citations.length > 0 ? (
-        <ol className="mt-3 space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">
-          {reponse.citations.map((citation) => (
-            <li key={citation.numero}>
-              <button
-                className="text-left hover:text-indigo-700 hover:underline"
-                onClick={() => onCitation(citation)}
-                type="button"
-              >
-                [{citation.numero}] {citation.source_titre} · passage {citation.ordre}
-              </button>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-    </div>
-  );
-}
 
 export function DemanderPanel({
   carnetId,
@@ -137,7 +95,7 @@ export function DemanderPanel({
                   {echange.question}
                 </p>
                 {echange.reponse ? (
-                  <Reponse onCitation={onCitation} reponse={echange.reponse} />
+                  <ReponseCitee onCitation={onCitation} reponse={echange.reponse} />
                 ) : echange.erreur ? (
                   <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{echange.erreur}</p>
                 ) : (

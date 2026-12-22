@@ -13,7 +13,15 @@ import {
   supprimerSource,
   type CarnetDetail,
 } from "@/lib/api/carnets";
-import { demanderAuCarnet, fetchFiches, fetchQuestions, fetchTentatives, genererDepuisSource } from "@/lib/api/etude";
+import {
+  demanderAuCarnet,
+  fetchFiches,
+  fetchPointsFaibles,
+  fetchQuestions,
+  fetchTentatives,
+  genererDepuisSource,
+  lancerEntrainement,
+} from "@/lib/api/etude";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
@@ -47,6 +55,8 @@ vi.mock("@/lib/api/etude", () => ({
   supprimerQuestion: vi.fn(),
   genererDepuisSource: vi.fn(),
   demanderAuCarnet: vi.fn(),
+  expliquerErreur: vi.fn(),
+  lancerEntrainement: vi.fn(),
   segmentsReponse: (texte: string) => [{ texte }],
 }));
 
@@ -77,6 +87,11 @@ describe("CarnetWorkspace", () => {
     vi.clearAllMocks();
     vi.mocked(fetchCarnet).mockResolvedValue(CARNET);
     vi.mocked(genererDepuisSource).mockResolvedValue({ nb_fiches: 8, nb_questions: 4, generations_restantes: 9 });
+    // Les onglets restent montés une fois ouverts : chaque test part de listes vides.
+    vi.mocked(fetchFiches).mockResolvedValue([]);
+    vi.mocked(fetchPointsFaibles).mockResolvedValue([]);
+    vi.mocked(fetchQuestions).mockResolvedValue([]);
+    vi.mocked(fetchTentatives).mockResolvedValue([]);
   });
 
   it("recherche, surligne les termes et ouvre le passage dans sa source", async () => {
@@ -286,6 +301,34 @@ describe("CarnetWorkspace", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Demander" }));
     expect(screen.getByText("Loi d'Ohm ?")).toBeTruthy();
+  });
+
+  it("lance l'entraînement des points faibles dans l'onglet Quiz, sans perdre les fiches", async () => {
+    vi.mocked(fetchFiches).mockResolvedValue([]);
+    vi.mocked(fetchQuestions).mockResolvedValue([]);
+    vi.mocked(fetchTentatives).mockResolvedValue([]);
+    vi.mocked(fetchPointsFaibles).mockResolvedValue([
+      { fiche_id: "f1", recto: "Unité de la tension", nb_revisions: 3, nb_echecs: 3, passage_id: "p1", source_id: "s1", source_titre: "Cours du 12 novembre" },
+    ]);
+    vi.mocked(lancerEntrainement).mockResolvedValue({
+      questions: [{ id: "n1", type: "vrai_faux", enonce: "La tension se mesure en volts.", choix: [] }],
+      utilisations_restantes: 15,
+    });
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Fiches" }));
+    fireEvent.change(await screen.findByLabelText("Question (recto)"), { target: { value: "Brouillon en cours" } });
+    fireEvent.click(await screen.findByRole("button", { name: "M’entraîner sur ces points (IA)" }));
+
+    const entrainement = await screen.findByRole("form", { name: "Entraînement ciblé" });
+    expect(screen.getByRole("tab", { name: "Quiz" })).toHaveAttribute("aria-selected", "true");
+    expect(within(entrainement).getByText("1. La tension se mesure en volts.")).toBeTruthy();
+    expect(lancerEntrainement).toHaveBeenCalledWith("c1");
+
+    // L'onglet Fiches est resté monté : le brouillon n'est pas perdu.
+    fireEvent.click(screen.getByRole("tab", { name: "Fiches" }));
+    expect((screen.getByLabelText("Question (recto)") as HTMLTextAreaElement).value).toBe("Brouillon en cours");
   });
 
   it("explique qu'un carnet est introuvable", async () => {

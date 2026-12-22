@@ -42,6 +42,7 @@ import {
   type TrimestreClasse,
 } from "@/lib/api/ecole";
 import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
+import { ClassOverview } from "@/components/school/class-overview";
 
 type ProfessorWorkspaceProps = {
   isAdmin?: boolean;
@@ -76,7 +77,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[]>([]);
   const [catalogueMatieres, setCatalogueMatieres] = useState<MatiereOption[]>([]);
   const [classeId, setClasseId] = useState("");
-  const [onglet, setOnglet] = useState<"notes" | "referentiel" | "edt">("notes");
+  const [onglet, setOnglet] = useState<"synthese" | "notes" | "referentiel" | "edt">("synthese");
 
   const [eleves, setEleves] = useState<EleveClasse[]>([]);
   const [maquette, setMaquette] = useState<MaquetteItem[]>([]);
@@ -547,20 +548,24 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
           <div
             role="tablist"
             aria-label="Sections de gestion de classe"
-            className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-card"
+            // Une seule ligne d'onglets, qui défile si l'écran est étroit.
+            className="flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-card sm:w-fit"
           >
             {[
+              { id: "synthese" as const, label: "Vue d’ensemble" },
               { id: "notes" as const, label: "Notes officielles & Élèves" },
               { id: "referentiel" as const, label: "Référentiel & Équipe" },
               { id: "edt" as const, label: "Emploi du temps officiel" },
             ].map((tab) => (
               <button
                 key={tab.id}
+                id={`onglet-prof-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={onglet === tab.id}
                 onClick={() => setOnglet(tab.id)}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                // Onglet choisi : fond sombre et soulignement (jamais la couleur seule).
+                className={`relative flex-none rounded-xl px-4 py-2 text-xs font-semibold transition aria-selected:after:absolute aria-selected:after:inset-x-4 aria-selected:after:bottom-1 aria-selected:after:border-b-2 aria-selected:after:border-white ${
                   onglet === tab.id
                     ? "bg-slate-950 text-white shadow-sm"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -577,9 +582,23 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
             </p>
           ) : null}
 
+          {/* Onglet 0 : Vue d'ensemble */}
+          {onglet === "synthese" ? (
+            <div role="tabpanel" aria-labelledby="onglet-prof-synthese">
+              <ClassOverview
+                eleves={eleves}
+                maquette={maquette}
+                matieresConnues={matiereNomMap}
+                notes={notes}
+                onSaisir={() => setOnglet("notes")}
+                trimestres={trimestres}
+              />
+            </div>
+          ) : null}
+
           {/* Onglet 1 : Notes officielles & Élèves */}
           {onglet === "notes" ? (
-            <div className="grid gap-6 xl:grid-cols-12">
+            <div role="tabpanel" aria-labelledby="onglet-prof-notes" className="grid gap-6 xl:grid-cols-12">
               <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card xl:col-span-5">
                 <h2 className="text-base font-semibold text-slate-900">
                   Saisir une note officielle
@@ -831,7 +850,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
 
           {/* Onglet 2 : Référentiel & Équipe */}
           {onglet === "referentiel" ? (
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div role="tabpanel" aria-labelledby="onglet-prof-referentiel" className="grid gap-6 lg:grid-cols-2">
               {/* Maquette pédagogique */}
               <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card space-y-4">
                 <div>
@@ -1123,7 +1142,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
 
           {/* Onglet 3 : Emploi du temps officiel */}
           {onglet === "edt" ? (
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card space-y-5">
+            <section role="tabpanel" aria-labelledby="onglet-prof-edt" className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card space-y-5">
               <div className="flex items-center gap-2.5">
                 <GraduationCap className="h-5 w-5 text-indigo-600" aria-hidden="true" />
                 <div>

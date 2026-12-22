@@ -113,6 +113,7 @@ describe("ProfessorWorkspace", () => {
   it("affiche la classe gérée et publie une note officielle", async () => {
     render(<ProfessorWorkspace />);
 
+    fireEvent.click(await screen.findByRole("tab", { name: "Notes officielles & Élèves" }));
     expect(await screen.findByLabelText("Élève inscrit")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Note (/20)"), {
       target: { value: "17" },
@@ -135,6 +136,43 @@ describe("ProfessorWorkspace", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Note officielle enregistrée.",
     );
+  });
+
+  it("ouvre sur la vue d’ensemble : moyennes et élèves à accompagner", async () => {
+    vi.mocked(ecoleApi.fetchNotesOfficiellesClasse).mockResolvedValue([
+      {
+        id: "n1",
+        eleve_id: "el-1",
+        inscription_id: "insc-1",
+        matiere_id: "m1",
+        trimestre_id: "t1",
+        valeur: 8,
+        coefficient: 1,
+        date_evaluation: "2026-10-12",
+        type_evaluation: "devoir",
+        commentaire: null,
+        saisie_par_utilisateur_id: "prof-1",
+      },
+    ]);
+    render(<ProfessorWorkspace />);
+
+    const onglet = await screen.findByRole("tab", { name: "Vue d’ensemble" });
+    expect(onglet).toHaveAttribute("aria-selected", "true");
+    const panneau = await screen.findByRole("tabpanel", { name: "Vue d’ensemble" });
+    expect(panneau).toHaveTextContent("Moyenne de la classe8/20");
+    expect(panneau).toHaveTextContent("Sous la moyenne");
+    expect(screen.getByRole("heading", { name: "Élèves à accompagner" }).parentElement).toHaveTextContent(
+      "Lina DupontPoint faible : Mathématiques (8/20)8/20",
+    );
+  });
+
+  it("propose de saisir une note quand la classe n’en a pas encore", async () => {
+    render(<ProfessorWorkspace />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Saisir une note officielle" }));
+
+    expect(screen.getByRole("tab", { name: "Notes officielles & Élèves" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByLabelText("Élève inscrit")).toBeInTheDocument();
   });
 
   it("invite un professeur hors équipe et liste l’invitation en attente", async () => {

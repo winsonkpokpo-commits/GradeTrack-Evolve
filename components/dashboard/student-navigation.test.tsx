@@ -1,7 +1,7 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudentNavigation } from "@/components/dashboard/student-navigation";
+import { StudentNavigation, StudentTabBar } from "@/components/dashboard/student-navigation";
 
 describe("StudentNavigation", () => {
   afterEach(cleanup);
@@ -57,5 +57,21 @@ describe("StudentNavigation", () => {
     expect(
       within(navigation).getByRole("link", { name: "Mon école" }),
     ).toHaveAttribute("aria-current", "page");
+  });
+});
+
+describe("StudentTabBar", () => {
+  afterEach(cleanup);
+
+  it("donne les pages du quotidien et ouvre le menu complet", () => {
+    const onMore = vi.fn();
+    render(<StudentTabBar currentPage="carnets" onMore={onMore} />);
+    const barre = screen.getByRole("navigation", { name: "Raccourcis de l’espace élève" });
+
+    expect(within(barre).getByRole("link", { name: "Carnets" })).toHaveAttribute("aria-current", "page");
+    expect(within(barre).getByRole("link", { name: "Révisions" })).toHaveAttribute("href", "/dashboard/revisions");
+    expect(within(barre).getByRole("link", { name: "Progression" })).not.toHaveAttribute("aria-current");
+    fireEvent.click(within(barre).getByRole("button", { name: "Plus" }));
+    expect(onMore).toHaveBeenCalledTimes(1);
   });
 });

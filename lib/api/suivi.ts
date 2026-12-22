@@ -20,6 +20,9 @@ export type NoteEnfant = {
   dateEvaluation: string;
   typeEvaluation: string;
   commentaire: string | null;
+  /** Noms lus via 0035 ; null si inconnus. */
+  matiereNom: string | null;
+  trimestreNom: string | null;
 };
 
 export type DemandeParent = {
@@ -55,6 +58,8 @@ type NoteApi = {
   date_evaluation: string;
   type_evaluation: string;
   commentaire: string | null;
+  matiere_nom?: string | null;
+  trimestre_nom?: string | null;
 };
 
 export async function fetchEnfantsSuivis(): Promise<EnfantSuivi[]> {
@@ -84,6 +89,8 @@ export async function fetchNotesEnfant(eleveId: string): Promise<NoteEnfant[]> {
     dateEvaluation: ligne.date_evaluation,
     typeEvaluation: ligne.type_evaluation,
     commentaire: ligne.commentaire,
+    matiereNom: ligne.matiere_nom ?? null,
+    trimestreNom: ligne.trimestre_nom ?? null,
   }));
 }
 

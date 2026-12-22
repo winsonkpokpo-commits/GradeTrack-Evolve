@@ -1,17 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Sparkles, Target, Trash2, XCircle } from "lucide-react";
 
+import { ReponseCitee } from "@/components/carnet/reponse-citee";
 import {
   corrigerQuiz,
   creerQuestion,
+  expliquerErreur,
   fetchQuestions,
   fetchQuiz,
   fetchTentatives,
+  lancerEntrainement,
   supprimerQuestion,
+  type Citation,
+  type CorrectionQuestion,
   type Question,
   type QuestionQuiz,
+  type ReponseCarnet,
   type ResultatQuiz,
   type Tentative,
   type TypeQuestion,
@@ -32,6 +38,15 @@ function BadgeIa() {
       IA
     </span>
   );
+}
+
+const TITRE_ENTRAINEMENT = "Entraînement ciblé";
+
+function texteFichesCreees(nombre: number | undefined): string {
+  if (!nombre) return "";
+  return nombre === 1
+    ? "1 question ratée a été ajoutée à vos fiches à réviser."
+    : `${nombre} questions ratées ont été ajoutées à vos fiches à réviser.`;
 }
 
 function messageErreur(erreur: unknown): string {
@@ -214,18 +229,48 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
   );
 }
 
-function SessionQuiz({ carnetId, onFin }: { carnetId: string; onFin: () => void }) {
-  const [questions, setQuestions] = useState<QuestionQuiz[] | null>(null);
+type Explication =
+  | { etat: "en_cours" }
+  | { etat: "ok"; reponse: ReponseCarnet }
+  | { etat: "erreur"; message: string };
+
+function SessionQuiz({
+  carnetId,
+  questionsImposees,
+  titre,
+  onFin,
+  onCitation,
+  onEntrainement,
+  onFichesCreees,
+}: {
+  carnetId: string;
+  /** Questions d'un entraînement ciblé ; sinon tout le quiz du carnet. */
+  questionsImposees?: QuestionQuiz[];
+  titre?: string;
+  onFin: () => void;
+  onCitation?: (citation: Citation) => void;
+  onEntrainement?: (questions: QuestionQuiz[]) => void;
+  onFichesCreees?: () => void;
+}) {
+  const [questions, setQuestions] = useState<QuestionQuiz[] | null>(questionsImposees ?? null);
   const [reponses, setReponses] = useState<Record<string, string>>({});
   const [resultat, setResultat] = useState<ResultatQuiz | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const [explications, setExplications] = useState<Record<string, Explication>>({});
+  const [entrainement, setEntrainement] = useState<{ enCours: boolean; erreur: string | null }>({
+    enCours: false,
+    erreur: null,
+  });
+  // Une seule zone d'annonce pour les lecteurs d'écran.
+  const [annonce, setAnnonce] = useState("");
 
   useEffect(() => {
+    if (questionsImposees) return;
     fetchQuiz(carnetId)
       .then(setQuestions)
       .catch((cause) => setErreur(messageErreur(cause)));
-  }, [carnetId]);
+  }, [carnetId, questionsImposees]);
 
   async function valider(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -233,16 +278,46 @@ function SessionQuiz({ carnetId, onFin }: { carnetId: string; onFin: () => void 
     setEnvoi(true);
     setErreur(null);
     try {
-      setResultat(
-        await corrigerQuiz(
-          carnetId,
-          questions.map((q) => ({ question_id: q.id, reponse: reponses[q.id] ?? "" })),
-        ),
+      const corrige = await corrigerQuiz(
+        carnetId,
+        questions.map((q) => ({ question_id: q.id, reponse: reponses[q.id] ?? "" })),
       );
+      setResultat(corrige);
+      setAnnonce(`Score : ${corrige.nb_correctes}/${corrige.nb_questions}. ${texteFichesCreees(corrige.fiches_creees)}`.trim());
+      if (corrige.fiches_creees) onFichesCreees?.();
     } catch (cause) {
       setErreur(messageErreur(cause));
     } finally {
       setEnvoi(false);
+    }
+  }
+
+  async function expliquer(correction: CorrectionQuestion) {
+    const id = correction.question_id;
+    setExplications((actuelles) => ({ ...actuelles, [id]: { etat: "en_cours" } }));
+    setAnnonce("L’IA relit votre cours…");
+    try {
+      const reponse = await expliquerErreur(carnetId, id, correction.reponse_donnee);
+      setExplications((actuelles) => ({ ...actuelles, [id]: { etat: "ok", reponse } }));
+      setAnnonce("Explication prête.");
+    } catch (cause) {
+      const message = messageErreur(cause);
+      setExplications((actuelles) => ({ ...actuelles, [id]: { etat: "erreur", message } }));
+      setAnnonce(message);
+    }
+  }
+
+  async function sEntrainer(questionIds: string[]) {
+    if (!onEntrainement) return;
+    setEntrainement({ enCours: true, erreur: null });
+    setAnnonce("L’IA prépare des questions sur vos erreurs…");
+    try {
+      const { questions: nouvelles } = await lancerEntrainement(carnetId, questionIds);
+      onEntrainement(nouvelles);
+    } catch (cause) {
+      const message = messageErreur(cause);
+      setEntrainement({ enCours: false, erreur: message });
+      setAnnonce(message);
     }
   }
 
@@ -258,28 +333,55 @@ function SessionQuiz({ carnetId, onFin }: { carnetId: string; onFin: () => void 
   }
 
   const corrections = new Map(resultat?.corrections.map((c) => [c.question_id, c]) ?? []);
+  const ratees = resultat?.corrections.filter((c) => !c.correcte).map((c) => c.question_id) ?? [];
 
   return (
     <form
-      aria-label="Quiz"
+      aria-label={titre ?? "Quiz"}
       className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
       onSubmit={(event) => void valider(event)}
     >
+      {titre ? (
+        <div>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Target className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+            {titre}
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            De nouvelles questions de l’IA sur les notions que vous ratez, tirées de vos sources.
+          </p>
+        </div>
+      ) : null}
       {resultat ? (
-        <p className="rounded-xl bg-indigo-50 p-4 text-sm font-semibold text-indigo-900" role="status">
-          Score : {resultat.nb_correctes}/{resultat.nb_questions}
-          {resultat.fiches_creees ? (
-            <span className="mt-1 block font-normal">
-              {resultat.fiches_creees === 1
-                ? "1 question ratée a été ajoutée à vos fiches à réviser."
-                : `${resultat.fiches_creees} questions ratées ont été ajoutées à vos fiches à réviser.`}
-            </span>
+        <div className="rounded-xl bg-indigo-50 p-4 text-sm text-indigo-900">
+          <p className="font-semibold">
+            Score : {resultat.nb_correctes}/{resultat.nb_questions}
+            {resultat.fiches_creees ? (
+              <span className="mt-1 block font-normal">{texteFichesCreees(resultat.fiches_creees)}</span>
+            ) : null}
+          </p>
+          {ratees.length > 0 && onEntrainement ? (
+            <div className="mt-3">
+              <button
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                disabled={entrainement.enCours}
+                onClick={() => void sEntrainer(ratees)}
+                type="button"
+              >
+                <Target className="h-4 w-4" aria-hidden="true" />
+                {entrainement.enCours ? "L’IA prépare vos questions…" : "M’entraîner sur mes erreurs (IA)"}
+              </button>
+              {entrainement.erreur ? (
+                <p className="mt-2 text-xs text-red-800">{entrainement.erreur}</p>
+              ) : null}
+            </div>
           ) : null}
-        </p>
+        </div>
       ) : null}
       <ol className="space-y-4">
         {questions.map((question, index) => {
           const correction = corrections.get(question.id);
+          const explication = explications[question.id];
           const nom = `reponse-${question.id}`;
           const options =
             question.type === "qcm"
@@ -336,6 +438,30 @@ function SessionQuiz({ carnetId, onFin }: { carnetId: string; onFin: () => void 
                     {correction.correcte ? "Bonne réponse" : `Réponse attendue : ${correction.reponse_attendue}`}
                   </p>
                   {correction.explication ? <p className="mt-1">{correction.explication}</p> : null}
+                  {!correction.correcte ? (
+                    explication?.etat === "ok" ? (
+                      <div className="mt-3">
+                        <ReponseCitee onCitation={onCitation} reponse={explication.reponse} />
+                      </div>
+                    ) : explication?.etat === "en_cours" ? (
+                      <p className="mt-2 text-xs text-red-800">L’IA relit votre cours…</p>
+                    ) : (
+                      <div className="mt-2">
+                        <button
+                          aria-label={`Comprendre mon erreur à la question ${index + 1}`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
+                          onClick={() => void expliquer(correction)}
+                          type="button"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          {explication?.etat === "erreur" ? "Réessayer l’explication" : "Comprendre mon erreur"}
+                        </button>
+                        {explication?.etat === "erreur" ? (
+                          <p className="mt-1 text-xs">{explication.message}</p>
+                        ) : null}
+                      </div>
+                    )
+                  ) : null}
                 </div>
               ) : null}
             </li>
@@ -365,17 +491,42 @@ function SessionQuiz({ carnetId, onFin }: { carnetId: string; onFin: () => void 
           {resultat ? "Terminer" : "Abandonner"}
         </button>
       </div>
+      <p aria-live="polite" className="sr-only" role="status">
+        {annonce}
+      </p>
     </form>
   );
 }
 
-export function QuizPanel({ carnetId }: { carnetId: string }) {
+type Session = { cle: number; questions?: QuestionQuiz[]; titre?: string };
+
+export function QuizPanel({
+  actualisation = 0,
+  carnetId,
+  entrainement = null,
+  onCitation,
+  onFichesCreees,
+}: {
+  /** Change quand des questions ont été créées ailleurs (IA) : recharge la liste. */
+  actualisation?: number;
+  carnetId: string;
+  /** Entraînement préparé ailleurs (points faibles) : lancé dès qu'il change. */
+  entrainement?: { cle: number; questions: QuestionQuiz[] } | null;
+  onCitation?: (citation: Citation) => void;
+  onFichesCreees?: () => void;
+}) {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [tentatives, setTentatives] = useState<Tentative[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [enCours, setEnCours] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (entrainement) {
+      setSession({ cle: entrainement.cle, questions: entrainement.questions, titre: TITRE_ENTRAINEMENT });
+    }
+  }, [entrainement]);
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -393,7 +544,7 @@ export function QuizPanel({ carnetId }: { carnetId: string }) {
 
   useEffect(() => {
     void charger();
-  }, [charger]);
+  }, [charger, actualisation]);
 
   async function retirer(questionId: string) {
     setErreur(null);
@@ -407,14 +558,22 @@ export function QuizPanel({ carnetId }: { carnetId: string }) {
     }
   }
 
-  if (enCours) {
+  if (session) {
     return (
       <SessionQuiz
         carnetId={carnetId}
+        key={session.cle}
+        onCitation={onCitation}
+        onEntrainement={(nouvelles) =>
+          setSession({ cle: Date.now(), questions: nouvelles, titre: TITRE_ENTRAINEMENT })
+        }
+        onFichesCreees={onFichesCreees}
         onFin={() => {
-          setEnCours(false);
+          setSession(null);
           void charger();
         }}
+        questionsImposees={session.questions}
+        titre={session.titre}
       />
     );
   }
@@ -429,7 +588,7 @@ export function QuizPanel({ carnetId }: { carnetId: string }) {
           <button
             className="min-h-9 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             disabled={questions.length === 0}
-            onClick={() => setEnCours(true)}
+            onClick={() => setSession({ cle: Date.now() })}
             type="button"
           >
             Lancer le quiz

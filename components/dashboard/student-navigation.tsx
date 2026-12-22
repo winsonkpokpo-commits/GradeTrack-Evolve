@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   GraduationCap,
   Layers,
+  Menu,
   NotebookPen,
 } from "lucide-react";
 
@@ -66,7 +67,7 @@ export function StudentNavigation({
                   onClick={onNavigate}
                   aria-current={current ? "page" : undefined}
                   title={collapsed ? label : undefined}
-                  className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
+                  className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:left-0.5 aria-[current=page]:before:border-l-[3px] aria-[current=page]:before:border-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
                     collapsed ? "justify-center px-2" : ""
                   } ${
                     current
@@ -120,6 +121,56 @@ export function StudentNavigation({
             </li>
           );
         })}
+      </ul>
+    </nav>
+  );
+}
+
+const raccourcis: { href: string; label: string; page: StudentPage; icon: typeof BarChart3 }[] = [
+  { href: "/dashboard", label: "Progression", page: "progression", icon: BarChart3 },
+  { href: "/dashboard/carnets", label: "Carnets", page: "carnets", icon: NotebookPen },
+  { href: "/dashboard/revisions", label: "Révisions", page: "revisions", icon: Layers },
+  { href: "/dashboard/notes", label: "Notes", page: "notes", icon: FileSpreadsheet },
+];
+
+/** Barre du bas sur téléphone : les pages du quotidien, à portée de pouce. */
+export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPage; onMore: () => void }) {
+  const ailleurs = !raccourcis.some((r) => r.page === currentPage);
+  const element =
+    "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 pb-1 pt-1.5 text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-700";
+  return (
+    <nav
+      aria-label="Raccourcis de l’espace élève"
+      className="barre-onglets-eleve fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden"
+    >
+      <ul className="mx-auto flex max-w-lg">
+        {raccourcis.map(({ href, label, page, icon: Icon }) => {
+          const courant = page === currentPage;
+          return (
+            <li className="flex flex-1" key={page}>
+              <Link
+                aria-current={courant ? "page" : undefined}
+                className={`${element} ${
+                  courant ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-900"
+                }`}
+                href={href}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+        <li className="flex flex-1">
+          <button
+            className={`${element} ${ailleurs ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-900"}`}
+            onClick={onMore}
+            type="button"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            Plus
+          </button>
+        </li>
       </ul>
     </nav>
   );

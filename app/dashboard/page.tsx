@@ -19,7 +19,7 @@ export default async function DashboardPage() {
   return (
     <WorkspaceShell
       title="Ma progression"
-      subtitle="Cockpit analytique, simulateur d’impact et recommandations personnalisées"
+      subtitle="Ce qui compte aujourd’hui, vos matières et vos progrès, en un coup d’œil."
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}

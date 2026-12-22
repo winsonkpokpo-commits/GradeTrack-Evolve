@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react";
 
 import { fetchRevisions, reviserFiche, type FicheAReviser, type ResultatRevision } from "@/lib/api/etude";
 
@@ -160,38 +160,115 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
   );
 }
 
-/** Encart du tableau de bord : nombre de fiches à réviser aujourd'hui. */
+/**
+ * Encart « Aujourd'hui » du tableau de bord. Toujours visible : un squelette
+ * réserve sa place pendant le chargement, puis il annonce les fiches dues ou
+ * invite à ajouter un cours. En cas d'erreur, il s'efface sans gêner la page.
+ */
 export function RevisionsDuJourCard() {
-  const [nombre, setNombre] = useState<number | null>(null);
+  const [etat, setEtat] = useState<number | "chargement" | "erreur">("chargement");
+  const [annonce, setAnnonce] = useState("");
 
   useEffect(() => {
     let actif = true;
+    // Le texte arrive après la zone : sinon le lecteur d'écran ne l'annonce pas.
+    const minuteur = setTimeout(() => {
+      if (actif) setAnnonce("Chargement des révisions du jour…");
+    }, 100);
     fetchRevisions()
       .then((revisions) => {
-        if (actif) setNombre(revisions.nombre);
+        if (actif) setEtat(revisions.nombre);
       })
-      // Encart facultatif : une erreur ne doit pas gêner le tableau de bord.
       .catch(() => {
-        if (actif) setNombre(null);
+        if (actif) setEtat("erreur");
+      })
+      .finally(() => {
+        clearTimeout(minuteur);
+        if (actif) setAnnonce("");
       });
     return () => {
       actif = false;
+      clearTimeout(minuteur);
     };
   }, []);
 
-  if (!nombre) return null;
+  if (etat === "erreur") return null;
+
+  const statut = (
+    <p className="sr-only" role="status">
+      {annonce}
+    </p>
+  );
+
+  if (etat === "chargement") {
+    return (
+      <div>
+        {statut}
+        <div
+          aria-busy="true"
+          aria-hidden="true"
+          className="skeleton flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4"
+          inert
+        >
+          <span className="skeleton-bloc grid h-11 w-11 shrink-0 place-items-center rounded-xl">
+            <Layers aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1 space-y-1 text-sm">
+            <p className="font-semibold">Révisions du jour</p>
+            <p>Quelques minutes suffisent.</p>
+          </span>
+          <span className="skeleton-bloc hidden rounded-full px-4 py-2 text-sm font-semibold sm:inline-flex">
+            Réviser
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  const aReviser = etat > 0;
   return (
-    <Link
-      className="flex items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900 transition hover:bg-indigo-100"
-      href="/dashboard/revisions"
-    >
-      <span>
-        <strong>
-          {nombre} fiche{nombre > 1 ? "s" : ""} à réviser aujourd’hui
-        </strong>{" "}
-        — quelques minutes suffisent.
-      </span>
-      <span className="font-semibold underline">Réviser</span>
-    </Link>
+    <div>
+      {statut}
+      <Link
+        className={`group flex items-center gap-4 rounded-2xl border p-4 text-sm transition ${
+          aReviser
+            ? "border-indigo-200 bg-gradient-to-r from-indigo-50 to-white text-indigo-950 hover:border-indigo-300"
+            : "border-slate-200 bg-white text-slate-800 hover:border-slate-300"
+        }`}
+        href={aReviser ? "/dashboard/revisions" : "/dashboard/carnets"}
+      >
+        <span
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
+            aReviser ? "bg-indigo-600 text-white" : "bg-emerald-100 text-emerald-700"
+          }`}
+        >
+          {aReviser ? (
+            <Layers aria-hidden="true" className="h-5 w-5" />
+          ) : (
+            <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
+          )}
+        </span>
+        <span className="min-w-0 flex-1 space-y-0.5">
+          <strong className="block font-semibold">
+            {aReviser
+              ? `${etat} fiche${etat > 1 ? "s" : ""} à réviser aujourd’hui`
+              : "Rien à réviser aujourd’hui"}
+          </strong>
+          <span className={`block ${aReviser ? "text-indigo-800" : "text-slate-600"}`}>
+            {aReviser
+              ? "Quelques minutes suffisent pour garder vos cours en tête."
+              : "Ajoutez un cours dans un carnet : l’IA prépare les fiches pour vous."}
+          </span>
+        </span>
+        <span
+          className={`hidden shrink-0 items-center gap-1 rounded-full px-4 py-2 font-semibold sm:inline-flex ${
+            aReviser ? "bg-indigo-600 text-white group-hover:bg-indigo-700" : "bg-slate-100 text-slate-800 group-hover:bg-slate-200"
+          }`}
+        >
+          {aReviser ? "Réviser" : "Mes carnets"}
+          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </span>
+      </Link>
+    </div>
   );
 }

@@ -226,6 +226,25 @@ def test_le_quiz_ne_montre_pas_les_reponses(client_eleve_a: TestClient, base: Fa
     assert questions[0]["choix"] == ["Noyau", "Mitochondrie"]
 
 
+def test_un_long_quiz_est_tire_au_hasard_a_dix_questions(
+    client_eleve_a: TestClient, base: FakeEtudeClient
+) -> None:
+    for numero in range(12):
+        base._tables["question_quiz"].append(
+            {"id": f"a5000000-0000-4000-8000-{numero:012d}", "carnet_id": CARNET_A, "eleve_id": ELEVE_A_ID,
+             "type": "vrai_faux", "enonce": f"Affirmation {numero}", "choix": [],
+             "reponses_acceptees": ["vrai"], "explication": None, "passage_id": None}
+        )
+    client = _brancher(client_eleve_a, base)
+
+    questions = client.get(f"/carnets/{CARNET_A}/quiz").json()
+
+    ids = [q["id"] for q in questions]
+    assert len(ids) == 10 == len(set(ids))
+    tous = {q["id"] for q in client.get(f"/carnets/{CARNET_A}/questions").json()}
+    assert set(ids) <= tous
+
+
 def test_corriger_une_copie_et_garder_le_score(client_eleve_a: TestClient, base: FakeEtudeClient) -> None:
     client = _brancher(client_eleve_a, base)
 

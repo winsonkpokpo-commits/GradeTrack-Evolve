@@ -51,7 +51,20 @@ export function MaitrisePanel() {
       {erreur ? (
         <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{erreur}</p>
       ) : lignes === null ? (
-        <p className="mt-4 text-sm text-slate-500">Chargement…</p>
+        <ul aria-busy="true" aria-hidden="true" className="skeleton mt-4 grid gap-4 md:grid-cols-2" inert>
+          {[0, 1].map((n) => (
+            <li key={n} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="w-1/3 font-semibold">Matière</h3>
+                <p className="w-1/4 text-sm">Moyenne</p>
+              </div>
+              <div className="mt-3 space-y-1 text-sm">
+                <p>Note à viser au prochain devoir</p>
+                <p>Fixer un objectif</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : lignes.length === 0 ? (
         <p className="mt-4 text-sm text-slate-600">
           Ajoutez une note ou{" "}

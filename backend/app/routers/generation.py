@@ -16,7 +16,18 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.errors import AppError, UpstreamError
 from app.db.rest_client import SupabaseRestClient
 from app.dependencies.auth import CurrentUserId, DataClient
-from app.schemas.etude import CitationRead, GenerationRead, QuestionCarnetCreate, ReponseCarnetRead
+from app.routers.etude import fiches_faibles
+from app.schemas.etude import (
+    CitationRead,
+    EntrainementCreate,
+    EntrainementRead,
+    ExplicationErreurCreate,
+    GenerationRead,
+    QuestionCarnetCreate,
+    QuestionQuizRead,
+    QuestionRead,
+    ReponseCarnetRead,
+)
 from app.services.carnet_acces import carnet_ou_404, traduire_erreur
 from app.services.eleve import get_profil_eleve
 from app.services.ia import (
@@ -24,12 +35,16 @@ from app.services.ia import (
     ClientIa,
     IaIndisponibleError,
     QuotaIaError,
+    ReponseCours,
     TEXTE_MAX,
     client_ia_depuis_env,
+    expliquer_erreur,
     generer,
+    generer_entrainement,
     repondre,
     requete_recherche,
 )
+from app.services.ressource import normaliser
 
 router = APIRouter(tags=["etude"])
 
@@ -134,10 +149,21 @@ _PAS_DE_SOURCE = (
 )
 
 
+_COLONNES_PASSAGE = "id,source_id,ordre,texte"
+
+
 def _passages_pour_question(
-    client: SupabaseRestClient, carnet_id: UUID, eleve_id: str, question: str
+    client: SupabaseRestClient,
+    carnet_id: UUID,
+    eleve_id: str,
+    question: str,
+    prioritaires: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Passages envoyés à l'IA : tout le carnet s'il est court, sinon les meilleurs résultats."""
+    """Passages envoyés à l'IA : tout le carnet s'il est court, sinon les meilleurs résultats.
+
+    Les passages ``prioritaires`` (ceux d'une question ratée, par exemple)
+    passent en tête s'ils appartiennent bien à ce carnet.
+    """
     sources = client.select_many(
         "carnet_source",
         columns="id,titre,nb_caracteres,created_at",
@@ -152,26 +178,39 @@ def _passages_pour_question(
         rang_source = {str(s["id"]): i for i, s in enumerate(sources)}
         passages = client.select_in(
             "carnet_passage", "source_id", list(titres),
-            columns="id,source_id,ordre,texte", filters={"eleve_id": eleve_id},
+            columns=_COLONNES_PASSAGE, filters={"eleve_id": eleve_id},
         )
         passages.sort(key=lambda p: (rang_source.get(str(p["source_id"]), 0), int(p["ordre"])))
     else:
         requete = requete_recherche(question)
-        if not requete:
-            return []
-        resultats = client.rpc(
-            "rechercher_carnet",
-            {"p_carnet_id": str(carnet_id), "p_requete": requete, "p_limite": _PASSAGES_RECHERCHE},
+        resultats = (
+            client.rpc(
+                "rechercher_carnet",
+                {"p_carnet_id": str(carnet_id), "p_requete": requete, "p_limite": _PASSAGES_RECHERCHE},
+            )
+            if requete
+            else None
         ) or []
         ordre = [str(r["passage_id"]) for r in resultats]
         lignes = {
             str(p["id"]): p
             for p in client.select_in(
                 "carnet_passage", "id", ordre,
-                columns="id,source_id,ordre,texte", filters={"eleve_id": eleve_id},
+                columns=_COLONNES_PASSAGE, filters={"eleve_id": eleve_id},
             )
         }
         passages = [lignes[i] for i in ordre if i in lignes]
+    if prioritaires:
+        deja = {str(p["id"]): p for p in passages}
+        manquants = [i for i in prioritaires if i not in deja]
+        for ligne in client.select_in(
+            "carnet_passage", "id", manquants, columns=_COLONNES_PASSAGE, filters={"eleve_id": eleve_id}
+        ):
+            if str(ligne["source_id"]) in titres:
+                deja[str(ligne["id"])] = ligne
+        tete = [deja[i] for i in dict.fromkeys(prioritaires) if i in deja]
+        ids_tete = {str(p["id"]) for p in tete}
+        passages = tete + [p for p in passages if str(p["id"]) not in ids_tete]
     choisis: list[dict[str, Any]] = []
     taille = 0
     for passage in passages:
@@ -212,6 +251,12 @@ def demander_au_carnet(
     if reponse is None:
         _rendre(client)
         raise IaIndisponibleError("L'IA n'a pas su formuler de réponse. Réessayez.")
+    return _reponse_citee(reponse, passages, restantes)
+
+
+def _reponse_citee(
+    reponse: ReponseCours, passages: list[dict[str, Any]], restantes: int
+) -> ReponseCarnetRead:
     citations = [
         CitationRead(
             numero=numero,
@@ -226,5 +271,152 @@ def demander_au_carnet(
         trouve=reponse.trouve,
         reponse=reponse.reponse,
         citations=citations,
+        utilisations_restantes=restantes,
+    )
+
+
+# ---------------------------------------------------- Tutorat adaptatif (AI-4)
+
+_PAS_DE_COURS_ERREUR = (
+    "Je ne trouve pas dans vos sources le passage du cours lié à cette question. "
+    "Ajoutez le cours qui en parle pour que je puisse expliquer l'erreur."
+)
+
+
+@router.post(
+    "/carnets/{carnet_id}/questions/{question_id}/expliquer",
+    response_model=ReponseCarnetRead,
+    summary="Expliquer une erreur de quiz à partir du cours (IA, réponse citée)",
+)
+def expliquer_erreur_quiz(
+    carnet_id: UUID,
+    question_id: UUID,
+    donnees: ExplicationErreurCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    client_ia: ClientIaDep,
+) -> ReponseCarnetRead:
+    if client_ia is None:
+        raise IaIndisponibleError("Les explications de l'IA ne sont pas encore activées sur ce serveur.")
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    carnet_ou_404(client, carnet_id, eleve_id)
+    ligne = client.select_one(
+        "question_quiz",
+        columns="*",
+        filters={"id": str(question_id), "carnet_id": str(carnet_id), "eleve_id": eleve_id},
+    )
+    if ligne is None:
+        raise HTTPException(status_code=404, detail="Question introuvable.")
+    question = QuestionRead.model_validate(ligne)
+    attendue = question.reponses_acceptees[0]
+    passages = _passages_pour_question(
+        client,
+        carnet_id,
+        eleve_id,
+        f"{question.enonce} {attendue}",
+        [str(question.passage_id)] if question.passage_id else None,
+    )
+    if not passages:
+        return ReponseCarnetRead(trouve=False, reponse=_PAS_DE_COURS_ERREUR)
+
+    restantes = _reserver(client)
+    try:
+        reponse = expliquer_erreur(
+            client_ia,
+            question.enonce,
+            question.choix,
+            donnees.reponse_donnee,
+            attendue,
+            [str(p["texte"]) for p in passages],
+        )
+    except AppError:
+        _rendre(client)
+        raise
+    if reponse is None:
+        _rendre(client)
+        raise IaIndisponibleError("L'IA n'a pas su expliquer cette erreur. Réessayez.")
+    return _reponse_citee(reponse, passages, restantes)
+
+
+@router.post(
+    "/carnets/{carnet_id}/entrainement",
+    response_model=EntrainementRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Créer de nouvelles questions sur ses erreurs ou ses points faibles (IA)",
+)
+def creer_entrainement(
+    carnet_id: UUID,
+    donnees: EntrainementCreate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    client_ia: ClientIaDep,
+) -> EntrainementRead:
+    if client_ia is None:
+        raise IaIndisponibleError("L'entraînement ciblé n'est pas encore activé sur ce serveur.")
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    carnet_ou_404(client, carnet_id, eleve_id)
+    existantes = client.select_many(
+        "question_quiz", columns="*", filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id}
+    )
+
+    # Notions à travailler : les questions ratées envoyées, sinon les points faibles.
+    notions: list[str] = []
+    prioritaires: list[str] = []
+    if donnees.question_ids:
+        par_id = {str(q["id"]): QuestionRead.model_validate(q) for q in existantes}
+        for question_id in dict.fromkeys(str(i) for i in donnees.question_ids):
+            question = par_id.get(question_id)
+            if question is None:
+                raise HTTPException(status_code=422, detail="Une question ne fait pas partie de ce carnet.")
+            notions.append(f"{question.enonce} → {question.reponses_acceptees[0]}")
+            if question.passage_id:
+                prioritaires.append(str(question.passage_id))
+    else:
+        for _, _, fiche in fiches_faibles(client, carnet_id, eleve_id):
+            notions.append(f"{fiche['recto']} → {str(fiche.get('verso') or '')[:300]}")
+            if fiche.get("passage_id"):
+                prioritaires.append(str(fiche["passage_id"]))
+    if not notions:
+        raise HTTPException(
+            status_code=422,
+            detail="Aucun point faible pour l'instant : faites un quiz ou révisez vos fiches d'abord.",
+        )
+
+    passages = _passages_pour_question(client, carnet_id, eleve_id, " ".join(notions), prioritaires)
+    if not passages:
+        raise HTTPException(
+            status_code=422,
+            detail="Ces notions ne sont liées à aucun passage de vos sources : ajoutez le cours correspondant.",
+        )
+
+    restantes = _reserver(client)
+    try:
+        questions = generer_entrainement(
+            client_ia, notions, [(str(p["id"]), str(p["texte"])) for p in passages]
+        )
+    except AppError:
+        _rendre(client)
+        raise
+    deja = {normaliser(str(q["enonce"])) for q in existantes}
+    nouvelles = []
+    for question in questions:
+        cle = normaliser(question.enonce)
+        if cle not in deja:
+            deja.add(cle)
+            nouvelles.append(question)
+    if not nouvelles:
+        _rendre(client)
+        raise IaIndisponibleError("L'IA n'a rien produit d'exploitable. Réessayez dans un instant.")
+
+    commun = {"carnet_id": str(carnet_id), "eleve_id": eleve_id, "origine": "ia"}
+    try:
+        lignes = client.insert_many(
+            "question_quiz", [commun | q.model_dump(mode="json") for q in nouvelles]
+        )
+    except UpstreamError as exc:
+        _rendre(client)
+        traduire_erreur(exc)
+    return EntrainementRead(
+        questions=[QuestionQuizRead.model_validate(ligne) for ligne in lignes],
         utilisations_restantes=restantes,
     )

@@ -8,7 +8,7 @@ import { ArrowLeft, ExternalLink, FileText, FileUp, Link2, Search, Sparkles, Tra
 import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel";
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
-import { genererDepuisSource } from "@/lib/api/etude";
+import { genererDepuisSource, type QuestionQuiz } from "@/lib/api/etude";
 import {
   ajouterLien,
   ajouterPdf,
@@ -236,10 +236,20 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   const [lecture, setLecture] = useState<{ source: SourceDetail; passageId: string | null } | null>(null);
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
   const [onglet, setOnglet] = useState<Onglet>("sources");
+  // Un onglet ouvert reste monté (caché) : un quiz en cours survit à la lecture d'une source.
+  const [visites, setVisites] = useState<Onglet[]>(["sources"]);
+  const [actualisationFiches, setActualisationFiches] = useState(0);
+  const [actualisationQuiz, setActualisationQuiz] = useState(0);
+  const [entrainement, setEntrainement] = useState<{ cle: number; questions: QuestionQuiz[] } | null>(null);
   const [brouillon, setBrouillon] = useState<BrouillonFiche | null>(null);
   const brouillonUtilise = useCallback(() => setBrouillon(null), []);
   const [echanges, setEchanges] = useState<Echange[]>([]);
   const [generation, setGeneration] = useState<{ etat: "en_cours" | "ok" | "erreur"; message: string } | null>(null);
+
+  function changerOnglet(suivant: Onglet) {
+    setOnglet(suivant);
+    setVisites((actuels) => (actuels.includes(suivant) ? actuels : [...actuels, suivant]));
+  }
 
   async function lancerGeneration(source: { id: string; titre: string }) {
     setGeneration({ etat: "en_cours", message: `L’IA prépare vos fiches et votre quiz depuis « ${source.titre} »…` });
@@ -251,6 +261,8 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         etat: "ok",
         message: `${fiches} et ${questions} créées depuis « ${source.titre} ». Les fiches sont déjà dans vos révisions du jour.`,
       });
+      setActualisationFiches((n) => n + 1);
+      setActualisationQuiz((n) => n + 1);
     } catch (cause) {
       setGeneration({ etat: "erreur", message: messageErreur(cause) });
     }
@@ -411,7 +423,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           <span className="flex gap-3 text-xs font-semibold">
             {generation.etat === "ok" ? (
               <>
-                <button className="underline" onClick={() => setOnglet("fiches")} type="button">
+                <button className="underline" onClick={() => changerOnglet("fiches")} type="button">
                   Voir les fiches
                 </button>
                 <Link className="underline" href="/dashboard/revisions">
@@ -431,14 +443,14 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
       <div aria-label="Sections du carnet" className="flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
         {ONGLETS.map((item) => (
           <button
-            aria-controls={`panneau-${item.id}`}
             aria-selected={onglet === item.id}
-            className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+            // Onglet choisi : fond blanc et soulignement (jamais la couleur seule).
+            className={`relative flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold aria-selected:after:absolute aria-selected:after:inset-x-4 aria-selected:after:bottom-0.5 aria-selected:after:border-b-2 aria-selected:after:border-indigo-600 ${
               onglet === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
             }`}
             id={`onglet-${item.id}`}
             key={item.id}
-            onClick={() => setOnglet(item.id)}
+            onClick={() => changerOnglet(item.id)}
             role="tab"
             type="button"
           >
@@ -447,36 +459,52 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         ))}
       </div>
 
-      {onglet === "demander" ? (
-        <div aria-labelledby="onglet-demander" id="panneau-demander" role="tabpanel">
+      {visites.includes("demander") ? (
+        <div aria-labelledby="onglet-demander" hidden={onglet !== "demander"} id="panneau-demander" role="tabpanel">
           <DemanderPanel
             carnetId={carnetId}
             echanges={echanges}
             onCitation={(citation) => {
-              setOnglet("sources");
+              changerOnglet("sources");
               void ouvrir(citation.source_id, citation.passage_id);
             }}
             onEchanges={setEchanges}
           />
         </div>
-      ) : onglet === "fiches" ? (
-        <div aria-labelledby="onglet-fiches" id="panneau-fiches" role="tabpanel">
+      ) : null}
+      {visites.includes("fiches") ? (
+        <div aria-labelledby="onglet-fiches" hidden={onglet !== "fiches"} id="panneau-fiches" role="tabpanel">
           <FichesPanel
+            actualisation={actualisationFiches}
             brouillon={brouillon}
             carnetId={carnetId}
             onBrouillonUtilise={brouillonUtilise}
+            onEntrainement={(questions) => {
+              setEntrainement({ cle: Date.now(), questions });
+              changerOnglet("quiz");
+            }}
             onRelire={(sourceId, passageId) => {
-              setOnglet("sources");
+              changerOnglet("sources");
               void ouvrir(sourceId, passageId);
             }}
           />
         </div>
-      ) : onglet === "quiz" ? (
-        <div aria-labelledby="onglet-quiz" id="panneau-quiz" role="tabpanel">
-          <QuizPanel carnetId={carnetId} />
+      ) : null}
+      {visites.includes("quiz") ? (
+        <div aria-labelledby="onglet-quiz" hidden={onglet !== "quiz"} id="panneau-quiz" role="tabpanel">
+          <QuizPanel
+            actualisation={actualisationQuiz}
+            carnetId={carnetId}
+            entrainement={entrainement}
+            onCitation={(citation) => {
+              changerOnglet("sources");
+              void ouvrir(citation.source_id, citation.passage_id);
+            }}
+            onFichesCreees={() => setActualisationFiches((n) => n + 1)}
+          />
         </div>
-      ) : (
-      <div aria-labelledby="onglet-sources" className="space-y-6" id="panneau-sources" role="tabpanel">
+      ) : null}
+      <div aria-labelledby="onglet-sources" className="space-y-6" hidden={onglet !== "sources"} id="panneau-sources" role="tabpanel">
       <form
         className="flex flex-col gap-2 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card sm:flex-row"
         onSubmit={(event) => void chercher(event)}
@@ -664,7 +692,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                       className="mt-2 block text-xs font-semibold text-indigo-700 underline-offset-2 hover:underline"
                       onClick={() => {
                         setBrouillon({ recto: "", verso: passage.texte.slice(0, 2000), passage_id: passage.id });
-                        setOnglet("fiches");
+                        changerOnglet("fiches");
                       }}
                       type="button"
                     >
@@ -682,7 +710,6 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         )}
       </div>
       </div>
-      )}
     </div>
   );
 }

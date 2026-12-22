@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, waitFor, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RevisionsDuJourCard, ReviewSession } from "@/components/revision/review-session";
@@ -84,11 +84,25 @@ describe("RevisionsDuJourCard", () => {
     expect(lien.getAttribute("href")).toBe("/dashboard/revisions");
   });
 
-  it("reste invisible sans fiche due ou en cas d'erreur", async () => {
+  it("invite à ajouter un cours quand rien n'est dû", async () => {
+    vi.mocked(fetchRevisions).mockResolvedValue({ nombre: 0, fiches: [] });
+    render(<RevisionsDuJourCard />);
+    const lien = await screen.findByRole("link", { name: /Rien à réviser aujourd’hui/ });
+    expect(lien.getAttribute("href")).toBe("/dashboard/carnets");
+  });
+
+  it("réserve sa place pendant le chargement, sans l'exposer aux lecteurs d'écran", () => {
+    vi.mocked(fetchRevisions).mockReturnValue(new Promise(() => {}));
+    const { container } = render(<RevisionsDuJourCard />);
+    const squelette = container.querySelector('[aria-busy="true"]');
+    expect(squelette?.getAttribute("aria-hidden")).toBe("true");
+    expect(squelette?.hasAttribute("inert")).toBe(true);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("s'efface en cas d'erreur", async () => {
     vi.mocked(fetchRevisions).mockRejectedValue(new Error("404"));
     const { container } = render(<RevisionsDuJourCard />);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(container.textContent).toBe("");
+    await waitFor(() => expect(container.textContent).toBe(""));
   });
 });

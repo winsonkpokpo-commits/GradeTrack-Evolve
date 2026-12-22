@@ -56,6 +56,13 @@ class NoteRead(NoteBase):
     saisie_par_utilisateur_id: UUID | None = None
 
 
+class NoteSuiviRead(NoteRead):
+    """Note vue par un parent, avec les noms de sa matière et de son trimestre."""
+
+    matiere_nom: str | None = None
+    trimestre_nom: str | None = None
+
+
 class NoteProvenanceRead(BaseModel):
     """Provenance d'une note officielle (inscription scolaire)."""
 

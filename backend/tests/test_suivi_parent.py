@@ -9,6 +9,8 @@ from tests.conftest import (
     ELEVE_A_ID,
     ELEVE_B_ID,
     ELEVES,
+    MATIERE_MATHS_ID,
+    MATIERES,
     NOTE_A1_ID,
     NOTES,
     UTILISATEUR_A,
@@ -38,6 +40,11 @@ class FakeParentClient(FakeSupabaseClient):
             }]
         if function_name == "lister_demandes_parent_eleve":
             return []
+        if function_name == "lister_libelles_suivi":
+            return [
+                {"genre": "matiere", "id": MATIERE_MATHS_ID, "nom": "Mathématiques", "date_debut": None},
+                {"genre": "matiere", "id": "d1000000-0000-4000-8000-0000000000ff", "nom": "Autre", "date_debut": None},
+            ]
         if function_name == "lister_parents_eleve":
             return [{
                 "utilisateur_parent_id": "d4000000-0000-4000-8000-000000000003",
@@ -86,6 +93,30 @@ def test_parent_actif_liste_son_enfant_et_ses_notes(client_eleve_a: TestClient) 
     notes = client_eleve_a.get(f"/suivi/enfants/{ELEVE_A_ID}/notes")
     assert notes.status_code == 200
     assert notes.json()[0]["id"] == NOTE_A1_ID
+    noms = {n["matiere_id"]: n["matiere_nom"] for n in notes.json()}
+    assert noms[MATIERE_MATHS_ID] == "Mathématiques"
+    assert ("lister_libelles_suivi", {"p_eleve_id": ELEVE_A_ID}) in database.rpc_calls
+
+
+def test_sans_0035_le_suivi_garde_les_noms_du_catalogue(client_eleve_a: TestClient) -> None:
+    parent_id = "d4000000-0000-4000-8000-000000000001"
+    database = FakeParentClient({
+        "utilisateur": [{"id": parent_id, "role": "parent"}],
+        "eleve": [dict(ligne) for ligne in ELEVES],
+        "parent": [{"utilisateur_id": parent_id, "eleve_id": ELEVE_A_ID, "lien": "mere", "statut": "actif"}],
+        "note": [dict(ligne) for ligne in NOTES],
+        "matiere": [dict(ligne) for ligne in MATIERES],
+    })
+    database.rpc_error = UpstreamError("404", details={"upstream_code": "PGRST202"})
+    client_eleve_a.app.dependency_overrides[get_data_client] = lambda: database
+    client_eleve_a.app.dependency_overrides[get_current_user_id] = lambda: parent_id
+
+    notes = client_eleve_a.get(f"/suivi/enfants/{ELEVE_A_ID}/notes")
+
+    assert notes.status_code == 200
+    noms = {n["matiere_id"]: n["matiere_nom"] for n in notes.json()}
+    attendus = {str(m["id"]): m["nom"] for m in MATIERES}
+    assert noms and all(noms[i] == attendus[i] for i in noms)
 
 
 def test_parent_sans_lien_actif_est_refuse(client_eleve_a: TestClient) -> None:

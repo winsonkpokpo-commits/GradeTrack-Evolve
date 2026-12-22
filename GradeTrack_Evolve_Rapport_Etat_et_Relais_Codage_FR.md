@@ -1,13 +1,13 @@
 # GradeTrack Evolve
 ## Rapport d’état du projet et guide de reprise du codage
 
-## Mise à jour du 22 décembre 2026 — Carnet IA, maîtrise, CI et audit RLS
+## Mise à jour du 22 décembre 2026 — Carnet IA, tutorat, vues professeur et parent, CI et audit RLS
 
 Cette section remplace les états plus anciens ci-dessous quand ils se contredisent.
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0032` appliquées en ligne (confirmé par l’utilisateur et par `supabase/diagnostics/verifier_migrations_appliquees.sql`) ; `0033` et `0034` écrites, à appliquer. Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0034` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`) ; `0035` écrite, à appliquer. Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -15,13 +15,17 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - Génération IA des fiches et du quiz depuis une source, et « Demander à mon cours » : réponses tirées des seules sources, avec citations vers les passages (`0030`). Fournisseur : Cloudflare Workers AI, modèle `@cf/mistralai/mistral-small-3.1-24b-instruct`, offre gratuite. Variables Render `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_AI_TOKEN`. Quota partagé de 20 utilisations IA par élève et par jour. Seuls le texte du cours et la question sont envoyés, jamais nom, e-mail ou notes.
 - Points faibles (AI-3, sans migration) : les questions ratées au quiz deviennent automatiquement des fiches (sans doublon), et l’onglet Fiches liste les fiches les plus souvent ratées avec le passage à relire.
 - Maîtrise par matière (AI-5, `0031`) : objectif de moyenne privé par matière, note nécessaire au prochain devoir (coefficient habituel de la matière), fiches maîtrisées et à réviser, dernier quiz, carnets liés. Panneau en tête du tableau de bord élève.
+- Tutorat adaptatif (AI-4, sans migration) : au quiz, « Comprendre mon erreur » explique la bonne réponse à partir du cours, avec citations (`POST /carnets/{id}/questions/{id}/expliquer`) ; « M’entraîner sur mes erreurs » et « M’entraîner sur ces points » (points faibles) génèrent jusqu’à 5 nouvelles questions ciblées (`POST /carnets/{id}/entrainement`). Les deux comptent dans le quota IA, remboursé en cas d’échec. Un quiz de plus de 10 questions est tiré au hasard à 10 questions. Les onglets du carnet restent montés une fois visités.
+- Professeur : onglet « Vue d’ensemble » par défaut dans l’espace professeur (moyenne de la classe, élèves à accompagner sous 10/20, notes saisies, élèves sans note, moyennes par matière avec repère 10/20, tableau complet). Calcul côté client dans `lib/classe/synthese.ts`.
+- Parent (`0035`) : résumé de l’enfant (moyenne générale, tendance, dernière note, moyenne par matière) et tableau des notes avec le nom de la matière et du trimestre. La fonction `lister_libelles_suivi` donne ces noms au parent lié et actif seulement ; sans `0035`, l’API retombe sur les noms du catalogue.
+- Confort : barre d’onglets en bas de l’écran élève sur téléphone (Progression, Carnets, Révisions, Notes, Plus), encart « Aujourd’hui » toujours visible sur le tableau de bord, squelettes de chargement sans décalage de mise en page.
 - Sécurité : `0032` retire six politiques RLS de `matiere` créées hors dépôt. L’une rendait les matières personnelles des élèves visibles de tous, deux autres laissaient tout compte ajouter une matière publique.
 
 **Garde-fous automatiques (CI GitHub Actions à chaque push)** : typecheck, ESLint (`npm run lint`, zéro avertissement), Vitest, build, audit npm, pytest, et tests SQL sur PGlite (`npm run test:sql` : migrations, rejeu des migrations rejouables, tests `supabase/tests/*.sql`). La CI vérifie aussi que `supabase/diagnostics/audit_politiques_rls.sql` décrit exactement les politiques des migrations : après toute migration qui touche aux politiques, lancer `npm run sql:audit` et committer le fichier régénéré.
 
 **Audit RLS de la base en ligne** : exécuter `supabase/diagnostics/audit_politiques_rls.sql` dans Supabase (lecture seule). Résultat attendu : aucune ligne. Chaque ligne signale une politique en trop ou manquante, une RLS désactivée ou une table inconnue.
 
-**Vérifications au 22 décembre 2026** : 228 tests pytest, 167 tests Vitest, typecheck, lint, build et tous les tests SQL passent.
+**Vérifications au 22 décembre 2026** : 242 tests pytest, 184 tests Vitest, typecheck, lint, build et tous les tests SQL passent.
 
 **Audit RLS du 22 décembre 2026** : sept politiques hors dépôt trouvées sur `classe` (`classe_owned_*`) et `parent` (`parent_insert/update/delete`, que `0020` devait supprimer) ; `0033` les retire.
 
@@ -30,11 +34,11 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 **Tests de charge** : cible fixée par l’utilisateur, environ 50 élèves simultanés. Script en lecture seule `npm run charge` (`scripts/charge/charge.mjs`) : parcours réaliste des pages élève avec pauses de lecture, sans écriture ni appel IA ; objectif p95 ≤ 1,5 s et moins de 1 % d’erreurs. Compte élève de test sans mot de passe à retenir : `npm run charge:preparer` tire une adresse `@gradetrack.test` (aucun e-mail envoyé) et un mot de passe, écrits dans `.env.charge.local` (ignoré par Git), et génère `scripts/charge/compte_charge.local.sql` (ignoré par Git, empreinte bcrypt seulement) qui crée le compte et des données fictives réalistes ; l’utilisateur l’exécute une fois dans Supabase. `npm run charge:nettoyer` supprime ensuite le compte par la suppression de compte de l’application.
 
 **Reste à faire** :
-1. Appliquer `0033` et `0034` en ligne avec leurs tests, puis relancer l’audit RLS (attendu : aucune ligne).
-2. Lancer le test de charge contre l’API déployée et dimensionner l’hébergement du pilote à partir du résultat.
-3. Nettoyage des comptes de test en ligne.
-4. Côté professeur et parent : prochaines fonctionnalités.
-5. AI-4 (tutorat adaptatif) et AI-7 (pilote réel) : le pilote exige de quitter l’hébergement gratuit et les données synthétiques, et un vrai consentement.
+1. Appliquer `0035` en ligne avec `supabase/tests/libelles_suivi_test.sql`, puis relancer l’audit RLS (attendu : aucune ligne).
+2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
+3. Nettoyage des comptes de test en ligne, par « Mon compte ».
+4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).
+5. AI-7 (pilote réel) : exige de quitter l’hébergement gratuit et les données synthétiques, et un vrai consentement.
 
 ## Mise à jour — invitations Parent, garde-fou de conversion et Google OAuth
 

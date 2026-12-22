@@ -6,6 +6,7 @@ navigateur qu'après la remise de la copie.
 """
 from __future__ import annotations
 
+import random
 from typing import Any
 from uuid import UUID
 
@@ -41,6 +42,8 @@ router = APIRouter(tags=["etude"])
 # une API déployée avant la migration ; les schémas de lecture filtrent.
 _FICHE_COLUMNS = "*"
 _QUESTION_COLUMNS = "*"
+# Nombre de questions posées par quiz, tirées au hasard quand le carnet en a plus.
+QUIZ_MAX = 10
 
 
 def _eleve_id(client: DataClient, current_user_id: str) -> str:
@@ -233,10 +236,11 @@ def delete_question(
 def get_quiz(
     carnet_id: UUID, client: DataClient, current_user_id: CurrentUserId
 ) -> list[QuestionQuizRead]:
-    return [
-        QuestionQuizRead.model_validate(q.model_dump())
-        for q in list_questions(carnet_id, client, current_user_id)
-    ]
+    questions = list_questions(carnet_id, client, current_user_id)
+    if len(questions) > QUIZ_MAX:
+        # Un quiz reste court : un tirage différent à chaque fois.
+        questions = random.sample(questions, QUIZ_MAX)
+    return [QuestionQuizRead.model_validate(q.model_dump()) for q in questions]
 
 
 def _est_correcte(question: QuestionRead, reponse: str) -> bool:
@@ -343,6 +347,25 @@ def _fiches_depuis_erreurs(
 POINTS_FAIBLES_MAX = 5
 
 
+def fiches_faibles(
+    client: SupabaseRestClient, carnet_id: UUID, eleve_id: str
+) -> list[tuple[int, int, dict[str, Any]]]:
+    """(échecs, révisions, fiche) des points faibles, les plus ratés d'abord."""
+    fiches = client.select_many(
+        "fiche",
+        columns="id,recto,verso,nb_revisions,nb_reussites,passage_id",
+        filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id},
+    )
+    faibles = []
+    for fiche in fiches:
+        revisions = int(fiche["nb_revisions"])
+        echecs = revisions - int(fiche["nb_reussites"])
+        if echecs >= 1 and int(fiche["nb_reussites"]) * 2 < revisions:
+            faibles.append((echecs, revisions, fiche))
+    faibles.sort(key=lambda t: (-t[0], t[1] - t[0], str(t[2]["recto"]).casefold()))
+    return faibles[:POINTS_FAIBLES_MAX]
+
+
 @router.get(
     "/carnets/{carnet_id}/points-faibles",
     response_model=list[PointFaibleRead],
@@ -353,19 +376,7 @@ def list_points_faibles(
 ) -> list[PointFaibleRead]:
     eleve_id = _eleve_id(client, current_user_id)
     carnet_ou_404(client, carnet_id, eleve_id)
-    fiches = client.select_many(
-        "fiche",
-        columns="id,recto,nb_revisions,nb_reussites,passage_id",
-        filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id},
-    )
-    faibles = []
-    for fiche in fiches:
-        revisions = int(fiche["nb_revisions"])
-        echecs = revisions - int(fiche["nb_reussites"])
-        if echecs >= 1 and int(fiche["nb_reussites"]) * 2 < revisions:
-            faibles.append((echecs, revisions, fiche))
-    faibles.sort(key=lambda t: (-t[0], t[1] - t[0], str(t[2]["recto"]).casefold()))
-    faibles = faibles[:POINTS_FAIBLES_MAX]
+    faibles = fiches_faibles(client, carnet_id, eleve_id)
 
     # Passages et sources lus sous RLS : un passage supprimé disparaît du lien.
     passages = {

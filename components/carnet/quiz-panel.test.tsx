@@ -5,21 +5,38 @@ import { QuizPanel } from "@/components/carnet/quiz-panel";
 import {
   corrigerQuiz,
   creerQuestion,
+  expliquerErreur,
   fetchQuestions,
   fetchQuiz,
   fetchTentatives,
+  lancerEntrainement,
   supprimerQuestion,
   type Question,
+  type ResultatQuiz,
 } from "@/lib/api/etude";
 
-vi.mock("@/lib/api/etude", () => ({
-  corrigerQuiz: vi.fn(),
-  creerQuestion: vi.fn(),
-  fetchQuestions: vi.fn(),
-  fetchQuiz: vi.fn(),
-  fetchTentatives: vi.fn(),
-  supprimerQuestion: vi.fn(),
-}));
+vi.mock("@/lib/api/etude", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/api/etude")>();
+  return {
+    segmentsReponse: original.segmentsReponse,
+    corrigerQuiz: vi.fn(),
+    creerQuestion: vi.fn(),
+    expliquerErreur: vi.fn(),
+    fetchQuestions: vi.fn(),
+    fetchQuiz: vi.fn(),
+    fetchTentatives: vi.fn(),
+    lancerEntrainement: vi.fn(),
+    supprimerQuestion: vi.fn(),
+  };
+});
+
+const RATEE: ResultatQuiz = {
+  nb_questions: 1,
+  nb_correctes: 0,
+  corrections: [
+    { question_id: "q2", correcte: false, reponse_donnee: "vrai", reponse_attendue: "faux", explication: null, passage_id: "p1" },
+  ],
+};
 
 const QCM: Question = {
   id: "q1",
@@ -121,7 +138,8 @@ describe("QuizPanel", () => {
     fireEvent.click(within(quiz).getByLabelText("Vrai"));
     fireEvent.click(within(quiz).getByRole("button", { name: "Valider mes réponses" }));
 
-    expect((await screen.findByText("Score : 1/2")).getAttribute("role")).toBe("status");
+    expect(await screen.findByText("Score : 1/2")).toBeTruthy();
+    await vi.waitFor(() => expect(screen.getByRole("status").textContent).toContain("Score : 1/2."));
     expect(corrigerQuiz).toHaveBeenCalledWith("c1", [
       { question_id: "q1", reponse: "Volt" },
       { question_id: "q2", reponse: "vrai" },
@@ -154,6 +172,89 @@ describe("QuizPanel", () => {
     const statut = await screen.findByRole("status");
     await vi.waitFor(() => expect(statut.textContent).toContain("Score : 0/1"));
     expect(statut.textContent).toContain("1 question ratée a été ajoutée à vos fiches à réviser.");
+  });
+
+  it("explique une erreur à partir du cours, avec ses sources", async () => {
+    vi.mocked(fetchQuestions).mockResolvedValue([QCM]);
+    vi.mocked(fetchQuiz).mockResolvedValue([{ id: "q2", type: "vrai_faux", enonce: "L’ohm mesure l’intensité.", choix: [] }]);
+    vi.mocked(corrigerQuiz).mockResolvedValue(RATEE);
+    vi.mocked(expliquerErreur).mockResolvedValue({
+      trouve: true,
+      reponse: "L’ohm est l’unité de la résistance [1].",
+      citations: [{ numero: 1, passage_id: "p1", source_id: "s1", source_titre: "Électricité", ordre: 2 }],
+      utilisations_restantes: 12,
+    });
+    const onCitation = vi.fn();
+    render(<QuizPanel carnetId="c1" onCitation={onCitation} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Lancer le quiz" }));
+    const quiz = await screen.findByRole("form", { name: "Quiz" });
+    fireEvent.click(within(quiz).getByLabelText("Vrai"));
+    fireEvent.click(within(quiz).getByRole("button", { name: "Valider mes réponses" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Comprendre mon erreur à la question 1" }));
+
+    expect(await screen.findByText("L’ohm est l’unité de la résistance")).toBeTruthy();
+    expect(expliquerErreur).toHaveBeenCalledWith("c1", "q2", "vrai");
+    await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("Explication prête."));
+    fireEvent.click(screen.getByRole("button", { name: "Source 1 : Électricité, passage 2" }));
+    expect(onCitation).toHaveBeenCalledWith(expect.objectContaining({ passage_id: "p1" }));
+    // Le quiz corrigé reste affiché : l'élève peut comprendre ses autres erreurs.
+    expect(screen.getByText("Réponse attendue : faux")).toBeTruthy();
+  });
+
+  it("propose de réessayer quand l’explication échoue", async () => {
+    vi.mocked(fetchQuestions).mockResolvedValue([QCM]);
+    vi.mocked(fetchQuiz).mockResolvedValue([{ id: "q2", type: "vrai_faux", enonce: "L’ohm mesure l’intensité.", choix: [] }]);
+    vi.mocked(corrigerQuiz).mockResolvedValue(RATEE);
+    vi.mocked(expliquerErreur).mockRejectedValue(new Error("Vous avez utilisé vos 20 utilisations de l'IA du jour."));
+    render(<QuizPanel carnetId="c1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Lancer le quiz" }));
+    fireEvent.click(within(await screen.findByRole("form", { name: "Quiz" })).getByRole("button", { name: "Valider mes réponses" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Comprendre mon erreur à la question 1" }));
+
+    expect(await screen.findByText("Vous avez utilisé vos 20 utilisations de l'IA du jour.", { selector: "p.mt-1" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Comprendre mon erreur à la question 1" }).textContent).toContain(
+      "Réessayer l’explication",
+    );
+  });
+
+  it("lance un entraînement ciblé sur les questions ratées", async () => {
+    vi.mocked(fetchQuestions).mockResolvedValue([QCM]);
+    vi.mocked(fetchQuiz).mockResolvedValue([{ id: "q2", type: "vrai_faux", enonce: "L’ohm mesure l’intensité.", choix: [] }]);
+    vi.mocked(corrigerQuiz).mockResolvedValue(RATEE);
+    vi.mocked(lancerEntrainement).mockResolvedValue({
+      questions: [{ id: "n1", type: "reponse_courte", enonce: "Quelle grandeur l’ohm mesure-t-il ?", choix: [] }],
+      utilisations_restantes: 11,
+    });
+    render(<QuizPanel carnetId="c1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Lancer le quiz" }));
+    fireEvent.click(within(await screen.findByRole("form", { name: "Quiz" })).getByRole("button", { name: "Valider mes réponses" }));
+    fireEvent.click(await screen.findByRole("button", { name: "M’entraîner sur mes erreurs (IA)" }));
+
+    const entrainement = await screen.findByRole("form", { name: "Entraînement ciblé" });
+    expect(lancerEntrainement).toHaveBeenCalledWith("c1", ["q2"]);
+    expect(within(entrainement).getByText("1. Quelle grandeur l’ohm mesure-t-il ?")).toBeTruthy();
+    // Les questions imposées ne rechargent pas tout le quiz.
+    expect(fetchQuiz).toHaveBeenCalledTimes(1);
+  });
+
+  it("démarre l’entraînement préparé depuis les points faibles", async () => {
+    vi.mocked(fetchQuestions).mockResolvedValue([QCM]);
+    const { rerender } = render(<QuizPanel carnetId="c1" />);
+    await screen.findByRole("button", { name: "Lancer le quiz" });
+
+    rerender(
+      <QuizPanel
+        carnetId="c1"
+        entrainement={{ cle: 1, questions: [{ id: "n1", type: "vrai_faux", enonce: "Le volt mesure la tension.", choix: [] }] }}
+      />,
+    );
+
+    const entrainement = await screen.findByRole("form", { name: "Entraînement ciblé" });
+    expect(within(entrainement).getByText("1. Le volt mesure la tension.")).toBeTruthy();
+    expect(fetchQuiz).not.toHaveBeenCalled();
   });
 
   it("demande confirmation avant de supprimer une question", async () => {

@@ -26,6 +26,7 @@ import {
 } from "@/lib/api/ecole";
 import {
   StudentNavigation,
+  StudentTabBar,
   type StudentPage,
 } from "@/components/dashboard/student-navigation";
 import { CommandPalette } from "@/components/layout/command-palette";
@@ -95,6 +96,7 @@ export function WorkspaceShell({
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname();
+  const barreEleve = role === "eleve" && !hideSidebarNav && Boolean(currentStudentPage);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeLinks, setActiveLinks] = useState<LiaisonScolaire[]>([]);
@@ -364,12 +366,12 @@ export function WorkspaceShell({
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Ouvrir le menu de navigation"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 lg:hidden"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 lg:hidden"
               >
                 <Menu className="h-4 w-4" />
               </button>
               <div className="min-w-0">
-                <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                <h1 className="text-balance text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
                   {title}
                 </h1>
                 {subtitle ? (
@@ -394,9 +396,16 @@ export function WorkspaceShell({
         </header>
 
         {/* Page Body */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main
+          className={`mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 ${
+            barreEleve ? "pb-28 lg:pb-6" : ""
+          }`}
+        >
           {children}
         </main>
+        {barreEleve && currentStudentPage ? (
+          <StudentTabBar currentPage={currentStudentPage} onMore={() => setMobileOpen(true)} />
+        ) : null}
         <SchoolRealtimeListener enabled={role === "eleve" && !hideSidebarNav} />
       </div>
     </div>

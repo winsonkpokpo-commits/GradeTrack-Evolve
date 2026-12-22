@@ -243,3 +243,26 @@ class ReponseCarnetRead(BaseModel):
     reponse: str
     citations: list[CitationRead] = Field(default_factory=list)
     utilisations_restantes: int | None = None
+
+
+class ExplicationErreurCreate(BaseModel):
+    """Réponse donnée par l'élève à une question ratée, pour l'expliquer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reponse_donnee: str = Field(default="", max_length=300)
+
+
+class EntrainementCreate(BaseModel):
+    """Entraînement ciblé : sur ces questions ratées, sinon sur les points faibles."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question_ids: list[UUID] = Field(default_factory=list, max_length=50)
+
+
+class EntrainementRead(BaseModel):
+    """Nouvelles questions créées par l'IA, posées sans leurs réponses."""
+
+    questions: list[QuestionQuizRead]
+    utilisations_restantes: int

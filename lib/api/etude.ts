@@ -203,3 +203,25 @@ export function segmentsReponse(
   if (debut < texte.length) segments.push({ texte: texte.slice(debut) });
   return segments;
 }
+
+/** Explication d'une erreur de quiz par l'IA, tirée du cours et citée. */
+export function expliquerErreur(
+  carnetId: string,
+  questionId: string,
+  reponseDonnee: string,
+): Promise<ReponseCarnet> {
+  return appelApi(`${carnet(carnetId)}/questions/${encodeURIComponent(questionId)}/expliquer`, {
+    method: "POST",
+    body: JSON.stringify({ reponse_donnee: reponseDonnee.slice(0, 300) }),
+  });
+}
+
+export type Entrainement = { questions: QuestionQuiz[]; utilisations_restantes: number };
+
+/** Nouvelles questions de l'IA sur ces questions ratées, sinon sur les points faibles du carnet. */
+export function lancerEntrainement(carnetId: string, questionIds: string[] = []): Promise<Entrainement> {
+  return appelApi(`${carnet(carnetId)}/entrainement`, {
+    method: "POST",
+    body: JSON.stringify({ question_ids: questionIds }),
+  });
+}

@@ -1,16 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Target, Trash2 } from "lucide-react";
 
 import { ReviewSession } from "@/components/revision/review-session";
 import {
   creerFiche,
   fetchFiches,
   fetchPointsFaibles,
+  lancerEntrainement,
   supprimerFiche,
   type Fiche,
   type PointFaible,
+  type QuestionQuiz,
 } from "@/lib/api/etude";
 
 const champ =
@@ -47,16 +49,22 @@ function libelleProchaine(date: string): string {
 }
 
 export function FichesPanel({
+  actualisation = 0,
   carnetId,
   brouillon,
   onBrouillonUtilise,
   onRelire,
+  onEntrainement,
 }: {
+  /** Change quand des fiches ont été créées ailleurs (IA, quiz) : recharge la liste. */
+  actualisation?: number;
   carnetId: string;
   brouillon?: BrouillonFiche | null;
   onBrouillonUtilise?: () => void;
   /** Ouvre un passage dans l'onglet Sources. */
   onRelire?: (sourceId: string, passageId: string) => void;
+  /** Nouvelles questions de l'IA sur les points faibles, à poser dans l'onglet Quiz. */
+  onEntrainement?: (questions: QuestionQuiz[]) => void;
 }) {
   const [fiches, setFiches] = useState<Fiche[]>([]);
   const [pointsFaibles, setPointsFaibles] = useState<PointFaible[]>([]);
@@ -68,6 +76,22 @@ export function FichesPanel({
   const [envoi, setEnvoi] = useState(false);
   const [revision, setRevision] = useState(false);
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
+  const [entrainement, setEntrainement] = useState<{ enCours: boolean; erreur: string | null }>({
+    enCours: false,
+    erreur: null,
+  });
+
+  async function sEntrainer() {
+    if (!onEntrainement) return;
+    setEntrainement({ enCours: true, erreur: null });
+    try {
+      const { questions } = await lancerEntrainement(carnetId);
+      setEntrainement({ enCours: false, erreur: null });
+      onEntrainement(questions);
+    } catch (cause) {
+      setEntrainement({ enCours: false, erreur: messageErreur(cause) });
+    }
+  }
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -87,7 +111,7 @@ export function FichesPanel({
 
   useEffect(() => {
     void charger();
-  }, [charger]);
+  }, [charger, actualisation]);
 
   // Fiche préparée depuis un passage de source.
   useEffect(() => {
@@ -185,6 +209,24 @@ export function FichesPanel({
               </li>
             ))}
           </ul>
+          {onEntrainement ? (
+            <div className="mt-4">
+              <button
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-950 disabled:opacity-60"
+                disabled={entrainement.enCours}
+                onClick={() => void sEntrainer()}
+                type="button"
+              >
+                <Target className="h-4 w-4" aria-hidden="true" />
+                {entrainement.enCours ? "L’IA prépare vos questions…" : "M’entraîner sur ces points (IA)"}
+              </button>
+              {entrainement.erreur ? (
+                <p className="mt-2 text-xs text-red-800" role="alert">
+                  {entrainement.erreur}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : null}
       <form

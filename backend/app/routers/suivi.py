@@ -1,14 +1,17 @@
 """Routes lecture seule Phase 8 pour les comptes Parent."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter
 
-from app.core.errors import ForbiddenError
+from app.core.errors import ForbiddenError, UpstreamError
 from app.dependencies.auth import CurrentUserId, DataClient
-from app.schemas.note import NoteRead
+from app.schemas.note import NoteSuiviRead
+
+_LOGGER = logging.getLogger("gradetrack.suivi")
 
 router = APIRouter(prefix="/suivi", tags=["suivi-parent"])
 
@@ -52,12 +55,31 @@ def lister_enfants(
     return resultat if isinstance(resultat, list) else []
 
 
-@router.get("/enfants/{eleve_id}/notes", response_model=list[NoteRead])
+def _libelles(
+    client: DataClient, eleve_id: str, lignes: list[dict[str, Any]]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Noms des matières et trimestres des notes de l'enfant (0035)."""
+    try:
+        libelles = client.rpc("lister_libelles_suivi", {"p_eleve_id": eleve_id}) or []
+    except UpstreamError as exc:
+        # 0035 absente : seuls les noms du catalogue sont lisibles sous RLS.
+        _LOGGER.warning("lister_libelles_suivi indisponible : %s", exc)
+        ids = sorted({str(l["matiere_id"]) for l in lignes})
+        libelles = [
+            {"genre": "matiere", "id": m["id"], "nom": m["nom"]}
+            for m in client.select_in("matiere", "id", ids, columns="id,nom")
+        ]
+    matieres = {str(l["id"]): str(l["nom"]) for l in libelles if l.get("genre") == "matiere"}
+    trimestres = {str(l["id"]): str(l["nom"]) for l in libelles if l.get("genre") == "trimestre"}
+    return matieres, trimestres
+
+
+@router.get("/enfants/{eleve_id}/notes", response_model=list[NoteSuiviRead])
 def lister_notes_enfant(
     eleve_id: UUID,
     client: DataClient,
     current_user_id: CurrentUserId,
-) -> list[NoteRead]:
+) -> list[NoteSuiviRead]:
     _verifier_parent(client, current_user_id)
     _lien_parent_actif(client, current_user_id, str(eleve_id))
 
@@ -70,4 +92,14 @@ def lister_notes_enfant(
         order="date_evaluation.desc",
         filters={"eleve_id": str(eleve_id)},
     )
-    return [NoteRead.model_validate(ligne) for ligne in lignes]
+    matieres, trimestres = _libelles(client, str(eleve_id), lignes) if lignes else ({}, {})
+    return [
+        NoteSuiviRead.model_validate(
+            ligne
+            | {
+                "matiere_nom": matieres.get(str(ligne["matiere_id"])),
+                "trimestre_nom": trimestres.get(str(ligne.get("trimestre_id"))),
+            }
+        )
+        for ligne in lignes
+    ]
