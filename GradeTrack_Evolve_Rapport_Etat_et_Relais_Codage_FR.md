@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0035` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`) ; `0036` écrite, à appliquer. Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0037` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -33,10 +33,10 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Tests de charge** : cible fixée par l’utilisateur, environ 50 élèves simultanés. Script en lecture seule `npm run charge` (`scripts/charge/charge.mjs`) : parcours réaliste des pages élève avec pauses de lecture, sans écriture ni appel IA ; objectif p95 ≤ 1,5 s et moins de 1 % d’erreurs. Compte élève de test sans mot de passe à retenir : `npm run charge:preparer` tire une adresse `@gradetrack.test` (aucun e-mail envoyé) et un mot de passe, écrits dans `.env.charge.local` (ignoré par Git), et génère `scripts/charge/compte_charge.local.sql` (ignoré par Git, empreinte bcrypt seulement) qui crée le compte et des données fictives réalistes ; l’utilisateur l’exécute une fois dans Supabase. `npm run charge:nettoyer` supprime ensuite le compte par la suppression de compte de l’application.
 
-**Pack établissement (E1, en cours)** : roadmap dans `GradeTrack_Evolve_Roadmap_Etablissement_FR.md`, ordre validé E1 → E2 → E3, règles de calcul béninoises vérifiées sur trois bulletins réels. Première tranche (`0036`) : profil d’établissement (Bénin, département, commune, trimestres ou semestres, modifiable par l’admin via `modifier_profil_etablissement`), série de classe, matières EFS et Conduite au catalogue, référentiel prérempli d’après le niveau et la série (`backend/app/services/modeles_referentiel.py`, modifiable ensuite).
+**Pack établissement (E1, en cours)** : roadmap dans `GradeTrack_Evolve_Roadmap_Etablissement_FR.md`, ordre validé E1 → E2 → E3, règles de calcul béninoises vérifiées sur trois bulletins réels. Première tranche (`0036`) : profil d’établissement (Bénin, département, commune, trimestres ou semestres, modifiable par l’admin via `modifier_profil_etablissement`), série de classe, matières EFS et Conduite au catalogue, référentiel prérempli d’après le niveau et la série (`backend/app/services/modeles_referentiel.py`, modifiable ensuite). Deuxième tranche (`0037`) : code de classe (8 caractères, renouvelable, fermable), demande de l’élève après aperçu de la classe, validation par l’admin ou le professeur principal, désignation du professeur principal par l’admin. Tables `code_classe` et `demande_classe` sans politique RLS : accès par fonctions uniquement. Le QR code n’est pas encore fait.
 
 **Reste à faire** :
-1. Appliquer `0036` en ligne avec `supabase/tests/etablissement_benin_test.sql`, **avant** de déployer l’API sur Render.
+1. `0037` est appliquée en ligne et son test est passé ; déployer l’API sur Render.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

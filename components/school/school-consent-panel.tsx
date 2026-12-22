@@ -242,7 +242,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
               Votre consentement reste nécessaire
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-slate-300">
-              Une invitation ne donne aucun accès à vos données. La liaison ne
+              Une invitation reçue par e-mail ne donne aucun accès à vos données. La liaison ne
               devient active qu’après votre acceptation avec le compte dont
               l’adresse e-mail vérifiée correspond à l’invitation.
             </p>

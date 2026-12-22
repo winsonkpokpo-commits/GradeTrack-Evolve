@@ -1,4 +1,4 @@
--- Diagnostic en lecture seule : indique, pour chaque migration 0001-0036,
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0037,
 -- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
 -- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
 -- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
@@ -57,6 +57,7 @@ from (values
     ('0033', not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'parent' and policyname = 'parent_delete'), 'politiques orphelines de classe et parent retirees'),
     ('0034', to_regprocedure('public.supprimer_mon_compte(text)') is not null, 'suppression de son compte'),
     ('0035', to_regprocedure('public.lister_libelles_suivi(uuid)') is not null, 'noms des matieres pour le suivi parent'),
-    ('0036', to_regprocedure('public.modifier_profil_etablissement(uuid, text, text, text, text, text, text)') is not null, 'profil d''etablissement beninois')
+    ('0036', to_regprocedure('public.modifier_profil_etablissement(uuid, text, text, text, text, text, text)') is not null, 'profil d''etablissement beninois'),
+    ('0037', to_regprocedure('public.traiter_demande_classe(uuid, boolean)') is not null, 'code de classe et professeur principal')
 ) as v(migration, present, verifie)
 order by migration;

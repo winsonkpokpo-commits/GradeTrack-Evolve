@@ -170,8 +170,8 @@ Bulletins fournis par l’utilisateur : 2nde C (1er trimestre), Tle D (1er trime
 - **Moyennes par groupe** : littéraires (français, anglais, philosophie, histoire-géographie), scientifiques (maths, PCT, SVT), autres (EFS, EPS, conduite), chacune pondérée par les coefficients.
 - **Moyenne générale** en chiffres et en lettres (« ONZE VIRGULE TRENTE »).
 - **Résultats de la classe** : plus forte moyenne, plus faible moyenne, moyenne de la classe.
-- **Distinctions et sanctions** : cases à cocher tableau d’honneur, encouragements, félicitations, avertissement, blâme. Observé : 11,30 → aucune ; 13,39 → tableau d’honneur et encouragements ; 14,12 → les trois. Seuils par défaut proposés, cohérents avec ces trois cas : tableau d’honneur ≥ 12, encouragements ≥ 13, félicitations ≥ 14. Avertissement et blâme : décidés par le conseil, sans seuil automatique.
-- **Appréciations automatiques par matière**, d’après les moyennes observées : Excellent ≥ 18, Très bien ≥ 16, Bien ≥ 14, Assez-bien ≥ 12, Passable ≥ 10, Insuffisant ≥ 8, Médiocre ≥ 7, Très faible en dessous. Les deux dernières bornes sont à confirmer (7,67 → Médiocre, 6,83 → Très faible).
+- **Distinctions et sanctions** : cases à cocher tableau d’honneur, encouragements, félicitations, avertissement, blâme. Observé : 11,30 → aucune ; 13,39 → tableau d’honneur et encouragements ; 14,12 → les trois. Seuils par défaut validés par l’utilisateur : tableau d’honneur ≥ 12, encouragements ≥ 13, félicitations ≥ 14. Avertissement et blâme : décidés par le conseil, sans seuil automatique.
+- **Appréciations automatiques par matière**, d’après les moyennes observées : Excellent ≥ 18, Très bien ≥ 16, Bien ≥ 14, Assez-bien ≥ 12, Passable ≥ 10, Insuffisant ≥ 8, Médiocre ≥ 7, Très faible en dessous. Bornes validées par l’utilisateur (7,67 → Médiocre, 6,83 → Très faible).
 - **Bilan annuel** (dernier trimestre) : moyenne et rang de chaque trimestre, moyenne et rang annuels, plus faible et plus forte moyenne annuelle de la classe, décision du conseil des professeurs (« Passe en classe supérieure »).
 - **Mise en page** : en-tête République du Bénin et ministère, nom, adresse et logo de l’établissement, année, classe, effectif, nom, prénoms, matricule et photo de l’élève ; appréciation et signature du professeur principal ; appréciation et signature du chef d’établissement ; mention « Conserver précieusement ce bulletin. Aucun double ne sera établi. »
 - **Coefficients réels de cet établissement** : 2nde C — français 1, anglais 2, EFS 1, histoire-géographie 1, philosophie 2, maths 3, PCT 3, SVT 3, EPS 1, conduite 1 (total 18). 1re et Tle D — français 2, anglais 2, EFS 1, histoire-géographie 2, philosophie 2, maths 4, PCT 4, SVT 5, EPS 1, conduite 1 (total 24). Ils diffèrent déjà de la règle « autres matières à 2 » : les modèles doivent rester modifiables.
@@ -180,7 +180,7 @@ Bulletins fournis par l’utilisateur : 2nde C (1er trimestre), Tle D (1er trime
 ## Décisions à valider
 
 1. **Ordre** : validé, E1 → E2 → E3.
-2. **Règles de calcul** : réglées, et vérifiées sur trois bulletins réels. Reste à confirmer : les bornes Médiocre et Très faible.
+2. **Règles de calcul** : réglées, et vérifiées sur trois bulletins réels. Seuils et appréciations validés.
 3. **Coefficients** : modèles préremplis ci-dessus, modifiables. Les trous (4e, 3e, A2, B) seront saisis une fois par l’établissement pilote.
 3 bis. **Trimestres ou semestres** : réglé. Choix par établissement (privé en trimestres, public en semestres), intégré à E1 au lieu d’attendre E8.
 4. **Entrée des élèves** : code de classe avec validation par l’admin ou le professeur principal, plutôt que l’invitation par e-mail. D’accord ?

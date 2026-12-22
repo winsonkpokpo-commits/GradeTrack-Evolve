@@ -33,6 +33,9 @@ vi.mock("@/lib/api/ecole", async () => {
   };
 });
 
+// Testé à part dans code-classe.test.tsx.
+vi.mock("@/components/school/code-classe-panel", () => ({ CodeClassePanel: () => null }));
+
 vi.mock("@/lib/api/notes", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api/notes")>(
     "@/lib/api/notes",

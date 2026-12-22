@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { CodeClassePanel } from "@/components/school/code-classe-panel";
 import { ChampsNiveauSerie } from "@/components/school/champs-niveau-serie";
 import {
   affecterProfesseurClasse,
@@ -515,6 +516,13 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
 
       {classeId ? (
         <>
+          <CodeClassePanel
+            key={classeId}
+            classeId={classeId}
+            isAdmin={isAdmin}
+            onEleveAccepte={() => void chargerDetailsClasse(classeId)}
+          />
+
           {/* KPIs classe */}
           <div className="grid gap-4 sm:grid-cols-4">
             <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">

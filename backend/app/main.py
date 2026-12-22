@@ -16,6 +16,7 @@ from app.routers import (
     generation,
     maitrise,
     classe,
+    code_classe,
     famille,
     matiere,
     note,
@@ -60,6 +61,8 @@ def create_app() -> FastAPI:
 
     application.include_router(matiere.router)
     application.include_router(admin_onboarding.router)
+    # Avant classe.router : « /classes/demandes » ne doit pas tomber sur « /classes/{classe_id} ».
+    application.include_router(code_classe.router)
     application.include_router(classe.router)
     application.include_router(famille.router)
     application.include_router(trimestre.router)

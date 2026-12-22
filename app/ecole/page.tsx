@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { RejoindreClasse } from "@/components/school/rejoindre-classe";
 import { SchoolConsentPanel } from "@/components/school/school-consent-panel";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
@@ -36,7 +37,10 @@ export default async function EcolePage() {
       userEmail={user.email}
       currentStudentPage={mode === "eleve" ? "school" : undefined}
     >
-      <SchoolConsentPanel mode={mode} />
+      <div className="space-y-6">
+        {mode === "eleve" ? <RejoindreClasse /> : null}
+        <SchoolConsentPanel mode={mode} />
+      </div>
     </WorkspaceShell>
   );
 }
