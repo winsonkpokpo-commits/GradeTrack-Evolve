@@ -28,6 +28,8 @@ vi.mock("@/lib/api/ecole", async () => {
     affecterProfesseurClasse: vi.fn(),
     fetchInvitationsProfesseurClasse: vi.fn(),
     annulerInvitationProfesseur: vi.fn(),
+    creerClasseScolaire: vi.fn(),
+    preremplirReferentiel: vi.fn(),
   };
 });
 
@@ -213,5 +215,56 @@ describe("ProfessorWorkspace", () => {
         name: "Annuler l’invitation de nouveau@ecole.fr",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("crée une classe de 2nde C avec son référentiel prérempli", async () => {
+    vi.mocked(ecoleApi.fetchEtablissementsAdmin).mockResolvedValue([
+      { id: "e1", nom: "Lycée A", ville: "Cotonou", type_etablissement: "college_prive" },
+    ]);
+    vi.mocked(ecoleApi.creerClasseScolaire).mockResolvedValue({ id: "c2", referentiel_prerempli: 10 });
+
+    render(<ProfessorWorkspace isAdmin />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Nouvelle classe" }));
+    fireEvent.change(screen.getByLabelText("Nom de la classe"), { target: { value: "2nde C1" } });
+    fireEvent.change(screen.getByLabelText("Niveau"), { target: { value: "2nde" } });
+    fireEvent.click(screen.getByRole("radio", { name: "C" }));
+    fireEvent.click(screen.getByRole("button", { name: "Créer" }));
+
+    await waitFor(() =>
+      expect(ecoleApi.creerClasseScolaire).toHaveBeenCalledWith({
+        etablissement_id: "e1",
+        nom: "2nde C1",
+        niveau: "2nde",
+        serie: "C",
+        annee_scolaire: null,
+        appliquer_modele: true,
+      }),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("10 matières");
+  });
+
+  it("préremplit le référentiel vide d’une classe", async () => {
+    vi.mocked(ecoleApi.fetchMaquetteClasse).mockResolvedValue([]);
+    vi.mocked(ecoleApi.preremplirReferentiel).mockResolvedValue([
+      {
+        id: "maq-9",
+        etablissement_id: "e1",
+        classe_id: "c1",
+        matiere_id: "m1",
+        matiere_nom: "Mathématiques",
+        coefficient: 4,
+        objectifs: null,
+        annee_scolaire: null,
+      },
+    ]);
+
+    render(<ProfessorWorkspace isAdmin />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Référentiel & Équipe" }));
+    fireEvent.click(screen.getByRole("button", { name: "Préremplir d’après le niveau" }));
+
+    await waitFor(() => expect(ecoleApi.preremplirReferentiel).toHaveBeenCalledWith("c1"));
+    expect(await screen.findByRole("status")).toHaveTextContent("1 matières ajoutées");
   });
 });

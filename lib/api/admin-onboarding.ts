@@ -30,10 +30,14 @@ export async function creerEtablissementAdmin(payload: {
   nom: string;
   ville: string;
   type_etablissement: string;
+  calendrier?: "trimestre" | "semestre";
+  departement?: string | null;
+  commune?: string | null;
   nom_classe: string;
   niveau_classe: string;
+  serie_classe?: string | null;
   annee_scolaire: string | null;
-}): Promise<{ etablissement_id: string; classe_id: string }> {
+}): Promise<{ etablissement_id: string; classe_id: string; referentiel_prerempli?: number }> {
   return appelApi("/admin-onboarding/establishments", {
     method: "POST",
     body: JSON.stringify(payload),

@@ -16,3 +16,10 @@ class ClasseRead(BaseModel):
     nom: str
     niveau: str
     annee_scolaire: str | None = None
+    serie: str | None = None
+
+
+class ClasseCreeRead(ClasseRead):
+    """Classe tout juste créée, avec le nombre de matières préremplies."""
+
+    referentiel_prerempli: int = 0

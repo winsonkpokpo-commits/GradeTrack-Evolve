@@ -75,6 +75,7 @@ def test_creation_etablissement_appelle_rpc_authentifie(
     assert response.json() == {
         "etablissement_id": "33333333-3333-3333-3333-333333333333",
         "classe_id": "44444444-4444-4444-4444-444444444444",
+        "referentiel_prerempli": 0,
     }
     assert database.rpc_calls == [(
         "finaliser_creation_etablissement",
@@ -85,6 +86,10 @@ def test_creation_etablissement_appelle_rpc_authentifie(
             "p_nom_classe": "3ème A",
             "p_niveau_classe": "3ème",
             "p_annee_scolaire": "",
+            "p_calendrier": "trimestre",
+            "p_departement": "",
+            "p_commune": "",
+            "p_serie_classe": "",
         },
     )]
 
@@ -164,3 +169,33 @@ def test_routes_onboarding_sans_jeton_refusees(app_anonyme: TestClient) -> None:
     response = app_anonyme.get("/admin-onboarding/requests/mine")
 
     assert response.status_code == 401
+
+
+def test_creation_etablissement_en_semestres_avec_serie(client_eleve_a: TestClient) -> None:
+    database = _client_avec_rpc(client_eleve_a)
+    database._tables["matiere"] = [
+        {"id": "77777777-0000-4000-8000-000000000001", "code": "MAT", "nom": "Maths", "eleve_id": None},
+        {"id": "77777777-0000-4000-8000-000000000002", "code": "SVT", "nom": "SVT", "eleve_id": None},
+    ]
+    database._tables["maquette_pedagogique"] = []
+    response = client_eleve_a.post(
+        "/admin-onboarding/establishments",
+        json={
+            "nom": "Lycée Test",
+            "ville": "Cotonou",
+            "type_etablissement": "lycee_public",
+            "nom_classe": "Tle D1",
+            "niveau_classe": "Tle",
+            "serie_classe": "D",
+            "calendrier": "semestre",
+            "departement": "Littoral",
+            "commune": "Cotonou",
+        },
+    )
+    assert response.status_code == 201
+    assert response.json()["referentiel_prerempli"] == 2
+    _, parametres = database.rpc_calls[0]
+    assert parametres["p_calendrier"] == "semestre"
+    assert parametres["p_serie_classe"] == "D"
+    coefficients = {str(l["matiere_id"])[-2:]: l["coefficient"] for l in database._tables["maquette_pedagogique"]}
+    assert coefficients == {"01": 4, "02": 5}

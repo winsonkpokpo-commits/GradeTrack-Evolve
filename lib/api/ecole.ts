@@ -105,6 +105,19 @@ export type EtablissementAdmin = {
   nom: string;
   ville: string;
   type_etablissement: string | null;
+  pays?: string | null;
+  departement?: string | null;
+  commune?: string | null;
+  calendrier?: "trimestre" | "semestre";
+};
+
+export type ProfilEtablissement = {
+  nom: string;
+  ville: string;
+  type_etablissement: string;
+  departement: string;
+  commune: string;
+  calendrier: "trimestre" | "semestre";
 };
 
 export type EleveClasse = {
@@ -177,12 +190,28 @@ export async function creerClasseScolaire(payload: {
   etablissement_id: string;
   nom: string;
   niveau: string;
+  serie?: string | null;
   annee_scolaire?: string | null;
-}): Promise<void> {
-  await appelApi("/classes", {
+  appliquer_modele?: boolean;
+}): Promise<{ id: string; referentiel_prerempli: number }> {
+  return appelApi("/classes", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function modifierProfilEtablissement(
+  etablissementId: string,
+  profil: ProfilEtablissement,
+): Promise<EtablissementAdmin> {
+  return appelApi(`/classes/establishments/${encodeURIComponent(etablissementId)}/profil`, {
+    method: "PUT",
+    body: JSON.stringify(profil),
+  });
+}
+
+export async function preremplirReferentiel(classeId: string): Promise<MaquetteItem[]> {
+  return appelApi(`/classes/${encodeURIComponent(classeId)}/maquette/modele`, { method: "POST" });
 }
 
 export async function fetchElevesClasse(

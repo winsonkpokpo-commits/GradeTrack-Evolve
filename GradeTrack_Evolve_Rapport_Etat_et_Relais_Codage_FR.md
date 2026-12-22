@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0034` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`) ; `0035` écrite, à appliquer. Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0035` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`) ; `0036` écrite, à appliquer. Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -33,8 +33,10 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Tests de charge** : cible fixée par l’utilisateur, environ 50 élèves simultanés. Script en lecture seule `npm run charge` (`scripts/charge/charge.mjs`) : parcours réaliste des pages élève avec pauses de lecture, sans écriture ni appel IA ; objectif p95 ≤ 1,5 s et moins de 1 % d’erreurs. Compte élève de test sans mot de passe à retenir : `npm run charge:preparer` tire une adresse `@gradetrack.test` (aucun e-mail envoyé) et un mot de passe, écrits dans `.env.charge.local` (ignoré par Git), et génère `scripts/charge/compte_charge.local.sql` (ignoré par Git, empreinte bcrypt seulement) qui crée le compte et des données fictives réalistes ; l’utilisateur l’exécute une fois dans Supabase. `npm run charge:nettoyer` supprime ensuite le compte par la suppression de compte de l’application.
 
+**Pack établissement (E1, en cours)** : roadmap dans `GradeTrack_Evolve_Roadmap_Etablissement_FR.md`, ordre validé E1 → E2 → E3, règles de calcul béninoises vérifiées sur trois bulletins réels. Première tranche (`0036`) : profil d’établissement (Bénin, département, commune, trimestres ou semestres, modifiable par l’admin via `modifier_profil_etablissement`), série de classe, matières EFS et Conduite au catalogue, référentiel prérempli d’après le niveau et la série (`backend/app/services/modeles_referentiel.py`, modifiable ensuite).
+
 **Reste à faire** :
-1. Appliquer `0035` en ligne avec `supabase/tests/libelles_suivi_test.sql`, puis relancer l’audit RLS (attendu : aucune ligne).
+1. Appliquer `0036` en ligne avec `supabase/tests/etablissement_benin_test.sql`, **avant** de déployer l’API sur Render.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).
@@ -153,11 +155,11 @@ Les statuts ci-dessous distinguent le handover historique des observations local
 | Phase 5 — disponibilité et plans d’étude | Code et migration 0010 vérifiés sur Supabase via la page élève | Créneaux hebdomadaires/ponctuels, plans et séances ; la page charge son état vide sans erreur. Les contraintes API/trigger protègent les créations. Le test pgTAP est préparé mais non exécuté. |
 | Phase 6 — ressources extrascolaires | Code et migration 0011 vérifiés sur Supabase via le catalogue | Deux ressources et leurs tags sont affichés ; feedback élève disponible. Tests ressources inclus dans les suites (5 backend, 4 UI) ; pgTAP non exécuté. |
 | Phase 7 — établissement, professeur, liaison et temps réel | Code livré; l’utilisateur confirme l’exécution de `0015` à `0017` | Les validations pgTAP de Phase 7 restent à exécuter sur un projet de test/staging. |
-| Phase 8 — parents, audit RLS, charge et migration d’hébergement | Parents, consentement, déploiement Vercel/Render, CI et audit RLS automatisé livrés (mise à jour du 22 décembre 2026) | Restent : audit RLS en ligne à exécuter, suppression de compte (décisions produit en attente), nettoyage des comptes de test, tests de charge. Pré-bêta gratuite limitée aux données synthétiques. |
+| Phase 8 — parents, audit RLS, charge et migration d’hébergement | Parents, consentement, déploiement Vercel/Render, CI et audit RLS automatisé livrés (mise à jour du 22 décembre 2026) | Livrés aussi : suppression de compte (`0034`), audit RLS en ligne et correction des écarts trouvés (`0032`, `0033`). Restent : tests de charge et nettoyage des comptes de test. Pré-bêta gratuite limitée aux données synthétiques. |
 | AI-0 — cadrage produit et architecture IA | Fait | Programme béninois collège/lycée, budget 0 €, Cloudflare Workers AI (Gemini écarté pour des mineurs), envoi limité au texte du cours et à la question. |
 | AI-1 et AI-2 — Notebook, ingestion, recherche et questions citées | Livrés (`0028`, `0030`) | Sources texte/lien/PDF, recherche plein texte, « Demander à mon cours » avec citations. |
 | AI-3 — génération et diagnostic | Livré | Fiches et quiz générés par l’IA ; questions ratées transformées en fiches ; points faibles avec passage à relire. |
-| AI-4 — tutorat adaptatif | À faire | |
+| AI-4 — tutorat adaptatif | Livré (sans migration) | Explication d’une erreur de quiz depuis le cours, avec citations ; entraînement ciblé de 5 questions sur les erreurs et les points faibles. |
 | AI-5 — maîtrise par matière | Livré (`0031`) | Objectif de moyenne et note nécessaire au prochain devoir, fiches maîtrisées et à réviser. |
 | AI-6 — intégration au tableau de bord | Livré | Fiches à réviser du jour et maîtrise par matière sur le tableau de bord. |
 | AI-7 — pilote réel | Plus tard | Exige un hébergement adapté aux vraies données d’élèves et un consentement réel. |

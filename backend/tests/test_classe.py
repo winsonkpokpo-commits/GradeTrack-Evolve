@@ -90,6 +90,7 @@ def test_eleve_consulte_sa_propre_classe(client_eleve_a: TestClient) -> None:
         "nom": "3ème A",
         "niveau": "3ème",
         "annee_scolaire": "2025-2026",
+        "serie": None,
     }
 
 

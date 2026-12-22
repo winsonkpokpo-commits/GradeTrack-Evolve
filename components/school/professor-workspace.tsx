@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { ChampsNiveauSerie } from "@/components/school/champs-niveau-serie";
 import {
   affecterProfesseurClasse,
   ajouterMatiereMaquette,
@@ -26,6 +27,7 @@ import {
   fetchEtablissementsAdmin,
   fetchInvitationsProfesseurClasse,
   fetchMaquetteClasse,
+  preremplirReferentiel,
   fetchNotesOfficiellesClasse,
   fetchTrimestresClasse,
   supprimerCreneauEmploiDuTemps,
@@ -95,7 +97,6 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
   const [showCreateClass, setShowCreateClass] = useState(false);
   const [newClassEtabId, setNewClassEtabId] = useState("");
   const [newClassNom, setNewClassNom] = useState("");
-  const [newClassNiveau, setNewClassNiveau] = useState("");
   const [newClassAnnee, setNewClassAnnee] = useState("");
 
   const [profEmail, setProfEmail] = useState("");
@@ -235,18 +236,23 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
 
   async function soumettreCreationClasse(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
     await executer(async () => {
-      await creerClasseScolaire({
+      const classe = await creerClasseScolaire({
         etablissement_id: newClassEtabId,
         nom: newClassNom.trim(),
-        niveau: newClassNiveau.trim(),
+        niveau: String(form.get("niveau") ?? ""),
+        serie: String(form.get("serie") ?? "") || null,
         annee_scolaire: newClassAnnee.trim() || null,
+        appliquer_modele: form.get("appliquer_modele") === "on",
       });
       setNewClassNom("");
-      setNewClassNiveau("");
       setNewClassAnnee("");
       setShowCreateClass(false);
       await chargerBase();
+      return classe.referentiel_prerempli > 0
+        ? `Classe créée : ${classe.referentiel_prerempli} matières et leurs coefficients ajoutés au référentiel, à ajuster si besoin.`
+        : "Classe créée. Ajoutez ses matières dans l’onglet Référentiel & Équipe.";
     }, "Classe créée avec succès.");
   }
 
@@ -465,19 +471,12 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
               className={inputClass}
             />
           </div>
-          <div>
-            <label htmlFor="new-class-niveau" className="mb-1 block text-xs font-semibold text-slate-700">
-              Niveau
-            </label>
-            <input
-              id="new-class-niveau"
-              value={newClassNiveau}
-              onChange={(e) => setNewClassNiveau(e.target.value)}
-              placeholder="ex. Terminale"
-              required
-              className={inputClass}
-            />
-          </div>
+          <ChampsNiveauSerie
+            idPrefixe="new-class"
+            nomNiveau="niveau"
+            nomSerie="serie"
+            classeChamp={inputClass}
+          />
           <div className="flex items-end gap-2">
             <div className="flex-1">
               <label htmlFor="new-class-annee" className="mb-1 block text-xs font-semibold text-slate-700">
@@ -499,6 +498,18 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
               Créer
             </button>
           </div>
+          <label className="flex items-start gap-2 text-sm text-slate-700 sm:col-span-4">
+            <input
+              type="checkbox"
+              name="appliquer_modele"
+              defaultChecked
+              className="mt-1 accent-indigo-600"
+            />
+            <span>
+              Préremplir les matières et coefficients habituels au Bénin pour ce niveau
+              <span className="block text-xs text-slate-500">Vous pourrez ensuite ajuster chaque coefficient.</span>
+            </span>
+          </label>
         </form>
       ) : null}
 
@@ -926,9 +937,27 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
                 </form>
 
                 {maquette.length === 0 ? (
-                  <p className="text-sm text-slate-500">
-                    Aucune matière dans le référentiel de la classe.
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 p-4">
+                    <p className="text-sm text-slate-600">
+                      Aucune matière dans le référentiel de la classe.
+                    </p>
+                    {isAdmin ? (
+                      <button
+                        type="button"
+                        disabled={envoi}
+                        onClick={() =>
+                          void executer(async () => {
+                            const items = await preremplirReferentiel(classeId);
+                            setMaquette(items);
+                            return `${items.length} matières ajoutées d’après le niveau de la classe.`;
+                          }, "Référentiel prérempli.")
+                        }
+                        className="min-h-10 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                      >
+                        Préremplir d’après le niveau
+                      </button>
+                    ) : null}
+                  </div>
                 ) : (
                   <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                     {maquette.map((item) => (

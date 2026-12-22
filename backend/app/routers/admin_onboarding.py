@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query, status
 
 from app.core.errors import UpstreamError
 from app.dependencies.auth import CurrentUserId, DataClient
+from app.services.modeles_referentiel import preremplir_referentiel
 from app.schemas.admin_onboarding import (
     CreationEtablissementAdmin,
     DemandeAdminAExaminer,
@@ -47,11 +48,24 @@ def create_establishment(
             "p_nom_classe": donnees.nom_classe,
             "p_niveau_classe": donnees.niveau_classe,
             "p_annee_scolaire": donnees.annee_scolaire or "",
+            "p_calendrier": donnees.calendrier,
+            "p_departement": donnees.departement or "",
+            "p_commune": donnees.commune or "",
+            "p_serie_classe": donnees.serie_classe or "",
         },
     )
     if len(resultat) != 1:
         raise UpstreamError("La création d’établissement a renvoyé un résultat inattendu.")
-    return EtablissementAdminCree.model_validate(resultat[0])
+    cree = resultat[0]
+    prerempli = preremplir_referentiel(
+        client,
+        classe_id=str(cree["classe_id"]),
+        etablissement_id=str(cree["etablissement_id"]),
+        niveau=donnees.niveau_classe,
+        serie=donnees.serie_classe,
+        annee_scolaire=donnees.annee_scolaire,
+    )
+    return EtablissementAdminCree.model_validate(cree | {"referentiel_prerempli": prerempli})
 
 
 @router.get(

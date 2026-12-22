@@ -98,6 +98,21 @@ class EtablissementAdminRead(BaseModel):
     nom: str
     ville: str
     type_etablissement: str | None = None
+    pays: str | None = None
+    departement: str | None = None
+    commune: str | None = None
+    calendrier: Literal["trimestre", "semestre"] = "trimestre"
+
+
+class ProfilEtablissementUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=160)]
+    ville: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+    type_etablissement: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=40)]
+    departement: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+    commune: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+    calendrier: Literal["trimestre", "semestre"]
 
 
 class ClasseScolaireCreate(BaseModel):
@@ -107,6 +122,9 @@ class ClasseScolaireCreate(BaseModel):
     nom: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     niveau: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     annee_scolaire: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+    serie: Annotated[str, StringConstraints(strip_whitespace=True, max_length=10)] | None = None
+    # Préremplit le référentiel d'après le niveau et la série.
+    appliquer_modele: bool = True
 
 
 class EleveClasseRead(BaseModel):

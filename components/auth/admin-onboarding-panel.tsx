@@ -12,6 +12,13 @@ import {
   type DemandeAdmin,
   type EtablissementDisponible,
 } from "@/lib/api/admin-onboarding";
+import { ChampsNiveauSerie } from "@/components/school/champs-niveau-serie";
+import {
+  DEPARTEMENTS,
+  TYPES_ETABLISSEMENT,
+  calendrierParDefaut,
+  type Calendrier,
+} from "@/lib/ecole/benin";
 
 function messageErreur(erreur: unknown): string {
   return erreur instanceof Error
@@ -32,6 +39,8 @@ export function AdminOnboardingPanel() {
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [typeEtablissement, setTypeEtablissement] = useState("college_prive");
+  const [calendrier, setCalendrier] = useState<Calendrier>("trimestre");
 
   async function chargerDemandes() {
     try {
@@ -66,9 +75,13 @@ export function AdminOnboardingPanel() {
       await creerEtablissementAdmin({
         nom: String(form.get("nom_etablissement") ?? "").trim(),
         ville: String(form.get("ville") ?? "").trim(),
-        type_etablissement: String(form.get("type_etablissement") ?? "college"),
+        type_etablissement: typeEtablissement,
+        calendrier,
+        departement: String(form.get("departement") ?? "") || null,
+        commune: String(form.get("commune") ?? "").trim() || null,
         nom_classe: String(form.get("nom_classe") ?? "").trim(),
         niveau_classe: String(form.get("niveau_classe") ?? "").trim(),
+        serie_classe: String(form.get("serie_classe") ?? "") || null,
         annee_scolaire: String(form.get("annee_scolaire") ?? "").trim() || null,
       });
       router.push("/administration");
@@ -213,15 +226,78 @@ export function AdminOnboardingPanel() {
               <select
                 id="type-etablissement"
                 name="type_etablissement"
-                defaultValue="college"
+                value={typeEtablissement}
+                onChange={(event) => {
+                  setTypeEtablissement(event.target.value);
+                  setCalendrier(calendrierParDefaut(event.target.value));
+                }}
                 className={inputClass}
               >
-                <option value="primaire">École primaire</option>
-                <option value="college">Collège</option>
-                <option value="lycee">Lycée</option>
-                <option value="universite">Université</option>
+                {TYPES_ETABLISSEMENT.map((type) => (
+                  <option key={type.valeur} value={type.valeur}>
+                    {type.libelle}
+                  </option>
+                ))}
               </select>
             </div>
+            <div>
+              <label
+                htmlFor="departement-etablissement"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                Département
+              </label>
+              <select
+                id="departement-etablissement"
+                name="departement"
+                defaultValue=""
+                className={inputClass}
+              >
+                <option value="">Non précisé</option>
+                {DEPARTEMENTS.map((departement) => (
+                  <option key={departement} value={departement}>
+                    {departement}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="commune-etablissement"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                Commune (facultatif)
+              </label>
+              <input
+                id="commune-etablissement"
+                name="commune"
+                maxLength={80}
+                className={inputClass}
+              />
+            </div>
+            <fieldset className="sm:col-span-2">
+              <legend className="mb-1.5 text-sm font-medium text-slate-700">
+                Découpage de l’année
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {(["trimestre", "semestre"] as const).map((valeur) => (
+                  <label
+                    key={valeur}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-900"
+                  >
+                    <input
+                      type="radio"
+                      name="calendrier"
+                      value={valeur}
+                      checked={calendrier === valeur}
+                      onChange={() => setCalendrier(valeur)}
+                      className="accent-indigo-600"
+                    />
+                    {valeur === "trimestre" ? "Trimestres (privé)" : "Semestres (public)"}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <div>
               <label
                 htmlFor="nom-classe"
@@ -234,24 +310,16 @@ export function AdminOnboardingPanel() {
                 name="nom_classe"
                 required
                 maxLength={80}
+                placeholder="2nde C1"
                 className={inputClass}
               />
             </div>
-            <div>
-              <label
-                htmlFor="niveau-classe"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
-              >
-                Niveau
-              </label>
-              <input
-                id="niveau-classe"
-                name="niveau_classe"
-                required
-                maxLength={80}
-                className={inputClass}
-              />
-            </div>
+            <ChampsNiveauSerie
+              idPrefixe="premiere-classe"
+              nomNiveau="niveau_classe"
+              nomSerie="serie_classe"
+              classeChamp={inputClass}
+            />
             <div>
               <label
                 htmlFor="annee-scolaire"

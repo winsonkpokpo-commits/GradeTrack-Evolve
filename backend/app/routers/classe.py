@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UpstreamError
 from app.dependencies.auth import CurrentUserId, DataClient
-from app.schemas.classe import ClasseRead
+from app.schemas.classe import ClasseCreeRead, ClasseRead
 from app.schemas.ecole import (
     AcceptationInvitationProfesseurRead,
     AcceptationInvitationRead,
@@ -29,10 +29,12 @@ from app.schemas.ecole import (
     LiaisonScolaireDetailsRead,
     MaquetteItemCreate,
     MaquetteItemRead,
+    ProfilEtablissementUpdate,
     TrimestreClasseCreate,
 )
 from app.schemas.note import NoteOfficielleCreate, NoteOfficielleRead
 from app.schemas.trimestre import TrimestreRead
+from app.services.modeles_referentiel import preremplir_referentiel
 
 router = APIRouter(prefix="/classes", tags=["classes"])
 
@@ -97,7 +99,7 @@ def list_admin_establishments(
 
 @router.post(
     "",
-    response_model=ClasseRead,
+    response_model=ClasseCreeRead,
     status_code=status.HTTP_201_CREATED,
     summary="Créer une classe dans un établissement administré",
 )
@@ -105,24 +107,70 @@ def create_school_class(
     donnees: ClasseScolaireCreate,
     client: DataClient,
     current_user_id: CurrentUserId,
-) -> ClasseRead:
+) -> ClasseCreeRead:
+    valeurs = {
+        "etablissement_id": str(donnees.etablissement_id),
+        "nom": donnees.nom,
+        "niveau": donnees.niveau,
+        "annee_scolaire": donnees.annee_scolaire,
+    }
+    if donnees.serie:
+        valeurs["serie"] = donnees.serie
     try:
-        ligne = client.insert_one(
-            "classe",
-            {
-                "etablissement_id": str(donnees.etablissement_id),
-                "nom": donnees.nom,
-                "niveau": donnees.niveau,
-                "annee_scolaire": donnees.annee_scolaire,
-            },
-        )
+        ligne = client.insert_one("classe", valeurs)
     except UpstreamError as exc:
         _traduire_erreur_supabase(
             exc,
             forbidden_msg="Seul un administrateur de l'établissement peut créer une classe.",
             not_found_msg="Établissement introuvable.",
         )
-    return ClasseRead.model_validate(ligne)
+    prerempli = 0
+    if donnees.appliquer_modele:
+        prerempli = preremplir_referentiel(
+            client,
+            classe_id=str(ligne["id"]),
+            etablissement_id=str(donnees.etablissement_id),
+            niveau=donnees.niveau,
+            serie=donnees.serie,
+            annee_scolaire=donnees.annee_scolaire,
+        )
+    return ClasseCreeRead.model_validate(ligne | {"referentiel_prerempli": prerempli})
+
+
+@router.put(
+    "/establishments/{etablissement_id}/profil",
+    response_model=EtablissementAdminRead,
+    summary="Modifier le profil d'un établissement administré",
+)
+def update_establishment_profile(
+    etablissement_id: UUID,
+    donnees: ProfilEtablissementUpdate,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> EtablissementAdminRead:
+    try:
+        client.rpc(
+            "modifier_profil_etablissement",
+            {
+                "p_etablissement_id": str(etablissement_id),
+                "p_nom": donnees.nom,
+                "p_ville": donnees.ville,
+                "p_type_etablissement": donnees.type_etablissement,
+                "p_departement": donnees.departement,
+                "p_commune": donnees.commune,
+                "p_calendrier": donnees.calendrier,
+            },
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Seul un administrateur de l'établissement peut modifier son profil.",
+            not_found_msg="Établissement introuvable.",
+        )
+    for ligne in client.rpc("lister_etablissements_admin", {}) or []:
+        if str(ligne.get("id")) == str(etablissement_id):
+            return EtablissementAdminRead.model_validate(ligne)
+    raise NotFoundError("Établissement introuvable.")
 
 
 @router.get(
@@ -596,6 +644,43 @@ def add_class_maquette_item(
     return MaquetteItemRead.model_validate(
         ligne | {"matiere_nom": str(matiere.get("nom", ""))}
     )
+
+
+@router.post(
+    "/{classe_id}/maquette/modele",
+    response_model=list[MaquetteItemRead],
+    summary="Préremplir le référentiel vide d'une classe d'après son niveau et sa série",
+)
+def apply_class_template(
+    classe_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[MaquetteItemRead]:
+    _classe_geree_ou_erreur(client, classe_id)
+    classe = client.select_one("classe", columns="*", filters={"id": str(classe_id)})
+    if classe is None:
+        raise NotFoundError(f"Classe {classe_id} introuvable.")
+    if client.select_many(
+        "maquette_pedagogique", columns="id", filters={"classe_id": str(classe_id)}
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Le référentiel de cette classe est déjà commencé : ajustez-le matière par matière.",
+        )
+    ajoutees = preremplir_referentiel(
+        client,
+        classe_id=str(classe_id),
+        etablissement_id=str(classe["etablissement_id"]),
+        niveau=str(classe.get("niveau") or ""),
+        serie=classe.get("serie"),
+        annee_scolaire=classe.get("annee_scolaire"),
+    )
+    if ajoutees == 0:
+        raise HTTPException(
+            status_code=422,
+            detail="Aucun modèle pour ce niveau : ajoutez les matières à la main.",
+        )
+    return list_class_maquette(classe_id, client, current_user_id)
 
 
 @router.delete(

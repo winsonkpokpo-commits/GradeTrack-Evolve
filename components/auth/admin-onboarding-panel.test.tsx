@@ -48,27 +48,45 @@ describe("AdminOnboardingPanel", () => {
       target: { value: "Collège A" },
     });
     fireEvent.change(screen.getByLabelText("Ville"), {
-      target: { value: "Paris" },
+      target: { value: "Abomey-Calavi" },
+    });
+    fireEvent.change(screen.getByLabelText("Département"), {
+      target: { value: "Atlantique" },
     });
     fireEvent.change(screen.getByLabelText("Première classe"), {
-      target: { value: "3ème A" },
+      target: { value: "2nde C1" },
     });
+    expect(screen.queryByRole("group", { name: "Série" })).toBeNull();
     fireEvent.change(screen.getByLabelText("Niveau"), {
-      target: { value: "3ème" },
+      target: { value: "2nde" },
     });
+    fireEvent.click(screen.getByRole("radio", { name: "C" }));
+    expect(screen.getByRole("radio", { name: "Trimestres (privé)" })).toHaveProperty("checked", true);
     fireEvent.click(screen.getByRole("button", { name: "Créer l’établissement" }));
 
     await waitFor(() => {
       expect(creerEtablissementAdmin).toHaveBeenCalledWith({
         nom: "Collège A",
-        ville: "Paris",
-        type_etablissement: "college",
-        nom_classe: "3ème A",
-        niveau_classe: "3ème",
+        ville: "Abomey-Calavi",
+        type_etablissement: "college_prive",
+        calendrier: "trimestre",
+        departement: "Atlantique",
+        commune: null,
+        nom_classe: "2nde C1",
+        niveau_classe: "2nde",
+        serie_classe: "C",
         annee_scolaire: null,
       });
     });
     expect(mocks.push).toHaveBeenCalledWith("/administration");
+  });
+
+  it("propose les semestres pour un établissement public", () => {
+    render(<AdminOnboardingPanel />);
+    fireEvent.change(screen.getByLabelText("Type d’établissement"), {
+      target: { value: "lycee" },
+    });
+    expect(screen.getByRole("radio", { name: "Semestres (public)" })).toHaveProperty("checked", true);
   });
 
   it("recherche une école existante et demande l’accès", async () => {
