@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, FileText, FileUp, Link2, Search, Trash2, X } from "lucide-react";
 
+import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
+import { QuizPanel } from "@/components/carnet/quiz-panel";
 import {
   ajouterLien,
   ajouterPdf,
@@ -203,6 +205,14 @@ function AjoutSource({
   );
 }
 
+type Onglet = "sources" | "fiches" | "quiz";
+
+const ONGLETS: { id: Onglet; libelle: string }[] = [
+  { id: "sources", libelle: "Sources" },
+  { id: "fiches", libelle: "Fiches" },
+  { id: "quiz", libelle: "Quiz" },
+];
+
 export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   const router = useRouter();
   const [carnet, setCarnet] = useState<CarnetDetail | null>(null);
@@ -213,6 +223,9 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   const [recherche, setRecherche] = useState(false);
   const [lecture, setLecture] = useState<{ source: SourceDetail; passageId: string | null } | null>(null);
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
+  const [onglet, setOnglet] = useState<Onglet>("sources");
+  const [brouillon, setBrouillon] = useState<BrouillonFiche | null>(null);
+  const brouillonUtilise = useCallback(() => setBrouillon(null), []);
 
   const charger = useCallback(async () => {
     setErreur(null);
@@ -351,6 +364,35 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         </p>
       ) : null}
 
+      <div aria-label="Sections du carnet" className="flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
+        {ONGLETS.map((item) => (
+          <button
+            aria-controls={`panneau-${item.id}`}
+            aria-selected={onglet === item.id}
+            className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              onglet === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+            }`}
+            id={`onglet-${item.id}`}
+            key={item.id}
+            onClick={() => setOnglet(item.id)}
+            role="tab"
+            type="button"
+          >
+            {item.libelle}
+          </button>
+        ))}
+      </div>
+
+      {onglet === "fiches" ? (
+        <div aria-labelledby="onglet-fiches" id="panneau-fiches" role="tabpanel">
+          <FichesPanel brouillon={brouillon} carnetId={carnetId} onBrouillonUtilise={brouillonUtilise} />
+        </div>
+      ) : onglet === "quiz" ? (
+        <div aria-labelledby="onglet-quiz" id="panneau-quiz" role="tabpanel">
+          <QuizPanel carnetId={carnetId} />
+        </div>
+      ) : (
+      <div aria-labelledby="onglet-sources" className="space-y-6" id="panneau-sources" role="tabpanel">
       <form
         className="flex flex-col gap-2 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card sm:flex-row"
         onSubmit={(event) => void chercher(event)}
@@ -522,6 +564,16 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                       Passage {passage.ordre}
                     </span>
                     {passage.texte}
+                    <button
+                      className="mt-2 block text-xs font-semibold text-indigo-700 underline-offset-2 hover:underline"
+                      onClick={() => {
+                        setBrouillon({ recto: "", verso: passage.texte.slice(0, 2000), passage_id: passage.id });
+                        setOnglet("fiches");
+                      }}
+                      type="button"
+                    >
+                      Créer une fiche depuis ce passage
+                    </button>
                   </li>
                 ))}
               </ol>
@@ -533,6 +585,8 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           </p>
         )}
       </div>
+      </div>
+      )}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   supprimerSource,
   type CarnetDetail,
 } from "@/lib/api/carnets";
+import { fetchFiches, fetchQuestions, fetchTentatives } from "@/lib/api/etude";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
@@ -29,6 +30,20 @@ vi.mock("@/lib/api/carnets", async (importOriginal) => {
     supprimerSource: vi.fn(),
   };
 });
+
+vi.mock("@/lib/api/etude", () => ({
+  creerFiche: vi.fn(),
+  fetchFiches: vi.fn(),
+  supprimerFiche: vi.fn(),
+  fetchRevisions: vi.fn(),
+  reviserFiche: vi.fn(),
+  corrigerQuiz: vi.fn(),
+  creerQuestion: vi.fn(),
+  fetchQuestions: vi.fn(),
+  fetchQuiz: vi.fn(),
+  fetchTentatives: vi.fn(),
+  supprimerQuestion: vi.fn(),
+}));
 
 const SOURCE = {
   id: "s1",
@@ -158,6 +173,32 @@ describe("CarnetWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer le carnet" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmer la suppression" }));
     await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/dashboard/carnets"));
+  });
+
+  it("passe d'un onglet à l'autre et crée une fiche depuis un passage lu", async () => {
+    vi.mocked(fetchFiches).mockResolvedValue([]);
+    vi.mocked(fetchQuestions).mockResolvedValue([]);
+    vi.mocked(fetchTentatives).mockResolvedValue([]);
+    vi.mocked(fetchSource).mockResolvedValue({
+      ...SOURCE,
+      passages: [{ id: "p1", ordre: 1, texte: "La loi d'Ohm : U = R × I." }],
+    });
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+    expect(screen.getByRole("tab", { name: "Sources" })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Quiz" }));
+    expect(await screen.findByRole("heading", { name: "Questions (0)" })).toBeTruthy();
+    expect(screen.queryByRole("search")).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Sources" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cours du 12 novembre (Texte)" }));
+    const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
+    fireEvent.click(within(lecture).getByRole("button", { name: "Créer une fiche depuis ce passage" }));
+
+    expect(screen.getByRole("tab", { name: "Fiches" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("Fiche liée au passage choisi dans vos sources.")).toBeTruthy();
+    expect((screen.getByLabelText("Réponse (verso)") as HTMLTextAreaElement).value).toBe("La loi d'Ohm : U = R × I.");
   });
 
   it("explique qu'un carnet est introuvable", async () => {

@@ -11,6 +11,7 @@ import {
   Command,
   FileSpreadsheet,
   GraduationCap,
+  Layers,
   NotebookPen,
   Search,
   ShieldCheck,
@@ -77,6 +78,15 @@ function itemsForRole(role: UserRole): CommandItem[] {
         section: "Navigation",
         keywords: "carnet notebook cours pdf sources recherche notes",
         icon: NotebookPen,
+      },
+      {
+        id: "nav-revisions",
+        label: "Révisions du jour",
+        description: "Fiches à revoir aujourd’hui dans tous vos carnets",
+        href: "/dashboard/revisions",
+        section: "Navigation",
+        keywords: "revision fiches flashcards memoriser quiz repetition",
+        icon: Layers,
       },
       {
         id: "nav-ecole",

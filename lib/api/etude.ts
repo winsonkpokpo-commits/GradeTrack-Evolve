@@ -1,0 +1,138 @@
+import { appelApi } from "@/lib/api/client";
+
+export type Fiche = {
+  id: string;
+  carnet_id: string;
+  recto: string;
+  verso: string;
+  passage_id: string | null;
+  boite: number;
+  prochaine_revision: string;
+  nb_revisions: number;
+  nb_reussites: number;
+  created_at: string | null;
+};
+
+export type FicheAReviser = {
+  id: string;
+  carnet_id: string;
+  carnet_titre: string;
+  recto: string;
+  verso: string;
+  passage_id: string | null;
+  boite: number;
+  prochaine_revision: string;
+};
+
+export type RevisionsDuJour = { nombre: number; fiches: FicheAReviser[] };
+
+export type ResultatRevision = "su" | "rate";
+
+export type TypeQuestion = "qcm" | "vrai_faux" | "reponse_courte";
+
+export type Question = {
+  id: string;
+  carnet_id: string;
+  type: TypeQuestion;
+  enonce: string;
+  choix: string[];
+  reponses_acceptees: string[];
+  explication: string | null;
+  passage_id: string | null;
+};
+
+export type QuestionQuiz = Pick<Question, "id" | "type" | "enonce" | "choix">;
+
+export type CorrectionQuestion = {
+  question_id: string;
+  correcte: boolean;
+  reponse_donnee: string;
+  reponse_attendue: string;
+  explication: string | null;
+  passage_id: string | null;
+};
+
+export type ResultatQuiz = {
+  nb_questions: number;
+  nb_correctes: number;
+  corrections: CorrectionQuestion[];
+};
+
+export type Tentative = {
+  id: string;
+  nb_questions: number;
+  nb_correctes: number;
+  created_at: string | null;
+};
+
+const carnet = (carnetId: string) => `/carnets/${encodeURIComponent(carnetId)}`;
+
+export function fetchFiches(carnetId: string): Promise<Fiche[]> {
+  return appelApi(`${carnet(carnetId)}/fiches`);
+}
+
+export function creerFiche(
+  carnetId: string,
+  donnees: { recto: string; verso: string; passage_id?: string | null },
+): Promise<Fiche> {
+  return appelApi(`${carnet(carnetId)}/fiches`, { method: "POST", body: JSON.stringify(donnees) });
+}
+
+export function supprimerFiche(carnetId: string, ficheId: string): Promise<void> {
+  return appelApi(`${carnet(carnetId)}/fiches/${encodeURIComponent(ficheId)}`, { method: "DELETE" });
+}
+
+export function fetchRevisions(carnetId?: string): Promise<RevisionsDuJour> {
+  return appelApi(carnetId ? `/revisions?carnet_id=${encodeURIComponent(carnetId)}` : "/revisions");
+}
+
+export function reviserFiche(
+  ficheId: string,
+  resultat: ResultatRevision,
+): Promise<{ boite: number; prochaine_revision: string }> {
+  return appelApi(`/fiches/${encodeURIComponent(ficheId)}/revision`, {
+    method: "POST",
+    body: JSON.stringify({ resultat }),
+  });
+}
+
+export function fetchQuestions(carnetId: string): Promise<Question[]> {
+  return appelApi(`${carnet(carnetId)}/questions`);
+}
+
+export function creerQuestion(
+  carnetId: string,
+  donnees: {
+    type: TypeQuestion;
+    enonce: string;
+    choix: string[];
+    reponses_acceptees: string[];
+    explication?: string | null;
+  },
+): Promise<Question> {
+  return appelApi(`${carnet(carnetId)}/questions`, { method: "POST", body: JSON.stringify(donnees) });
+}
+
+export function supprimerQuestion(carnetId: string, questionId: string): Promise<void> {
+  return appelApi(`${carnet(carnetId)}/questions/${encodeURIComponent(questionId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchQuiz(carnetId: string): Promise<QuestionQuiz[]> {
+  return appelApi(`${carnet(carnetId)}/quiz`);
+}
+
+export function corrigerQuiz(
+  carnetId: string,
+  reponses: { question_id: string; reponse: string }[],
+): Promise<ResultatQuiz> {
+  return appelApi(`${carnet(carnetId)}/quiz/corriger`, {
+    method: "POST",
+    body: JSON.stringify({ reponses }),
+  });
+}
+
+export function fetchTentatives(carnetId: string): Promise<Tentative[]> {
+  return appelApi(`${carnet(carnetId)}/tentatives`);
+}

@@ -6,7 +6,7 @@ lignes à l'élève propriétaire. Les sources sont créées par la fonction
 """
 from __future__ import annotations
 
-from typing import Any, NoReturn
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
@@ -26,6 +26,7 @@ from app.schemas.carnet import (
     SourceTexteCreate,
     SourceTitreUpdate,
 )
+from app.services.carnet_acces import MESSAGES_LIMITES, carnet_ou_404, traduire_erreur
 from app.services.carnet import (
     TAILLE_MAX_PDF,
     TAILLE_MAX_SOURCE,
@@ -39,40 +40,6 @@ router = APIRouter(prefix="/carnets", tags=["carnets"])
 
 _CARNET_COLUMNS = "id,titre,matiere_id,description,created_at,updated_at"
 _SOURCE_COLUMNS = "id,carnet_id,type,titre,url,nb_caracteres,created_at"
-
-_MESSAGES_LIMITES = {
-    "carnet_limit_reached": "Vous avez atteint la limite de 30 carnets.",
-    "source_limit_reached": "Ce carnet contient déjà 50 sources, la limite.",
-    "source_too_large": "Cette source dépasse 300 000 caractères.",
-    "storage_limit_reached": "L'espace de vos carnets est plein (2 000 000 caractères).",
-    "carnet_matiere_invalid": "Cette matière n'existe pas ou ne vous appartient pas.",
-    "source_empty": "Cette source ne contient aucun texte.",
-}
-
-
-def _traduire_erreur(exc: UpstreamError) -> NoReturn:
-    """Erreurs métier de 0028 (PT404, PT413, PT422) -> réponses HTTP lisibles."""
-    details = exc.details or {}
-    code = details.get("upstream_code")
-    detail = details.get("upstream_details")
-    if code == "PT404":
-        raise HTTPException(status_code=404, detail="Carnet introuvable.") from exc
-    if code in {"PT413", "PT422"} and detail in _MESSAGES_LIMITES:
-        statut = 413 if code == "PT413" else 422
-        raise HTTPException(status_code=statut, detail=_MESSAGES_LIMITES[detail]) from exc
-    raise exc
-
-
-def _carnet_ou_404(client: SupabaseRestClient, carnet_id: UUID, eleve_id: str) -> dict[str, Any]:
-    carnet = client.select_one(
-        "carnet",
-        columns=_CARNET_COLUMNS,
-        filters={"id": str(carnet_id), "eleve_id": eleve_id},
-    )
-    if carnet is None:
-        raise HTTPException(status_code=404, detail="Carnet introuvable.")
-    return carnet
-
 
 def _source_ou_404(
     client: SupabaseRestClient, carnet_id: UUID, source_id: UUID, eleve_id: str
@@ -97,7 +64,7 @@ def _ajouter_source(
     url: str | None,
     passages: list[str],
 ) -> SourceRead:
-    _carnet_ou_404(client, carnet_id, eleve_id)
+    carnet_ou_404(client, carnet_id, eleve_id)
     try:
         source_id = client.rpc(
             "ajouter_source_carnet",
@@ -110,7 +77,7 @@ def _ajouter_source(
             },
         )
     except UpstreamError as exc:
-        _traduire_erreur(exc)
+        traduire_erreur(exc)
     source = client.select_one(
         "carnet_source",
         columns=_SOURCE_COLUMNS,
@@ -161,7 +128,7 @@ def create_carnet(
             "carnet", {"eleve_id": eleve_id} | donnees.model_dump(mode="json")
         )
     except UpstreamError as exc:
-        _traduire_erreur(exc)
+        traduire_erreur(exc)
     return CarnetRead.model_validate(ligne)
 
 
@@ -170,7 +137,7 @@ def get_carnet(
     carnet_id: UUID, client: DataClient, current_user_id: CurrentUserId
 ) -> CarnetDetailRead:
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
-    carnet = _carnet_ou_404(client, carnet_id, eleve_id)
+    carnet = carnet_ou_404(client, carnet_id, eleve_id)
     sources = client.select_many(
         "carnet_source",
         columns=_SOURCE_COLUMNS,
@@ -190,7 +157,7 @@ def update_carnet(
     current_user_id: CurrentUserId,
 ) -> CarnetRead:
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
-    _carnet_ou_404(client, carnet_id, eleve_id)
+    carnet_ou_404(client, carnet_id, eleve_id)
     modifications = donnees.model_dump(mode="json", exclude_unset=True)
     if "titre" in modifications and modifications["titre"] is None:
         raise HTTPException(status_code=422, detail="Le titre est obligatoire.")
@@ -203,7 +170,7 @@ def update_carnet(
             filters={"id": str(carnet_id), "eleve_id": eleve_id},
         )
     except UpstreamError as exc:
-        _traduire_erreur(exc)
+        traduire_erreur(exc)
     if not lignes:
         raise HTTPException(status_code=404, detail="Carnet introuvable.")
     return CarnetRead.model_validate(lignes[0])
@@ -218,7 +185,7 @@ def delete_carnet(
     carnet_id: UUID, client: DataClient, current_user_id: CurrentUserId
 ) -> Response:
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
-    _carnet_ou_404(client, carnet_id, eleve_id)
+    carnet_ou_404(client, carnet_id, eleve_id)
     client.delete_rows("carnet", filters={"id": str(carnet_id), "eleve_id": eleve_id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -306,7 +273,7 @@ async def add_source_pdf(
             ),
         )
     if len(texte) > TAILLE_MAX_SOURCE:
-        raise HTTPException(status_code=413, detail=_MESSAGES_LIMITES["source_too_large"])
+        raise HTTPException(status_code=413, detail=MESSAGES_LIMITES["source_too_large"])
     nom = (titre or "").strip() or (fichier.filename or "Document PDF").removesuffix(".pdf")
     return _ajouter_source(
         client,
@@ -400,7 +367,7 @@ def search_carnet(
     q: str = Query(min_length=1, max_length=200),
 ) -> list[ResultatRechercheRead]:
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
-    _carnet_ou_404(client, carnet_id, eleve_id)
+    carnet_ou_404(client, carnet_id, eleve_id)
     if not q.strip():
         return []
     lignes = client.rpc(
