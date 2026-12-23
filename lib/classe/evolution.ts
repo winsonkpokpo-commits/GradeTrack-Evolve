@@ -1,4 +1,4 @@
-import { syntheseClasse, type SyntheseEleve } from "@/lib/classe/synthese";
+import { syntheseClasse } from "@/lib/classe/synthese";
 
 type Entree = Parameters<typeof syntheseClasse>[0];
 type NoteDatee = Entree["notes"][number] & { date_evaluation: string };
@@ -17,8 +17,8 @@ function moisSuivant(mois: string): string {
 }
 
 /**
- * Moyenne de la classe pour les notes de chaque mois, avec les mêmes règles que
- * la vue d'ensemble. Les mois sans note restent dans la liste, sans valeur, pour
+ * Tendance de la classe : moyenne des notes de chaque mois, sans lien avec les
+ * moyennes officielles (0044), qui se calculent par période. Les mois sans note restent dans la liste, sans valeur, pour
  * que l'axe du temps soit exact.
  */
 export function evolutionClasse({
@@ -60,7 +60,7 @@ export function evolutionClasse({
 const BORNES = [0, 5, 8, 10, 12, 14, 16, 20];
 
 /** Nombre d'élèves par tranche de moyenne ; chaque borne basse est incluse, 20 aussi. */
-export function repartitionMoyennes(eleves: SyntheseEleve[]): { de: number; a: number; nombre: number }[] {
+export function repartitionMoyennes(eleves: { moyenneGenerale: number | null }[]): { de: number; a: number; nombre: number }[] {
   return BORNES.slice(0, -1).map((de, i) => {
     const a = BORNES[i + 1];
     return {

@@ -624,9 +624,10 @@ export function ProfessorWorkspace({
           {onglet === "synthese" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-synthese">
               <ClassOverview
+                classeId={classeId}
                 eleves={eleves}
+                key={classeId}
                 maquette={maquette}
-                matieresConnues={matiereNomMap}
                 notes={notes}
                 onSaisir={() => setOnglet("notes")}
                 trimestres={trimestres}

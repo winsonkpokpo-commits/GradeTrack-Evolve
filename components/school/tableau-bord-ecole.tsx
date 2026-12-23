@@ -112,8 +112,8 @@ function CarteTableau({
               Tableau de bord de {etablissement.nom}
             </h2>
             <p className="text-sm text-slate-600">
-              {tableau?.annee ? `Année ${tableau.annee}. ` : ""}Moyennes indicatives, calculées à partir des
-              notes officielles.
+              {tableau?.annee ? `Année ${tableau.annee}. ` : ""}Moyennes officielles, calculées sur les
+              évaluations publiées.
             </p>
           </div>
         </div>
@@ -229,6 +229,9 @@ function CarteTableau({
                       <td data-label="Moyenne">
                         <div className="font-semibold">
                           {sur20(classe.moyenne)}
+                          {classe.provisoires ? (
+                            <span className="block text-sm font-normal text-slate-600">provisoire</span>
+                          ) : null}
                           {classe.moyenne !== null ? (
                             <span aria-hidden="true" className="relative mt-1.5 block h-1.5 w-24 rounded-full bg-indigo-100">
                               <span

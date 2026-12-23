@@ -12,6 +12,8 @@
 begin;
 
 -- p_rang null : toute l'année ; sinon 1re, 2e ou 3e période.
+-- Rejeu après 0044, qui ajoute des colonnes au résultat.
+drop function if exists public.tableau_bord_etablissement(uuid, integer);
 create or replace function public.tableau_bord_etablissement(
     p_etablissement_id uuid,
     p_rang integer default null

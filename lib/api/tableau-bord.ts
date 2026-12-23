@@ -18,6 +18,10 @@ export type ClasseTableau = {
   eleves_notes: number;
   sous_moyenne: number;
   moyenne: number | null;
+  /** Élèves dont la moyenne n'est pas définitive. */
+  provisoires: number;
+  /** Matières sans moyenne officielle ; pour l'année, dans les périodes terminées. */
+  matieres_incompletes: string[];
 };
 
 export type TableauBord = {

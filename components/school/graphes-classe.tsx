@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 
 import type { EleveClasse, MaquetteItem, NoteOfficielle } from "@/lib/api/ecole";
 import { evolutionClasse, repartitionMoyennes, type PointEvolution } from "@/lib/classe/evolution";
-import { nomEleve, SEUIL_MOYENNE, type SyntheseEleve } from "@/lib/classe/synthese";
+import { nomEleve, SEUIL_MOYENNE } from "@/lib/classe/synthese";
 
 const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 const carte = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card";
@@ -76,7 +76,8 @@ export function GraphesClasse({
   maquette: MaquetteItem[];
   /** Notes de la période choisie dans la vue d'ensemble. */
   notes: NoteOfficielle[];
-  syntheses: SyntheseEleve[];
+  /** Moyennes générales officielles de la période. */
+  syntheses: { moyenneGenerale: number | null }[];
 }) {
   const id = useId();
   const [matiereId, setMatiereId] = useState("");
@@ -105,7 +106,7 @@ export function GraphesClasse({
             Évolution mois par mois : {matiere ?? "toutes les matières"}
           </h3>
           <p className="mt-0.5 text-xs text-slate-600">
-            Moyenne sur 20 des notes de chaque mois.
+            Tendance : moyenne sur 20 des notes de chaque mois. Ce n’est pas la moyenne officielle.
             {premier && dernier && premier !== dernier
               ? ` Classe : ${sur20(premier.classe)} en ${nomMois(premier.mois)}, ${sur20(dernier.classe)} en ${nomMois(dernier.mois)}.`
               : ""}

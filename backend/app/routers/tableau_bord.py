@@ -36,6 +36,9 @@ class ClasseTableau(BaseModel):
     eleves_notes: int
     sous_moyenne: int
     moyenne: float | None = None
+    # Élèves dont la moyenne n'est pas définitive.
+    provisoires: int = 0
+    matieres_incompletes: list[str] = []
 
 
 class TableauBordRead(BaseModel):

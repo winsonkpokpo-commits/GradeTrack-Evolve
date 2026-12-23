@@ -1,5 +1,5 @@
 -- Regression 0041 : tableau de bord de l'etablissement.
--- A executer apres 0041 avec le role par defaut (postgres), sans « Run as ».
+-- A executer apres 0044 avec le role par defaut (postgres), sans « Run as ».
 -- Donnees fictives, rollback final. Succes : le script se termine sans erreur.
 begin;
 
@@ -81,21 +81,22 @@ declare
     r record;
     n integer;
 begin
-    -- 1 : annee entiere. Eleve 5 : (8x2 + 15x3) / 5 = 12,2 ; eleve 6 : 16 ; classe 14,1.
+    -- 1 : annee entiere. Depuis 0044, ces notes sans evaluation ne font plus de moyenne
+    -- (voir moyennes_officielles_test.sql).
     perform pg_temp.compte(1);
     select * into r from public.tableau_bord_etablissement(e) t where t.nom = '6e A';
     if (r.effectif, r.a_rejoindre, r.demandes, r.professeur_principal, r.nb_professeurs, r.nb_matieres)
        is distinct from (3, 1, 1, 'Prof TEST', 1, 3) then
         raise exception '1 effectifs : %', r;
     end if;
-    if (r.nb_notes, r.eleves_notes, r.sous_moyenne, r.moyenne) is distinct from (4, 2, 0, 14.1)
+    if (r.nb_notes, r.eleves_notes, r.sous_moyenne, r.moyenne) is distinct from (4, 0, 0, null::numeric)
        or r.matieres_sans_note <> array['SVT T41'] then
         raise exception '1 moyennes : %', r;
     end if;
 
-    -- 2 : premiere periode, dans l'ordre des dates. Eleve 5 : 8 ; eleve 6 : 16.
+    -- 2 : premiere periode, dans l'ordre des dates.
     select * into r from public.tableau_bord_etablissement(e, 1) t where t.nom = '6e A';
-    if (r.nb_notes, r.eleves_notes, r.sous_moyenne, r.moyenne) is distinct from (3, 2, 1, 12)
+    if (r.nb_notes, r.eleves_notes, r.sous_moyenne, r.moyenne) is distinct from (3, 0, 0, null::numeric)
        or r.matieres_sans_note <> array['Francais T41', 'SVT T41'] then
         raise exception '2 : %', r;
     end if;

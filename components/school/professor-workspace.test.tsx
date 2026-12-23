@@ -4,12 +4,14 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfessorWorkspace } from "@/components/school/professor-workspace";
 import * as ecoleApi from "@/lib/api/ecole";
 import * as evaluationsApi from "@/lib/api/evaluations";
+import { fetchMoyennesClasse } from "@/lib/api/moyennes";
 import * as notesApi from "@/lib/api/notes";
 
 vi.mock("@/lib/api/ecole", async () => {
@@ -35,6 +37,7 @@ vi.mock("@/lib/api/ecole", async () => {
 });
 
 vi.mock("@/lib/api/evaluations");
+vi.mock("@/lib/api/moyennes");
 
 // Testé à part dans professeurs-matieres.test.tsx.
 vi.mock("@/components/school/professeurs-matieres-panel", () => ({ ProfesseursMatieresPanel: () => null }));
@@ -119,6 +122,11 @@ describe("ProfessorWorkspace", () => {
     vi.mocked(ecoleApi.fetchEmploiDuTempsClasse).mockResolvedValue([]);
     vi.mocked(ecoleApi.fetchNotesOfficiellesClasse).mockResolvedValue([]);
     vi.mocked(ecoleApi.fetchInvitationsProfesseurClasse).mockResolvedValue([]);
+    vi.mocked(fetchMoyennesClasse).mockResolvedValue({
+      calendrier: "trimestre", periodes: [], eleves: [], notes_isolees: 0,
+      matieres: [{ matiere_id: "m1", nom: "Mathématiques", coefficient: 4, moyenne: null, min: null, max: null, nb_eleves: 0, nb_sous_moyenne: 0 }],
+      anomalies: [{ rang: 1, matiere_id: "m1", matiere: "Mathématiques", manque: ["interrogation"], eleves_sans_saisie: 0 }],
+    });
     vi.mocked(evaluationsApi.fetchProfesseursMatieres).mockResolvedValue([
       { matiere_id: "m1", matiere_nom: "Mathématiques", professeur_id: "p1", professeur_nom: null, a_moi: true },
     ]);
@@ -143,38 +151,19 @@ describe("ProfessorWorkspace", () => {
     await waitFor(() => expect(ecoleApi.supprimerNoteOfficielleClasse).toHaveBeenCalledWith("c1", "n-1"));
   });
 
-  it("ouvre sur la vue d’ensemble : moyennes et élèves à accompagner", async () => {
-    vi.mocked(ecoleApi.fetchNotesOfficiellesClasse).mockResolvedValue([
-      {
-        id: "n1",
-        eleve_id: "el-1",
-        inscription_id: "insc-1",
-        matiere_id: "m1",
-        trimestre_id: "t1",
-        valeur: 8,
-        coefficient: 1,
-        date_evaluation: "2026-10-12",
-        type_evaluation: "devoir",
-        commentaire: null,
-        saisie_par_utilisateur_id: "prof-1",
-      },
-    ]);
+  it("ouvre sur les moyennes officielles de la classe", async () => {
     render(<ProfessorWorkspace />);
-
     const onglet = await screen.findByRole("tab", { name: "Vue d’ensemble" });
     expect(onglet).toHaveAttribute("aria-selected", "true");
     const panneau = await screen.findByRole("tabpanel", { name: "Vue d’ensemble" });
-    expect(panneau).toHaveTextContent("Moyenne de la classe8/20");
-    expect(panneau).toHaveTextContent("Sous la moyenne");
-    expect(screen.getByRole("heading", { name: "Élèves à accompagner" }).parentElement).toHaveTextContent(
-      "Lina DupontPoint faible : Mathématiques (8/20)8/20",
-    );
+    expect(await within(panneau).findByText("Mathématiques (Période 1)")).toBeInTheDocument();
+    expect(fetchMoyennesClasse).toHaveBeenCalledWith("c1", expect.toSatisfy((r) => r === null || r > 0));
   });
 
-  it("propose de saisir une note quand la classe n’en a pas encore", async () => {
+  it("mène des anomalies à la saisie des évaluations", async () => {
     render(<ProfessorWorkspace />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Saisir une note officielle" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ouvrir les évaluations" }));
 
     expect(screen.getByRole("tab", { name: "Notes officielles & Élèves" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Évaluations modifiables")).toBeInTheDocument();

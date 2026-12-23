@@ -1,6 +1,6 @@
 /**
- * Synthèse d'une classe pour le professeur, calculée à partir des notes
- * officielles qu'il voit déjà : aucune donnée supplémentaire n'est lue.
+ * Moyenne simple des notes d'une classe, pour la courbe mois par mois seulement.
+ * Les moyennes officielles et les rangs viennent de l'API (moyennes_officielles, 0044).
  *
  * - Moyenne d'un élève dans une matière : moyenne des notes pondérée par leur coefficient.
  * - Moyenne générale d'un élève : moyennes de matières pondérées par le coefficient

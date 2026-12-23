@@ -2,6 +2,11 @@ import type { ClasseTableau } from "@/lib/api/tableau-bord";
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
+function resumer(noms: string[]): string {
+  const reste = noms.length - 3;
+  return `${noms.slice(0, 3).join(", ")}${reste > 0 ? ` et ${pluriel(reste, "autre")}` : ""}`;
+}
+
 /** Ce qui manque dans une classe, du plus urgent au moins urgent. */
 export function aCompleter(classe: ClasseTableau): string[] {
   const points: string[] = [];
@@ -12,11 +17,11 @@ export function aCompleter(classe: ClasseTableau): string[] {
   else if (classe.effectif > 0 && classe.matieres_sans_note.length > 0) {
     const noms = classe.matieres_sans_note;
     if (noms.length === classe.nb_matieres) points.push("Aucune note dans les matières du référentiel");
-    else {
-      const reste = noms.length - 3;
-      points.push(`Sans note : ${noms.slice(0, 3).join(", ")}${reste > 0 ? ` et ${pluriel(reste, "autre")}` : ""}`);
-    }
+    else points.push(`Sans note : ${resumer(noms)}`);
   }
+  // Une matière sans aucune note est déjà signalée au-dessus.
+  const incompletes = classe.matieres_incompletes.filter((nom) => !classe.matieres_sans_note.includes(nom));
+  if (incompletes.length > 0) points.push(`Moyenne incomplète : ${resumer(incompletes)}`);
   return points;
 }
 
