@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { AbsencesEcole } from "@/components/school/absences-ecole";
 import { AnnoncesPanel } from "@/components/school/annonces-panel";
 import { Signalements } from "@/components/school/signalements";
+import { JournalExports } from "@/components/school/journal-exports";
 import { SurveillanceEcole } from "@/components/school/eleves-a-surveiller";
 import { EquipeDirection } from "@/components/school/equipe-direction";
 import { ProfessorWorkspace } from "@/components/school/professor-workspace";
@@ -25,6 +26,7 @@ export function AdministrationEcole() {
       <AnnoncesPanel />
       <EquipeDirection />
       <ProfessorWorkspace isAdmin demande={demande} onModification={recharger} />
+      <JournalExports />
     </>
   );
 }

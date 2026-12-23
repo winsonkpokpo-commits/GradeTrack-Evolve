@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0050` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0051` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -59,8 +59,12 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - Le destinataire peut signaler un message : le directeur et le censeur le lisent avec les 3 précédents, rien d’autre. L’auteur n’est pas prévenu. Nul ne traite un signalement qui le concerne.
 - 30 messages par jour, par personne et par conversation. Actualisation toutes les 20 secondes quand la page est affichée. Supprimer son compte efface ses échanges.
 
+**Exports Excel et journal des téléchargements (E7)** : `0051`, `backend/app/routers/exports.py`, `backend/app/services/classeur.py` (openpyxl), `components/school/exports-panel.tsx`, `journal-exports.tsx`.
+- Liste : professeurs de la classe et direction (date de naissance pour la direction et le professeur principal). Notes d’une matière : son professeur et la direction. Moyennes avec rangs, et absences : direction seulement.
+- `exporter_classe` lit les données et inscrit le téléchargement dans la même transaction. Le journal (qui, quoi, quand) est lu par le directeur seul.
+
 **Reste à faire** :
-1. Déployer l’API sur Render ; ensuite exports et supervision.
+1. Déployer l’API sur Render (nouvelle dépendance `openpyxl`) ; ensuite supervision de l’administrateur système.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

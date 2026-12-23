@@ -24,11 +24,7 @@ export async function compteConnecte(): Promise<string | null> {
   return data.session?.user?.id ?? null;
 }
 
-/** Appel authentifié de l'API FastAPI avec gestion des erreurs normalisées. */
-export async function appelApi<T>(
-  chemin: string,
-  init?: RequestInit,
-): Promise<T> {
+async function requete(chemin: string, init?: RequestInit): Promise<Response> {
   const jeton = await recupererJeton();
 
   let response: Response;
@@ -68,7 +64,20 @@ export async function appelApi<T>(
     }
     throw new Error(message);
   }
+  return response;
+}
 
+/** Appel authentifié d'un fichier de l'API, avec les mêmes erreurs qu'`appelApi`. */
+export async function appelFichier(chemin: string, init?: RequestInit): Promise<Blob> {
+  return (await requete(chemin, init)).blob();
+}
+
+/** Appel authentifié de l'API FastAPI avec gestion des erreurs normalisées. */
+export async function appelApi<T>(
+  chemin: string,
+  init?: RequestInit,
+): Promise<T> {
+  const response = await requete(chemin, init);
   if (response.status === 204) {
     return undefined as T;
   }

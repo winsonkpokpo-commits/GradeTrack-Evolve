@@ -30,6 +30,7 @@ from app.routers import (
     note,
     nouveaute,
     planification,
+    exports,
     messagerie,
     quiz_classe,
     recommandation,
@@ -82,6 +83,7 @@ def create_app() -> FastAPI:
     application.include_router(cahier.router)
     application.include_router(quiz_classe.router)
     application.include_router(messagerie.router)
+    application.include_router(exports.router)
     application.include_router(appel.router)
     application.include_router(bulletin.router)
     application.include_router(bulletin.famille)

@@ -52,6 +52,7 @@ import { fetchProfesseursMatieres, type ProfesseurMatiere } from "@/lib/api/eval
 import { AppelPanel } from "@/components/school/appel-panel";
 import { CahierPanel } from "@/components/school/cahier-panel";
 import { ElevesASurveiller } from "@/components/school/eleves-a-surveiller";
+import { ExportsPanel } from "@/components/school/exports-panel";
 import { QuizClassePanel } from "@/components/school/quiz-classe-panel";
 import { BulletinsPanel } from "@/components/school/bulletins-panel";
 import { ClassOverview } from "@/components/school/class-overview";
@@ -98,7 +99,7 @@ export function ProfessorWorkspace({
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[]>([]);
   const [catalogueMatieres, setCatalogueMatieres] = useState<MatiereOption[]>([]);
   const [classeId, setClasseId] = useState("");
-  const [onglet, setOnglet] = useState<"synthese" | "appel" | "cahier" | "quiz" | "notes" | "bulletins" | "referentiel" | "edt">("synthese");
+  const [onglet, setOnglet] = useState<"synthese" | "appel" | "cahier" | "quiz" | "notes" | "bulletins" | "referentiel" | "edt" | "exports">("synthese");
 
   const [eleves, setEleves] = useState<EleveClasse[]>([]);
   const [maquette, setMaquette] = useState<MaquetteItem[]>([]);
@@ -603,6 +604,7 @@ export function ProfessorWorkspace({
               { id: "bulletins" as const, label: "Bulletins" },
               { id: "referentiel" as const, label: "Référentiel & Équipe" },
               { id: "edt" as const, label: "Emploi du temps officiel" },
+              { id: "exports" as const, label: "Télécharger" },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -660,6 +662,12 @@ export function ProfessorWorkspace({
           {onglet === "quiz" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-quiz">
               <QuizClassePanel classeId={classeId} key={classeId} />
+            </div>
+          ) : null}
+
+          {onglet === "exports" ? (
+            <div role="tabpanel" aria-labelledby="onglet-prof-exports">
+              <ExportsPanel classe={classeActive?.nom ?? ""} classeId={classeId} key={classeId} />
             </div>
           ) : null}
 
