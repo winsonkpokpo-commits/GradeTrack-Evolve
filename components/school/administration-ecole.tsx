@@ -1,0 +1,22 @@
+"use client";
+
+import { useCallback, useState } from "react";
+
+import { EquipeDirection } from "@/components/school/equipe-direction";
+import { ProfessorWorkspace } from "@/components/school/professor-workspace";
+import { TableauBordEcole } from "@/components/school/tableau-bord-ecole";
+
+/** Relie le tableau de bord à la gestion des classes : ouvrir une classe, recharger. */
+export function AdministrationEcole() {
+  const [version, setVersion] = useState(0);
+  const [demande, setDemande] = useState<{ classeId: string } | null>(null);
+  const recharger = useCallback(() => setVersion((v) => v + 1), []);
+
+  return (
+    <>
+      <TableauBordEcole version={version} onOuvrirClasse={(classeId) => setDemande({ classeId })} />
+      <EquipeDirection />
+      <ProfessorWorkspace isAdmin demande={demande} onModification={recharger} />
+    </>
+  );
+}

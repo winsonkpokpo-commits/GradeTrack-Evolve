@@ -906,20 +906,18 @@ def list_class_official_notes(
     if not inscription_ids:
         return []
 
-    notes = client.select_many(
+    notes = client.select_in_complet(
         "note",
+        "inscription_id",
+        sorted(inscription_ids),
         columns=(
             "id,eleve_id,inscription_id,matiere_id,trimestre_id,valeur,"
             "coefficient,date_evaluation,type_evaluation,commentaire,"
             "saisie_par_utilisateur_id"
         ),
-        order="date_evaluation.desc",
+        order="date_evaluation.desc,id",
     )
-    return [
-        NoteOfficielleRead.model_validate(note)
-        for note in notes
-        if str(note.get("inscription_id") or "") in inscription_ids
-    ]
+    return [NoteOfficielleRead.model_validate(note) for note in notes]
 
 
 @router.post(

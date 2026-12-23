@@ -16,6 +16,8 @@ import httpx
 from app.core.errors import UnauthorizedError, UpstreamError
 
 _TIMEOUT_SECONDS = 10.0
+# Plafond par défaut de Supabase (max_rows).
+_LIGNES_PAR_PAGE = 1000
 
 _LOGGER = logging.getLogger("gradetrack.upstream")
 _SYSTEM_SSL_CONTEXT = ssl.create_default_context()
@@ -119,6 +121,38 @@ class SupabaseRestClient:
         )
         _raise_for_status(response, table)
         return response.json()
+
+    def select_in_complet(
+        self, table: str, colonne: str, valeurs: list[str], *, columns: str, order: str
+    ) -> list[dict[str, Any]]:
+        """Comme ``select_in``, au-delà des 1 000 lignes que Supabase renvoie par requête.
+
+        ``order`` doit être un ordre total (finir par ``id``), sinon une ligne peut
+        manquer ou se répéter d'une page à l'autre.
+        """
+        if not valeurs:
+            return []
+        lignes: list[dict[str, Any]] = []
+        while True:
+            response = _call_httpx(
+                httpx.get,
+                f"{self._base_url}/rest/v1/{table}",
+                table,
+                params={
+                    "select": columns,
+                    colonne: "in.(" + ",".join(f'"{v}"' for v in valeurs) + ")",
+                    "order": order,
+                    "limit": str(_LIGNES_PAR_PAGE),
+                    "offset": str(len(lignes)),
+                },
+                headers=self._headers,
+                timeout=_TIMEOUT_SECONDS,
+            )
+            _raise_for_status(response, table)
+            page = response.json()
+            lignes.extend(page)
+            if len(page) < _LIGNES_PAR_PAGE:
+                return lignes
 
     def select_one(
         self,

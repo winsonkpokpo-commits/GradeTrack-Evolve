@@ -178,6 +178,11 @@ class FakeSupabaseClient:
             if str(l.get(colonne)) in voulues
         ]
 
+    def select_in_complet(
+        self, table: str, colonne: str, valeurs: list[str], *, columns: str, order: str
+    ) -> list[dict[str, Any]]:
+        return self.select_in(table, colonne, valeurs, columns=columns)
+
     def select_one(
         self,
         table: str,

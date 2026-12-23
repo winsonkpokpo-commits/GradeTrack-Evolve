@@ -297,4 +297,14 @@ describe("ProfessorWorkspace", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Notes officielles/ }));
     expect(await screen.findByRole("button", { name: "Publier la note officielle" })).toBeDisabled();
   });
+
+  it("affiche la classe demandée par le tableau de bord", async () => {
+    const [c1] = await ecoleApi.fetchClassesScolairesGerees();
+    vi.mocked(ecoleApi.fetchClassesScolairesGerees).mockResolvedValue([c1, { ...c1, id: "c2", nom: "2nde B" }]);
+    const { rerender } = render(<ProfessorWorkspace isAdmin />);
+    const choix = await screen.findByLabelText("Classe gérée");
+    rerender(<ProfessorWorkspace isAdmin demande={{ classeId: "c2" }} />);
+    await waitFor(() => expect(choix).toHaveValue("c2"));
+    expect(choix).toHaveFocus();
+  });
 });

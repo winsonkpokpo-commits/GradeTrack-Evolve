@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   BookOpen,
   CalendarClock,
@@ -52,6 +52,9 @@ import { fonctionDe } from "@/lib/ecole/direction";
 
 type ProfessorWorkspaceProps = {
   isAdmin?: boolean;
+  /** Classe à afficher, demandée depuis le tableau de bord. */
+  demande?: { classeId: string } | null;
+  onModification?: () => void;
 };
 
 const JOURS = [
@@ -78,7 +81,12 @@ function messageErreur(cause: unknown): string {
     : "Une erreur inattendue est survenue.";
 }
 
-export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps) {
+export function ProfessorWorkspace({
+  isAdmin = false,
+  demande = null,
+  onModification,
+}: ProfessorWorkspaceProps) {
+  const choixClasse = useRef<HTMLSelectElement>(null);
   const [classes, setClasses] = useState<ClasseScolaireGeree[]>([]);
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[]>([]);
   const [catalogueMatieres, setCatalogueMatieres] = useState<MatiereOption[]>([]);
@@ -205,6 +213,14 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
     }
   }, [classeId, chargerDetailsClasse]);
 
+  useEffect(() => {
+    if (!demande) return;
+    setClasseId(demande.classeId);
+    setOnglet("synthese");
+    // Le focus amène aussi l'écran sur la classe choisie.
+    choixClasse.current?.focus();
+  }, [demande]);
+
   const chargerInvitationsProf = useCallback(async (id: string) => {
     if (!isAdmin || !id) {
       setInvitationsProf([]);
@@ -231,6 +247,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
     try {
       const message = await action();
       setStatut(message || confirmation);
+      onModification?.();
     } catch (cause) {
       setErreur(messageErreur(cause));
     } finally {
@@ -415,6 +432,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
           onChange={() => {
             // L'un après l'autre : le passage d'année change la classe affichée.
             void chargerDetailsClasse(classeId).then(() => chargerBase(true));
+            onModification?.();
           }}
         />
       ))}
@@ -430,6 +448,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
           </label>
           <select
             id="prof-classe-select"
+            ref={choixClasse}
             value={classeId}
             onChange={(e) => setClasseId(e.target.value)}
             className={inputClass}
@@ -541,7 +560,10 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
               key={classeId}
               classeId={classeId}
               isAdmin={isAdmin && !consultation}
-              onEleveAccepte={() => void chargerDetailsClasse(classeId)}
+              onEleveAccepte={() => {
+                void chargerDetailsClasse(classeId);
+                onModification?.();
+              }}
             />
           )}
 

@@ -121,3 +121,22 @@ def test_erreur_reseau_httpx_traduite_en_upstream_error(
 
     assert erreur.value.status_code == 502
     assert "auth.users" in erreur.value.message
+
+
+def test_select_in_complet_depasse_le_plafond_de_mille_lignes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    decalages: list[str] = []
+
+    def get(url: str, *, params: dict[str, str], headers: object, timeout: float) -> httpx.Response:
+        decalages.append(params["offset"])
+        debut = int(params["offset"])
+        assert params["inscription_id"] == 'in.("i1")' and params["order"] == "id"
+        return httpx.Response(200, json=[{"id": n} for n in range(debut, min(debut + 1000, 2300))])
+
+    monkeypatch.setattr("app.db.rest_client.httpx.get", get)
+    client = SupabaseRestClient("https://example.supabase.co/", "public-key", "jeton")
+    lignes = client.select_in_complet("note", "inscription_id", ["i1"], columns="id", order="id")
+    assert [l["id"] for l in lignes] == list(range(2300))
+    assert decalages == ["0", "1000", "2000"]
+    assert client.select_in_complet("note", "inscription_id", [], columns="id", order="id") == []

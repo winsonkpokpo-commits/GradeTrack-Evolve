@@ -173,3 +173,53 @@ dialog.modern-dialog::backdrop {
     forced-color-adjust: none;
   }
 }
+
+/* Tableau des classes : colonnes sur grand écran, fiches quand la place manque. */
+.tableau-classes {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+.tableau-classes table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.tableau-classes :is(th, td) {
+  padding: 0.75rem;
+  vertical-align: top;
+  border-bottom: 1px solid rgb(226 232 240);
+}
+.tableau-classes thead th {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(71 85 105);
+  white-space: nowrap;
+}
+@container (width < 44rem) {
+  .tableau-classes :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .tableau-classes thead {
+    display: none;
+  }
+  .tableau-classes tr {
+    margin-bottom: 1rem;
+    border: 1px solid rgb(203 213 225);
+    border-radius: 0.75rem;
+    padding: 0.5rem 0;
+  }
+  .tableau-classes :is(tbody th, td) {
+    border: 0;
+    padding: 0.375rem 1rem;
+  }
+  .tableau-classes td[data-label] {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 0.5rem;
+  }
+  .tableau-classes td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.875rem;
+    color: rgb(71 85 105);
+  }
+}
