@@ -72,11 +72,32 @@ export async function appelFichier(chemin: string, init?: RequestInit): Promise<
   return (await requete(chemin, init)).blob();
 }
 
+/** Lectures en cours : deux blocs de la page qui demandent la même chose partagent la réponse. */
+const lecturesEnCours = new Map<string, Promise<unknown>>();
+
 /** Appel authentifié de l'API FastAPI avec gestion des erreurs normalisées. */
-export async function appelApi<T>(
-  chemin: string,
-  init?: RequestInit,
-): Promise<T> {
+export function appelApi<T>(chemin: string, init?: RequestInit): Promise<T> {
+  if (init) {
+    // Une écriture : ce qui se lit ensuite doit en tenir compte.
+    lecturesEnCours.clear();
+    return lire<T>(chemin, init).finally(() => lecturesEnCours.clear());
+  }
+  const enCours = lecturesEnCours.get(chemin);
+  // Chaque appelant reçoit sa propre copie : il peut la modifier sans gêner les autres.
+  if (enCours) return (enCours as Promise<T>).then((donnees) => structuredClone(donnees));
+  const lecture = lire<T>(chemin).finally(() => {
+    if (lecturesEnCours.get(chemin) === lecture) lecturesEnCours.delete(chemin);
+  });
+  lecturesEnCours.set(chemin, lecture);
+  return lecture;
+}
+
+/** Réveille l'API, qui s'endort sans visite, pendant que la personne se connecte. */
+export function reveillerApi(): void {
+  fetch(`${API_BASE_URL}/health`, { mode: "no-cors" }).catch(() => undefined);
+}
+
+async function lire<T>(chemin: string, init?: RequestInit): Promise<T> {
   const response = await requete(chemin, init);
   if (response.status === 204) {
     return undefined as T;

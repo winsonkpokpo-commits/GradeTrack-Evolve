@@ -1,4 +1,5 @@
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
+import { ReveilApi } from "@/components/auth/reveil-api";
 import { LoginForm } from "@/components/auth/login-form";
 
 export default function LoginPage() {
@@ -10,6 +11,7 @@ export default function LoginPage() {
       formTitle="Connexion"
       formSubtitle="Connectez-vous pour accéder à votre espace GradeTrack-Evolve."
     >
+      <ReveilApi />
       <LoginForm />
     </AuthSplitLayout>
   );

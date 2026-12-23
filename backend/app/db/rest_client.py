@@ -6,9 +6,9 @@ contourne la sécurité, cf. règles non négociables du projet).
 """
 from __future__ import annotations
 
-import inspect
 import logging
 import ssl
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Callable
 
 import httpx
@@ -23,27 +23,36 @@ _LOGGER = logging.getLogger("gradetrack.upstream")
 _SYSTEM_SSL_CONTEXT = ssl.create_default_context()
 
 
-def _supports_verify(fn: Callable[..., httpx.Response]) -> bool:
-    """Vérifie si la fonction HTTP accepte ``verify`` (compatibilité tests)."""
-    params = inspect.signature(fn).parameters.values()
-    return any(
-        p.name == "verify" or p.kind == inspect.Parameter.VAR_KEYWORD
-        for p in params
-    )
+# Connexions gardées ouvertes et partagées : sans cela, chaque requête refait la
+# poignée de main TLS, l'étape la plus lente sur un petit serveur. Aucun cookie
+# n'est conservé : le client sert à tous les comptes.
+_SESSION = httpx.Client(
+    verify=_SYSTEM_SSL_CONTEXT,
+    cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[])),
+    limits=httpx.Limits(max_connections=40, max_keepalive_connections=20, keepalive_expiry=50.0),
+)
 
 
 def _call_httpx(
     fn: Callable[..., httpx.Response],
     url: str,
     resource: str,
+    *,
+    rejouable: bool = False,
     **kwargs: Any,
 ) -> httpx.Response:
-    """Exécute une requête httpx avec le magasin CA système et erreurs typées."""
-    call_kwargs = dict(kwargs)
-    if _supports_verify(fn):
-        call_kwargs["verify"] = _SYSTEM_SSL_CONTEXT
+    """Exécute une requête httpx avec des erreurs typées.
+
+    ``rejouable`` : une lecture est retentée une fois si Supabase a fermé entre-temps
+    la connexion gardée ouverte. Une écriture ne l'est jamais.
+    """
     try:
-        return fn(url, **call_kwargs)
+        try:
+            return fn(url, **kwargs)
+        except (httpx.RemoteProtocolError, httpx.ReadError):
+            if not rejouable:
+                raise
+            return fn(url, **kwargs)
     except httpx.HTTPError as exc:
         _LOGGER.error(
             "Erreur réseau vers Supabase pour la ressource « %s » : %s",
@@ -53,6 +62,19 @@ def _call_httpx(
         raise UpstreamError(
             f"Impossible de joindre Supabase pour la ressource « {resource} ».",
         ) from exc
+
+
+def lire_cles_publiques(base_url: str) -> dict[str, Any]:
+    """Clés publiques qui signent les jetons du projet."""
+    response = _call_httpx(
+        _SESSION.get,
+        f"{base_url}/auth/v1/.well-known/jwks.json",
+        "auth.jwks",
+        rejouable=True,
+        timeout=_TIMEOUT_SECONDS,
+    )
+    _raise_for_status(response, "auth.jwks")
+    return response.json()
 
 
 class SupabaseRestClient:
@@ -83,9 +105,10 @@ class SupabaseRestClient:
             params[column] = f"eq.{value}"
 
         response = _call_httpx(
-            httpx.get,
+            _SESSION.get,
             f"{self._base_url}/rest/v1/{table}",
             table,
+            rejouable=True,
             params=params,
             headers=self._headers,
             timeout=_TIMEOUT_SECONDS,
@@ -112,9 +135,10 @@ class SupabaseRestClient:
         for column, value in (filters or {}).items():
             params[column] = f"eq.{value}"
         response = _call_httpx(
-            httpx.get,
+            _SESSION.get,
             f"{self._base_url}/rest/v1/{table}",
             table,
+            rejouable=True,
             params=params,
             headers=self._headers,
             timeout=_TIMEOUT_SECONDS,
@@ -135,9 +159,10 @@ class SupabaseRestClient:
         lignes: list[dict[str, Any]] = []
         while True:
             response = _call_httpx(
-                httpx.get,
+                _SESSION.get,
                 f"{self._base_url}/rest/v1/{table}",
                 table,
+                rejouable=True,
                 params={
                     "select": columns,
                     colonne: "in.(" + ",".join(f'"{v}"' for v in valeurs) + ")",
@@ -172,7 +197,7 @@ class SupabaseRestClient:
     def insert_one(self, table: str, payload: dict[str, Any]) -> dict[str, Any]:
         """Insère une ligne et renvoie la ligne créée telle qu'enregistrée."""
         response = _call_httpx(
-            httpx.post,
+            _SESSION.post,
             f"{self._base_url}/rest/v1/{table}",
             table,
             json=payload,
@@ -188,7 +213,7 @@ class SupabaseRestClient:
         if not payloads:
             return []
         response = _call_httpx(
-            httpx.post,
+            _SESSION.post,
             f"{self._base_url}/rest/v1/{table}",
             table,
             json=payloads,
@@ -211,7 +236,7 @@ class SupabaseRestClient:
         for column, value in filters.items():
             params[column] = f"eq.{value}"
         response = _call_httpx(
-            httpx.patch,
+            _SESSION.patch,
             f"{self._base_url}/rest/v1/{table}",
             table,
             json=payload,
@@ -228,7 +253,7 @@ class SupabaseRestClient:
         for column, value in filters.items():
             params[column] = f"eq.{value}"
         response = _call_httpx(
-            httpx.delete,
+            _SESSION.delete,
             f"{self._base_url}/rest/v1/{table}",
             table,
             params=params,
@@ -240,7 +265,7 @@ class SupabaseRestClient:
     def rpc(self, function_name: str, payload: dict[str, Any]) -> Any:
         """Appelle une fonction Postgres avec le JWT courant pour conserver la RLS."""
         response = _call_httpx(
-            httpx.post,
+            _SESSION.post,
             f"{self._base_url}/rest/v1/rpc/{function_name}",
             f"rpc/{function_name}",
             json=payload,
@@ -257,9 +282,10 @@ class SupabaseRestClient:
     def get_authenticated_user(self) -> dict[str, Any]:
         """Valide le JWT auprès de Supabase Auth et renvoie le profil utilisateur."""
         response = _call_httpx(
-            httpx.get,
+            _SESSION.get,
             f"{self._base_url}/auth/v1/user",
             "auth.users",
+            rejouable=True,
             headers=self._headers,
             timeout=_TIMEOUT_SECONDS,
         )

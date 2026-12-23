@@ -342,7 +342,7 @@ def test_rpc_void_accepte_une_reponse_http_204(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "app.db.rest_client.httpx.post",
+        "app.db.rest_client._SESSION.post",
         lambda *args, **kwargs: httpx.Response(204),
     )
     client = SupabaseRestClient("https://example.supabase.co", "key", "token")

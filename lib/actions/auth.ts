@@ -181,5 +181,7 @@ export async function signup(
 export async function logout(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  // Aucune page du compte quitté ne reste en mémoire dans le navigateur.
+  revalidatePath("/", "layout");
   redirect("/login");
 }

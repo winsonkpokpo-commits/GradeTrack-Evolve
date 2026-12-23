@@ -88,7 +88,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - `regle.tsx` : la moyenne et l’objectif sur une règle de 0 à 20. Police Lexend pour l’espace élève seulement (`app/layout.tsx`, classe `police-eleve`).
 
 **Reste à faire** :
-1. Lenteur des pages.
+1. Lenteur des pages : corrections écrites et testées (contrôle local du jeton, connexions gardées ouvertes vers Supabase, fonctions Vercel à Francfort, lectures simultanées partagées, écrans d’attente, réveil de l’API dès la page de connexion). Reste à déployer, puis à mesurer en ligne. Facultatif : `supabase/ops/garder_api_eveillee.sql` empêche l’API gratuite de s’endormir en journée ; ce script n’a pas été testé.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

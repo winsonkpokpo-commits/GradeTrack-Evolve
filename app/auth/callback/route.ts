@@ -71,6 +71,8 @@ export async function GET(request: NextRequest) {
         data: { type_compte: "admin_etablissement" },
       });
       metadataError = result.error;
+      // Le jeton porte encore les anciennes informations du compte : on le renouvelle.
+      if (!metadataError) metadataError = (await supabase.auth.refreshSession()).error;
     } catch (error) {
       console.error("Unable to save Google admin onboarding intent.", error);
       metadataError = error instanceof Error ? error : new Error(String(error));

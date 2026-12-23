@@ -3,13 +3,13 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getUser: vi.fn(),
+  getClaims: vi.fn(),
   profile: vi.fn(),
 }));
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: vi.fn(() => ({
-    auth: { getUser: mocks.getUser },
+    auth: { getClaims: mocks.getClaims },
     from: vi.fn(() => ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
@@ -35,8 +35,8 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
-  mocks.getUser.mockResolvedValue({
-    data: { user: null },
+  mocks.getClaims.mockResolvedValue({
+    data: null,
     error: null,
   });
   mocks.profile.mockResolvedValue({
@@ -60,12 +60,12 @@ describe("updateSession site root", () => {
     expect(location.pathname).toBe("/auth/callback");
     expect(location.searchParams.get("code")).toBe("abc");
     expect(location.searchParams.get("flow")).toBe("email");
-    expect(mocks.getUser).not.toHaveBeenCalled();
+    expect(mocks.getClaims).not.toHaveBeenCalled();
   });
 
   it("sends an anonymous visitor of the root to /login without an error", async () => {
-    mocks.getUser.mockResolvedValue({
-      data: { user: null },
+    mocks.getClaims.mockResolvedValue({
+      data: null,
       error: new AuthSessionMissingError(),
     });
 
@@ -79,8 +79,8 @@ describe("updateSession site root", () => {
   });
 
   it("treats a missing session on a protected page as a plain sign-in request", async () => {
-    mocks.getUser.mockResolvedValue({
-      data: { user: null },
+    mocks.getClaims.mockResolvedValue({
+      data: null,
       error: new AuthSessionMissingError(),
     });
 
@@ -122,8 +122,8 @@ describe("updateSession auth failures", () => {
   });
 
   it("reports a profile read failure instead of throwing a silent redirect", async () => {
-    mocks.getUser.mockResolvedValue({
-      data: { user: { id: "student-id", app_metadata: {} } },
+    mocks.getClaims.mockResolvedValue({
+      data: { claims: { sub: "student-id", app_metadata: {} } },
       error: null,
     });
     mocks.profile.mockResolvedValue({
@@ -137,8 +137,8 @@ describe("updateSession auth failures", () => {
   });
 
   it("removes the login marker when middleware confirms the session", async () => {
-    mocks.getUser.mockResolvedValue({
-      data: { user: { id: "student-id", app_metadata: { role: "eleve" } } },
+    mocks.getClaims.mockResolvedValue({
+      data: { claims: { sub: "student-id", app_metadata: { role: "eleve" } } },
       error: null,
     });
 
@@ -153,8 +153,8 @@ describe("updateSession auth failures", () => {
 
 describe("updateSession class QR code", () => {
   const eleve = (metadata = {}) =>
-    mocks.getUser.mockResolvedValue({
-      data: { user: { id: "user-1", app_metadata: {}, user_metadata: metadata } },
+    mocks.getClaims.mockResolvedValue({
+      data: { claims: { sub: "user-1", app_metadata: {}, user_metadata: metadata } },
       error: null,
     });
   const avecCookie = (chemin: string, classe = "ABCD2345") =>

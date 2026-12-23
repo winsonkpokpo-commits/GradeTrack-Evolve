@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({
   exchangeCodeForSession: vi.fn(),
   updateUser: vi.fn(),
+  refreshSession: vi.fn(),
   signOut: vi.fn(),
 }));
 
@@ -29,6 +30,7 @@ describe("Google auth callback", () => {
       error: null,
     });
     auth.updateUser.mockResolvedValue({ error: null });
+    auth.refreshSession.mockResolvedValue({ error: null });
 
     const response = await GET(
       new NextRequest(
@@ -39,6 +41,7 @@ describe("Google auth callback", () => {
     expect(auth.updateUser).toHaveBeenCalledWith({
       data: { type_compte: "admin_etablissement" },
     });
+    expect(auth.refreshSession).toHaveBeenCalledOnce();
     expect(response.headers.get("location")).toBe(
       "https://grade-track-evolve-preview-team.vercel.app/administration/onboarding?auth_attempt=google",
     );

@@ -68,6 +68,8 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
+        # Durée maximale admise par Chrome : une seule question préalable par adresse.
+        max_age=7200,
     )
 
     @application.exception_handler(AppError)

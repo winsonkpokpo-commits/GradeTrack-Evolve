@@ -91,14 +91,22 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // IMPORTANT : ne pas insérer de logique entre createServerClient et getUser()
+  // IMPORTANT : ne pas insérer de logique entre createServerClient et getClaims()
   // (recommandation @supabase/ssr pour éviter des déconnexions aléatoires).
+  // getClaims() renouvelle la session si besoin et vérifie la signature du jeton
+  // avec les clés publiques, sans aller-retour vers Supabase Auth.
   let user;
   let authError: Error | null = null;
   try {
-    const result = await supabase.auth.getUser();
-    user = result.data.user;
-    authError = result.error;
+    const { data, error } = await supabase.auth.getClaims();
+    user = data
+      ? {
+          id: data.claims.sub,
+          app_metadata: data.claims.app_metadata,
+          user_metadata: data.claims.user_metadata,
+        }
+      : null;
+    authError = error;
   } catch (error) {
     console.error("Unable to validate the Supabase session:", error);
     if (isPublicPath) return supabaseResponse;
