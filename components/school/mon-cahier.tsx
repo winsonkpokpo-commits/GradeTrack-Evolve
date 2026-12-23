@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlarmClock, Check, CheckCircle2, PartyPopper, Undo2 } from "lucide-react";
 
+import { ApercuLien } from "@/components/ui/apercu-lien";
 import { boutonAction, petitNeutre } from "@/components/ui/boutons";
 import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
 import { cocherTravail, fetchMonCahier, type DocumentFamille, type MonCahier as Donnees, type Travail } from "@/lib/api/cahier";
@@ -269,19 +270,12 @@ function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pou
       <div className="flex items-center gap-3">
         <PastilleMatiere nom={document.matiere} />
         <p className="min-w-0 break-words">
-          <span className="block font-semibold text-slate-900">{document.titre}</span>
+          {document.url ? null : <span className="block font-semibold text-slate-900">{document.titre}</span>}
           <span className="text-slate-700">{document.matiere}</span>
         </p>
       </div>
       {document.url ? (
-        <a
-          className="inline-flex min-h-11 items-center break-all font-semibold text-indigo-700 underline underline-offset-4"
-          href={document.url}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Ouvrir le lien (nouvel onglet)
-        </a>
+        <ApercuLien matiere={document.matiere} titre={document.titre} url={document.url} />
       ) : (
         <details>
           <summary className="min-h-11 cursor-pointer py-2.5 font-medium text-slate-900">Lire le texte</summary>

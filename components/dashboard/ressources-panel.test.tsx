@@ -67,7 +67,7 @@ describe("RessourcesPanel", () => {
   it("filtre le catalogue par matière et par niveau", async () => {
     render(<RessourcesPanel />);
 
-    await screen.findByRole("heading", { name: "Mathématiques" });
+    await screen.findByRole("heading", { name: /^Mathématiques/ });
     expect(screen.getByText("Mathématiques — 6e–3e")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Matière"), {
       target: { value: "PHC" },
@@ -77,8 +77,8 @@ describe("RessourcesPanel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
 
-    expect(await screen.findByRole("heading", { name: "Sciences" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Mathématiques" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: /^Sciences/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /^Mathématiques/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Matière"), {
       target: { value: "" },
@@ -88,8 +88,8 @@ describe("RessourcesPanel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
 
-    expect(await screen.findByRole("heading", { name: "Mathématiques" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Sciences" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: /^Mathématiques/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /^Sciences/ })).toBeNull();
   });
 
   it("propose des ressources pour les matières sous 10/20", async () => {
@@ -107,7 +107,7 @@ describe("RessourcesPanel", () => {
     const section = await screen.findByRole("region", { name: "Pour progresser" });
     expect(within(section).getByText(/moyenne 7,4\/20/)).toBeTruthy();
     expect(
-      within(section).getByRole("link", { name: "Sciences" }).getAttribute("href"),
+      within(section).getByRole("link", { name: /^Sciences/ }).getAttribute("href"),
     ).toBe("https://example.org/sciences");
   });
 
@@ -115,7 +115,7 @@ describe("RessourcesPanel", () => {
     vi.mocked(fetchSuggestionsRessources).mockRejectedValue(new Error("hors service"));
     render(<RessourcesPanel />);
 
-    expect(await screen.findByRole("heading", { name: "Mathématiques" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /^Mathématiques/ })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Pour progresser" })).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -123,17 +123,17 @@ describe("RessourcesPanel", () => {
   it("filtre le catalogue par thème après validation du formulaire", async () => {
     render(<RessourcesPanel />);
 
-    await screen.findByRole("heading", { name: "Mathématiques" });
+    await screen.findByRole("heading", { name: /^Mathématiques/ });
     fireEvent.change(screen.getByLabelText("Thème"), {
       target: { value: "sciences" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Sciences" }),
+      await screen.findByRole("heading", { name: /^Sciences/ }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: "Mathématiques" }),
+      screen.queryByRole("heading", { name: /^Mathématiques/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -141,7 +141,7 @@ describe("RessourcesPanel", () => {
     render(<RessourcesPanel />);
 
     const heading = await screen.findByRole("heading", {
-      name: "Mathématiques",
+      name: /^Mathématiques/,
     });
     const carte = heading.closest("li");
     expect(carte).not.toBeNull();

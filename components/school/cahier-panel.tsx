@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Home } from "lucide-react";
 
 import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
+import { ApercuLien } from "@/components/ui/apercu-lien";
 import {
   ajouterDocument,
   enregistrerCahier,
@@ -206,20 +207,15 @@ export function CahierPanel({ classeId }: { classeId: string }) {
               <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm" key={d.id}>
                 <PastilleMatiere nom={d.matiere} />
                 <div className="min-w-0 flex-1 basis-40">
-                  <p className="font-semibold text-slate-900">
-                    {d.matiere} : {d.titre}
-                  </p>
                   {d.url ? (
-                    <a
-                      className="break-all text-indigo-700 underline underline-offset-4"
-                      href={d.url}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      Ouvrir le lien (nouvel onglet)
-                    </a>
+                    <ApercuLien matiere={d.matiere} titre={`${d.matiere} : ${d.titre}`} url={d.url} />
                   ) : (
-                    <p className="text-slate-700">Texte de {d.contenu?.length.toLocaleString("fr-FR")} caractères</p>
+                    <>
+                      <p className="font-semibold text-slate-900">
+                        {d.matiere} : {d.titre}
+                      </p>
+                      <p className="text-slate-700">Texte de {d.contenu?.length.toLocaleString("fr-FR")} caractères</p>
+                    </>
                   )}
                 </div>
                 {d.modifiable ? (

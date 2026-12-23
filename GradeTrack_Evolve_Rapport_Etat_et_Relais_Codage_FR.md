@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0052` appliquées en ligne ; `0053` écrite, à appliquer (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0053` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -72,6 +72,8 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Boutons** : les actions utilisent `components/ui/boutons.ts` ; le soulignement est réservé aux liens dans une phrase et aux adresses.
 
+**Aperçu des liens** : `components/ui/apercu-lien.tsx` et `lib/ressources/miniatures.ts`. Les images du catalogue sont livrées dans `public/ressources/` ; un site sans image reçoit la couleur et l’icône de la matière. Ajouter un site : une image `<site>.webp` de 480 × 270 et son nom dans la liste.
+
 **Travail à faire** : un travail coché quitte la liste, s’annule d’un geste et se retrouve dans « Déjà fait ».
 
 **École de démonstration** : `supabase/demo/creer_ecole_demo.sql` et `supprimer_ecole_demo.sql`, à lancer à la main dans Supabase.
@@ -82,7 +84,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 **Téléphone** : « Mes notes » passe en cartes quand la place manque (requête de conteneur, l’impression garde le tableau). Objectif par matière : bouton, jauge et choix en un geste.
 
 **Reste à faire** :
-1. Appliquer `0053` en ligne avec `supabase/tests/bulletins_complets_test.sql`, puis déployer l’API sur Render (route `/classes/{id}/fiches`).
+1. Déployer l’API sur Render (route `/classes/{id}/fiches`).
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).
