@@ -6,6 +6,11 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { login, type AuthState } from "@/lib/actions/auth";
 
+/** Sur téléphone, le formulaire est sous la présentation : on y amène l’élève. */
+function amenerALecran(element: HTMLElement | null) {
+  element?.scrollIntoView?.({ block: "center" });
+}
+
 const authErrorMessages: Record<string, string> = {
   google:
     "La connexion Google n’a pas abouti. Réessayez ou vérifiez la configuration du fournisseur.",
@@ -24,6 +29,7 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [compteSupprime, setCompteSupprime] = useState(false);
+  const [classeScannee, setClasseScannee] = useState(false);
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
     login,
     { error: null },
@@ -34,6 +40,7 @@ export function LoginForm() {
     const errorCode = params.get("auth_error");
     setAuthError(errorCode ? authErrorMessages[errorCode] ?? null : null);
     setCompteSupprime(params.get("compte") === "supprime");
+    setClasseScannee(params.get("invitation") === "classe");
   }, []);
 
   return (
@@ -44,6 +51,15 @@ export function LoginForm() {
           className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800"
         >
           Votre compte et toutes ses données ont été supprimés.
+        </p>
+      ) : null}
+      {classeScannee ? (
+        <p
+          ref={amenerALecran}
+          role="status"
+          className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-sm text-indigo-950"
+        >
+          Connectez-vous, ou créez un compte élève : la classe scannée s’affichera ensuite.
         </p>
       ) : null}
       {authError ? (

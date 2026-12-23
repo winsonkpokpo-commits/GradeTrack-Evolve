@@ -27,8 +27,8 @@ beforeEach(() => {
 describe("CodeClassePanel", () => {
   it("affiche le code et accepte une demande", async () => {
     const onEleveAccepte = vi.fn();
-    render(<CodeClassePanel classeId="c1" isAdmin onEleveAccepte={onEleveAccepte} />);
-    expect(await screen.findByText("ABCD-2345")).toBeInTheDocument();
+    render(<CodeClassePanel classeId="c1" classeNom="2nde C" etablissementNom="CEG Test" isAdmin onEleveAccepte={onEleveAccepte} />);
+    expect(await screen.findByText("ABCD-2345", { ignore: "dialog *" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Accepter Awa Test" }));
     await waitFor(() => expect(api.deciderDemande).toHaveBeenCalledWith("d1", true));
     expect(await screen.findByText(/fait maintenant partie de la classe/)).toBeInTheDocument();
@@ -40,9 +40,9 @@ describe("CodeClassePanel", () => {
   it("crée un code et désigne le professeur principal", async () => {
     vi.mocked(api.fetchCodeClasse).mockResolvedValue({ code: null, peut_valider: true });
     vi.mocked(api.renouvelerCode).mockResolvedValue({ code: "WXYZ6789", peut_valider: true });
-    render(<CodeClassePanel classeId="c1" isAdmin onEleveAccepte={vi.fn()} />);
+    render(<CodeClassePanel classeId="c1" classeNom="2nde C" etablissementNom="CEG Test" isAdmin onEleveAccepte={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Créer un code" }));
-    expect(await screen.findByText("WXYZ-6789")).toBeInTheDocument();
+    expect(await screen.findByText("WXYZ-6789", { ignore: "dialog *" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Professeur principal"), { target: { value: "p1" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer le professeur principal" }));
     await waitFor(() => expect(api.designerPrincipal).toHaveBeenCalledWith("c1", "p1"));
@@ -50,8 +50,8 @@ describe("CodeClassePanel", () => {
 
   it("laisse un professeur non principal voir le code sans rien valider", async () => {
     vi.mocked(api.fetchCodeClasse).mockResolvedValue({ code: "ABCD2345", peut_valider: false });
-    render(<CodeClassePanel classeId="c1" isAdmin={false} onEleveAccepte={vi.fn()} />);
-    expect(await screen.findByText("ABCD-2345")).toBeInTheDocument();
+    render(<CodeClassePanel classeId="c1" classeNom="2nde C" etablissementNom="CEG Test" isAdmin={false} onEleveAccepte={vi.fn()} />);
+    expect(await screen.findByText("ABCD-2345", { ignore: "dialog *" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Changer le code" })).toBeNull();
     expect(api.fetchDemandesClasse).not.toHaveBeenCalled();
   });
@@ -85,5 +85,17 @@ describe("RejoindreClasse", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voir la classe" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("aucune classe");
     expect(screen.getByLabelText(/Code de la classe/)).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("affiche la classe scannée sans envoyer de demande", async () => {
+    window.history.replaceState(null, "", "/ecole?classe=ABCD2345");
+    vi.mocked(api.apercuCode).mockResolvedValue({
+      etablissement_nom: "CEG Test", ville: "Cotonou", classe_nom: "2nde C", niveau: "2nde", annee_scolaire: null,
+    });
+    render(<RejoindreClasse codeInitial="ABCD2345" />);
+    expect(await screen.findByRole("heading", { name: /2nde C — CEG Test/ })).toBeInTheDocument();
+    expect(api.apercuCode).toHaveBeenCalledWith("ABCD2345");
+    expect(api.demanderEntree).not.toHaveBeenCalled();
+    await waitFor(() => expect(window.location.search).toBe(""));
   });
 });

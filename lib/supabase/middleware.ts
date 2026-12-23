@@ -14,17 +14,21 @@ import {
   PUBLIC_PATHS,
   toUserRole,
 } from "@/lib/auth";
+import { COOKIE_CLASSE, DUREE_COOKIE_CLASSE, lienClasse, lireCodeClasse } from "@/lib/ecole/lien-classe";
 
 /**
  * Rafraîchit la session Supabase et applique la protection des routes :
  *  - non connecté + route protégée (ou racine)  -> redirection /login avec motif
  *  - connecté + /login|/inscription|/          -> redirection vers la page du rôle
  *  - connecté + page d'un autre rôle           -> redirection vers sa propre page
+ *  - QR code d'une classe sans session         -> la classe est gardée pendant la connexion
  */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
   const { pathname } = request.nextUrl;
   const isPublicPath = (PUBLIC_PATHS as readonly string[]).includes(pathname);
+  const classeScannee =
+    pathname === "/ecole" ? lireCodeClasse(request.nextUrl.searchParams.get("classe")) : null;
   const redirect = (
     path: string,
     searchParams?: Record<string, string>,
@@ -34,6 +38,18 @@ export async function updateSession(request: NextRequest) {
     url.search = "";
     for (const [key, value] of Object.entries(searchParams ?? {})) {
       url.searchParams.set(key, value);
+    }
+    if (path === "/login" && classeScannee) {
+      url.searchParams.set("invitation", "classe");
+      const reponse = NextResponse.redirect(url);
+      reponse.cookies.set(COOKIE_CLASSE, classeScannee, {
+        httpOnly: true,
+        maxAge: DUREE_COOKIE_CLASSE,
+        path: "/",
+        sameSite: "lax",
+        secure: request.nextUrl.protocol === "https:",
+      });
+      return reponse;
     }
     return NextResponse.redirect(url);
   };
@@ -104,6 +120,8 @@ export async function updateSession(request: NextRequest) {
     if (isPublicPath) return supabaseResponse;
     if (pathname === "/") return redirect("/login");
     const authAttempt = request.nextUrl.searchParams.get("auth_attempt");
+    // La page de connexion explique elle-même la classe scannée.
+    if (classeScannee) return redirect("/login");
     return redirect("/login", {
       auth_error: authAttempt ? "session" : "required",
     });
@@ -146,6 +164,20 @@ export async function updateSession(request: NextRequest) {
   const accesOnboardingAdmin =
     onboardingAdminEnAttente &&
     pathname.startsWith("/administration/onboarding");
+
+  // Classe scannée avant la connexion : l'élève y revient dès sa page d'accueil.
+  const classeEnAttente = lireCodeClasse(request.cookies.get(COOKIE_CLASSE)?.value);
+  if (
+    classeEnAttente &&
+    role === "eleve" &&
+    !onboardingAdminEnAttente &&
+    (pathname === home || pathname === "/" || isPublicPath)
+  ) {
+    const reponse = NextResponse.redirect(lienClasse(request.nextUrl.origin, classeEnAttente));
+    supabaseResponse.cookies.getAll().forEach((cookie) => reponse.cookies.set(cookie));
+    reponse.cookies.delete(COOKIE_CLASSE);
+    return reponse;
+  }
 
   // 2a. Racine ou page d'auth -> page d'accueil du rôle.
   if (pathname === "/" || isPublicPath) {

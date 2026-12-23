@@ -18,9 +18,12 @@ function messageErreur(erreur: unknown): string {
   return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
 }
 
-/** L'élève saisit un code, vérifie la classe, puis demande à y entrer. */
-export function RejoindreClasse() {
-  const [code, setCode] = useState("");
+/**
+ * L'élève saisit un code, vérifie la classe, puis demande à y entrer.
+ * `codeInitial` vient du QR code : l'aperçu s'affiche seul, la demande reste à confirmer.
+ */
+export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string | null }) {
+  const [code, setCode] = useState(codeInitial ?? "");
   const [apercu, setApercu] = useState<ApercuClasse | null>(null);
   const [demandes, setDemandes] = useState<MaDemande[]>([]);
   const [envoi, setEnvoi] = useState(false);
@@ -42,6 +45,28 @@ export function RejoindreClasse() {
       actif = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!codeInitial) return;
+    let actif = true;
+    setEnvoi(true);
+    apercuCode(codeInitial)
+      .then((classe) => {
+        if (actif) setApercu(classe);
+      })
+      .catch((cause: unknown) => {
+        if (actif) setErreur(messageErreur(cause));
+      })
+      .finally(() => {
+        if (!actif) return;
+        setEnvoi(false);
+        // Actualiser la page ne relance pas la classe scannée.
+        window.history.replaceState(null, "", window.location.pathname);
+      });
+    return () => {
+      actif = false;
+    };
+  }, [codeInitial]);
 
   useEffect(() => {
     if (apercu) confirmation.current?.focus();

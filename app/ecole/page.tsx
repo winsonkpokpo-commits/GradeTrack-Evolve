@@ -5,13 +5,18 @@ import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { RejoindreClasse } from "@/components/school/rejoindre-classe";
 import { SchoolConsentPanel } from "@/components/school/school-consent-panel";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
+import { lireCodeClasse } from "@/lib/ecole/lien-classe";
 import { getSessionUser } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Espace scolaire | GradeTrack",
 };
 
-export default async function EcolePage() {
+export default async function EcolePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ classe?: string | string[] }>;
+}) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
@@ -38,7 +43,7 @@ export default async function EcolePage() {
       currentStudentPage={mode === "eleve" ? "school" : undefined}
     >
       <div className="space-y-6">
-        {mode === "eleve" ? <RejoindreClasse /> : null}
+        {mode === "eleve" ? <RejoindreClasse codeInitial={lireCodeClasse((await searchParams).classe)} /> : null}
         <SchoolConsentPanel mode={mode} />
       </div>
     </WorkspaceShell>

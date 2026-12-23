@@ -150,3 +150,60 @@ describe("updateSession auth failures", () => {
     expect(redirectUrl(response).searchParams.has("auth_attempt")).toBe(false);
   });
 });
+
+describe("updateSession class QR code", () => {
+  const eleve = (metadata = {}) =>
+    mocks.getUser.mockResolvedValue({
+      data: { user: { id: "user-1", app_metadata: {}, user_metadata: metadata } },
+      error: null,
+    });
+  const avecCookie = (chemin: string, classe = "ABCD2345") =>
+    new NextRequest(`https://grade-track-evolve.vercel.app${chemin}`, {
+      headers: { cookie: `gt_classe=${classe}` },
+    });
+
+  it("keeps the scanned class while an anonymous student signs in", async () => {
+    const response = await updateSession(
+      new NextRequest("https://grade-track-evolve.vercel.app/ecole?classe=abcd-2345"),
+    );
+    const location = redirectUrl(response);
+    expect(location.pathname).toBe("/login");
+    expect(location.search).toBe("?invitation=classe");
+    const cookie = response.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain("gt_classe=ABCD2345");
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/Secure/i);
+  });
+
+  it("ignores a malformed class in the link", async () => {
+    const response = await updateSession(
+      new NextRequest("https://grade-track-evolve.vercel.app/ecole?classe=//evil.example"),
+    );
+    expect(redirectUrl(response).searchParams.get("auth_error")).toBe("required");
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("brings the student back to the class once, after sign-in", async () => {
+    eleve();
+    const response = await updateSession(avecCookie("/dashboard?auth_attempt=google"));
+    expect(redirectUrl(response).href).toBe(
+      "https://grade-track-evolve.vercel.app/ecole?classe=ABCD2345",
+    );
+    expect(response.headers.get("set-cookie")).toMatch(/gt_classe=;/);
+    expect((await updateSession(avecCookie("/ecole?classe=ABCD2345"))).headers.get("location")).toBeNull();
+  });
+
+  it("never diverts staff or a pending school admin", async () => {
+    eleve({ type_compte: "admin_etablissement" });
+    expect(redirectUrl(await updateSession(avecCookie("/login"))).pathname).toBe("/administration/onboarding");
+    eleve();
+    mocks.profile.mockResolvedValue({ data: { role: "professeur" }, error: null });
+    expect(redirectUrl(await updateSession(avecCookie("/login"))).pathname).toBe("/classe");
+  });
+
+  it("does not follow a forged cookie", async () => {
+    eleve();
+    const response = await updateSession(avecCookie("/dashboard", "evil.example"));
+    expect(response.headers.get("location")).toBeNull();
+  });
+});

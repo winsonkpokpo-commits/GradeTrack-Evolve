@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, Copy, KeyRound } from "lucide-react";
 
+import { AfficheClasse } from "@/components/school/affiche-classe";
 import {
   deciderDemande,
   designerPrincipal,
@@ -35,10 +36,14 @@ function nomComplet(personne: { nom: string | null; prenom: string | null }): st
  */
 export function CodeClassePanel({
   classeId,
+  classeNom,
+  etablissementNom,
   isAdmin,
   onEleveAccepte,
 }: {
   classeId: string;
+  classeNom: string;
+  etablissementNom: string;
   isAdmin: boolean;
   onEleveAccepte: () => void;
 }) {
@@ -143,7 +148,7 @@ export function CodeClassePanel({
             Code de la classe
           </h2>
           <p className="text-sm text-slate-600">
-            L’élève saisit ce code dans « Mon école ». Il entre dans la classe après validation par
+            L’élève scanne le QR code, ou saisit le code dans « Mon école ». Il entre dans la classe après validation par
             l’administration ou le professeur principal.
           </p>
         </div>
@@ -176,6 +181,12 @@ export function CodeClassePanel({
               <span role="status" className="text-sm text-slate-700">
                 {copie}
               </span>
+              <AfficheClasse
+                className={secondaire}
+                classeNom={classeNom}
+                code={acces.code}
+                etablissementNom={etablissementNom}
+              />
             </>
           ) : (
             <p className="text-sm text-slate-700">Aucun code actif : personne ne peut demander à entrer.</p>

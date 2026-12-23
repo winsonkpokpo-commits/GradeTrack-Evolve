@@ -83,6 +83,35 @@ dialog.modern-dialog::backdrop {
   }
 }
 
+/* Affiche du QR code d'une classe : seule sur la feuille. */
+@media print {
+  body:has(> .affiche-classe[open]) > :not(.affiche-classe) {
+    display: none !important;
+  }
+
+  .affiche-classe[open],
+  .affiche-classe[open] * {
+    visibility: visible !important;
+  }
+
+  .affiche-classe[open] {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .affiche-classe[open] svg {
+    max-width: 12cm;
+  }
+
+  .affiche-classe .affiche-actions {
+    display: none;
+  }
+}
+
 /* Liste de jauges (vue d'ensemble de classe) : la barre passe sous le nom
    quand la liste est étroite, à côté quand elle a la place. */
 .liste-jauges {

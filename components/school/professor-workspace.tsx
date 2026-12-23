@@ -559,6 +559,8 @@ export function ProfessorWorkspace({
             <CodeClassePanel
               key={classeId}
               classeId={classeId}
+              classeNom={classeActive?.nom ?? ""}
+              etablissementNom={classeActive?.etablissement_nom ?? ""}
               isAdmin={isAdmin && !consultation}
               onEleveAccepte={() => {
                 void chargerDetailsClasse(classeId);
