@@ -7,6 +7,8 @@ const petit = `${base} min-h-9 rounded-lg px-3 py-1.5 text-xs`;
 const action = "border border-indigo-200 bg-indigo-50 text-indigo-800 hover:border-indigo-300 hover:bg-indigo-100";
 const neutre = "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50";
 
+/** L'action principale d'un écran. */
+export const boutonPrincipal = `${grand} bg-indigo-700 text-white hover:bg-indigo-800`;
 export const boutonAction = `${grand} ${action}`;
 export const boutonNeutre = `${grand} ${neutre}`;
 /** Dans un encadré d'erreur. */

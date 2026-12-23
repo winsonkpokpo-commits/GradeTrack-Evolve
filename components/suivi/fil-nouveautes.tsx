@@ -35,10 +35,10 @@ function Ligne({ n, nouveau, prenom }: { n: Nouveaute; nouveau: boolean; prenom:
           ) : null}
         </p>
         {detail ? <p className="whitespace-pre-line break-words text-sm text-slate-700">{detail}</p> : null}
+        <p className="text-sm text-slate-600 first-letter:uppercase">
+          <time dateTime={n.le}>{quand(n.le)}</time>
+        </p>
       </div>
-      <p className="shrink-0 text-sm text-slate-600">
-        <time dateTime={n.le}>{quand(n.le)}</time>
-      </p>
     </li>
   );
 }
@@ -84,9 +84,9 @@ export function FilNouveautes({ lien }: { lien?: { href: string; texte: string }
     liste.map((n, i) => <Ligne key={`${n.type}-${n.eleve_id}-${n.le}-${i}`} n={n} nouveau={estNouveau(n, luLe)} prenom={plusieurs} />);
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-base font-semibold text-slate-900">Quoi de neuf à l’école</h2>
+        <h2 className="text-xl font-bold text-slate-900">Quoi de neuf à l’école</h2>
         {luLe ? (
           <p className="text-sm text-slate-700">
             {nouvelles ? `${nouvelles} depuis la dernière visite` : "Rien depuis la dernière visite"}

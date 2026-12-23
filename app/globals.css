@@ -382,6 +382,12 @@ progress::-moz-progress-bar {
   border: 1px solid #e2e8f0;
 }
 
+@media screen {
+  .tableau-notes :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+}
+
 .tableau-notes tbody tr {
   border-block-start: 1px solid #e2e8f0;
 }
@@ -457,5 +463,31 @@ progress::-moz-progress-bar {
     .tableau-notes .case-actions {
       margin-inline-start: auto;
     }
+  }
+}
+
+.police-eleve {
+  font-family: var(--police-eleve), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Règle d'écolier : un petit trait par point, un grand tous les cinq. */
+.regle-traits {
+  background:
+    linear-gradient(#78350f, #78350f) right / 1px 100% no-repeat,
+    repeating-linear-gradient(to right, #78350f 0 1px, transparent 1px 25%),
+    repeating-linear-gradient(to right, #b45309 0 1px, transparent 1px 5%) top / 100% 55% no-repeat;
+}
+
+/* Le cahier s'ouvre depuis le bord. */
+@media (prefers-reduced-motion: no-preference) {
+  .cahier-ouvert[open] {
+    animation: cahier-ouverture 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes cahier-ouverture {
+  from {
+    opacity: 0;
+    translate: 2rem 0;
   }
 }

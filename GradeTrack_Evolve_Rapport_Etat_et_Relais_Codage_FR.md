@@ -83,8 +83,12 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Téléphone** : « Mes notes » passe en cartes quand la place manque (requête de conteneur, l’impression garde le tableau). Objectif par matière : bouton, jauge et choix en un geste.
 
+**Accueil élève** : `components/dashboard/accueil-eleve.tsx`. Ordre : travail du jour, moyenne, cahiers, évolution, conseils, parents.
+- `cahiers.tsx` : un cahier de la couleur de la matière, la moyenne sur l’étiquette. Ouvert, il réunit les notes, l’objectif, les fiches et les carnets (`SuiviMatiere`). Il remplace les anciennes listes « Maîtrise » et « Moyennes par matière ».
+- `regle.tsx` : la moyenne et l’objectif sur une règle de 0 à 20. Police Lexend pour l’espace élève seulement (`app/layout.tsx`, classe `police-eleve`).
+
 **Reste à faire** :
-1. Déployer l’API sur Render (route `/classes/{id}/fiches`).
+1. Lenteur des pages.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

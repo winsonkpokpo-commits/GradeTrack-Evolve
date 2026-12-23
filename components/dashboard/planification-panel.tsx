@@ -420,7 +420,7 @@ export function PlanificationPanel() {
       {/* Summary KPI Bar */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <span>Créneaux libres</span>
             <Clock className="h-4 w-4 text-cyan-600" aria-hidden="true" />
           </div>
@@ -433,7 +433,7 @@ export function PlanificationPanel() {
         </div>
 
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <span>Plans d’étude</span>
             <Layers className="h-4 w-4 text-indigo-600" aria-hidden="true" />
           </div>
@@ -445,19 +445,19 @@ export function PlanificationPanel() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-slate-950 p-4 text-white shadow-card">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <div className="rounded-2xl bg-indigo-50 p-4 text-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
             <span>Avancement du plan</span>
-            <span className="tabular-nums text-cyan-300">
+            <span className="tabular-nums text-indigo-800">
               {seancesStats.pct}%
             </span>
           </div>
           <p className="mt-2 text-2xl font-bold tabular-nums">
             {seancesStats.terminees} / {seances.length}
           </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-indigo-200">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all"
+              className="h-full rounded-full bg-indigo-700 transition-all"
               style={{ width: `${seancesStats.pct}%` }}
             />
           </div>
@@ -552,7 +552,7 @@ export function PlanificationPanel() {
             </Champ>
             <div className="sm:col-span-2">
               <button
-                className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
                 disabled={envoi}
                 type="submit"
               >
@@ -584,7 +584,7 @@ export function PlanificationPanel() {
                       </p>
                       <div className="mt-2 space-y-1.5">
                         {items.length === 0 ? (
-                          <p className="text-[11px] text-slate-400">—</p>
+                          <p className="text-[11px] text-slate-700">—</p>
                         ) : (
                           items.map((creneau) => (
                             <div
@@ -723,7 +723,7 @@ export function PlanificationPanel() {
             </div>
             <div className="sm:col-span-2">
               <button
-                className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-60"
                 disabled={envoi}
                 type="submit"
               >
@@ -822,7 +822,7 @@ export function PlanificationPanel() {
                   </Champ>
                   <div className="sm:col-span-2">
                     <button
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-60"
                       disabled={envoi || disponibilites.length === 0}
                       type="submit"
                     >

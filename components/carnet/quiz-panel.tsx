@@ -220,7 +220,7 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
         </p>
       ) : null}
       <button
-        className="mt-3 min-h-10 rounded-xl bg-slate-950 px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+        className="mt-3 min-h-11 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
         disabled={envoi || !enonce.trim()}
         type="submit"
       >

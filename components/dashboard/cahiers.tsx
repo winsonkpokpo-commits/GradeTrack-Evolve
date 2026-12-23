@@ -1,0 +1,239 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CheckCircle2, Layers, NotebookPen, Target, X } from "lucide-react";
+
+import { SuiviMatiere } from "@/components/dashboard/maitrise-panel";
+import { styleMatiere } from "@/components/school/pastille-matiere";
+import { boutonAction } from "@/components/ui/boutons";
+import { fetchMaitrise, formaterNote, type MaitriseMatiere } from "@/lib/api/maitrise";
+import type { NoteDetail } from "@/lib/api/notes";
+
+export type LigneNotes = {
+  matiere: { id: string; nom: string };
+  notes: NoteDetail[];
+  moyenne: number | null;
+};
+
+type Cahier = LigneNotes & { suivi: MaitriseMatiere | null };
+
+const jourFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+
+/** Un cahier couvert par matière : la moyenne sur l'étiquette, le détail à l'ouverture. */
+export function Cahiers({ lignes, notes }: { lignes: LigneNotes[]; notes?: NoteDetail[] }) {
+  const [suivis, setSuivis] = useState<MaitriseMatiere[] | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [ouvert, setOuvert] = useState<string | null>(null);
+
+  const charger = useCallback(async () => {
+    try {
+      setSuivis(await fetchMaitrise());
+      setErreur(null);
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Objectifs et fiches indisponibles.");
+    }
+  }, []);
+
+  // Une note ajoutée change la note à viser.
+  useEffect(() => {
+    void charger();
+  }, [charger, notes]);
+
+  const connues = new Set(lignes.map((l) => l.matiere.id));
+  const cahiers: Cahier[] = [
+    ...lignes.map((l) => ({ ...l, suivi: suivis?.find((s) => s.matiere_id === l.matiere.id) ?? null })),
+    ...(suivis ?? [])
+      .filter((s) => !connues.has(s.matiere_id))
+      .map((s) => ({ matiere: { id: s.matiere_id, nom: s.matiere_nom }, notes: [], moyenne: null, suivi: s })),
+  ];
+  const choisi = cahiers.find((c) => c.matiere.id === ouvert);
+
+  return (
+    <section aria-labelledby="cahiers-titre">
+      <h2 id="cahiers-titre" className="text-xl font-bold text-slate-900">
+        Mes cahiers
+      </h2>
+      {cahiers.length ? (
+        <p className="mt-1 text-sm text-slate-700">Ouvrez un cahier : vos notes, votre objectif et vos fiches y sont.</p>
+      ) : null}
+      {erreur ? (
+        <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          {erreur}
+        </p>
+      ) : null}
+      {cahiers.length ? (
+        <ul aria-label="Matières" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+          {cahiers.map((c) => (
+            <li key={c.matiere.id}>
+              <Couverture cahier={c} onOuvrir={() => setOuvert(c.matiere.id)} />
+            </li>
+          ))}
+        </ul>
+      ) : suivis ? (
+        <div className="mt-2 text-sm text-slate-700">
+          <p>Un cahier apparaît dès votre première note, ou votre premier carnet lié à une matière.</p>
+          <Link className={`mt-3 ${boutonAction}`} href="/dashboard/carnets">
+            <NotebookPen aria-hidden="true" className="h-4 w-4" />
+            Créer un carnet
+          </Link>
+        </div>
+      ) : null}
+      {choisi ? (
+        <CahierOuvert cahier={choisi} key={choisi.matiere.id} onChange={charger} onFermer={() => setOuvert(null)} />
+      ) : null}
+    </section>
+  );
+}
+
+function Couverture({ cahier: { matiere, notes, moyenne, suivi }, onOuvrir }: { cahier: Cahier; onOuvrir: () => void }) {
+  const { icone: Icone, plein } = styleMatiere(matiere.nom);
+  const faible = moyenne !== null && moyenne < 10;
+  return (
+    <button
+      type="button"
+      onClick={onOuvrir}
+      className={`relative flex h-full min-h-48 w-full flex-col gap-3 rounded-l-md rounded-r-2xl p-3 pl-6 text-left text-white shadow-soft transition-transform duration-200 hover:-translate-y-1 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none ${plein}`}
+    >
+      {/* Le dos du cahier. */}
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-3 rounded-l-md bg-black/25" />
+      {/* L'étiquette. */}
+      <span className="block rounded-md bg-white p-2.5 text-slate-900">
+        <span className="block break-words text-sm font-semibold leading-tight">{matiere.nom}</span>{" "}
+        {moyenne === null ? (
+          <span className="mt-1.5 block text-sm text-slate-700">
+            {suivi?.moyenne != null ? "Pas de note sur cette période" : "Pas encore de note"}
+          </span>
+        ) : (
+          <>
+            <span className={`mt-1 block text-2xl font-bold tabular-nums leading-none ${faible ? "text-rose-700" : ""}`}>
+              {formaterNote(moyenne)}
+              <span className="text-sm font-medium text-slate-600">/20</span>
+            </span>{" "}
+            {faible ? <span className="mt-1 block text-xs font-semibold text-rose-700">Sous la moyenne</span> : null}
+          </>
+        )}
+      </span>{" "}
+      <span className="mt-auto block space-y-1 text-sm">
+        {suivi?.fiches_a_reviser ? (
+          <span className="flex items-center gap-1.5 font-semibold">
+            <Layers aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {suivi.fiches_a_reviser} à réviser
+          </span>
+        ) : null}{" "}
+        {suivi?.objectif != null ? (
+          <span className="flex items-center gap-1.5">
+            {suivi.objectif_atteint ? (
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+            ) : (
+              <Target aria-hidden="true" className="h-4 w-4 shrink-0" />
+            )}
+            Objectif {formaterNote(suivi.objectif)}
+            {suivi.objectif_atteint ? " atteint" : ""}
+          </span>
+        ) : null}{" "}
+        <span className="flex items-end justify-between gap-2">
+          {notes.length ? `${notes.length} note${notes.length > 1 ? "s" : ""}` : ""}
+          <Icone aria-hidden="true" className="ml-auto h-7 w-7 shrink-0" />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function CahierOuvert({
+  cahier: { matiere, notes, moyenne, suivi },
+  onChange,
+  onFermer,
+}: {
+  cahier: Cahier;
+  onChange: () => Promise<void>;
+  onFermer: () => void;
+}) {
+  const dialogue = useRef<HTMLDialogElement>(null);
+  const [annonce, setAnnonce] = useState("");
+  const { icone: Icone, plein } = styleMatiere(matiere.nom);
+
+  useEffect(() => {
+    const element = dialogue.current;
+    if (element && !element.open) element.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogue}
+      aria-labelledby="cahier-ouvert-titre"
+      className="modern-dialog cahier-ouvert my-0 ml-auto mr-0 h-dvh max-h-none w-full max-w-md overflow-y-auto bg-white p-0 text-slate-900 shadow-2xl"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close();
+      }}
+      onClose={onFermer}
+    >
+      <div className="min-h-full">
+        <header className={`sticky top-0 z-10 flex items-center gap-3 p-4 text-white ${plein}`}>
+          <Icone aria-hidden="true" className="h-7 w-7 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <h2 id="cahier-ouvert-titre" className="break-words text-lg font-bold leading-tight">
+              {matiere.nom}
+            </h2>
+            <p className="text-sm">
+              {moyenne === null ? "Pas encore de note" : `Moyenne ${formaterNote(moyenne)}/20`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => dialogue.current?.close()}
+            aria-label="Fermer le cahier"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <X aria-hidden="true" className="h-5 w-5" />
+          </button>
+        </header>
+        <p className="sr-only" role="status">
+          {annonce}
+        </p>
+        <div className="space-y-8 p-5">
+          {suivi ? (
+            <SuiviMatiere
+              ligne={suivi}
+              onChange={async (message) => {
+                await onChange();
+                setAnnonce(message);
+              }}
+            />
+          ) : null}
+          {notes.length ? (
+            <section aria-labelledby="cahier-notes">
+              <h3 id="cahier-notes" className="font-bold">
+                Mes notes
+              </h3>
+              <ul className="mt-2 divide-y divide-blue-200 border-y border-blue-200">
+                {[...notes]
+                  .sort((a, b) => b.dateEvaluation.localeCompare(a.dateEvaluation))
+                  .map((note) => (
+                    <li key={note.id} className="flex items-start justify-between gap-4 py-3">
+                      <div className="min-w-0 text-sm">
+                        <p className="break-words font-semibold first-letter:uppercase">{note.typeEvaluation}</p>
+                        <p className="text-slate-700">
+                          {jourFr.format(new Date(`${note.dateEvaluation}T12:00:00`))}, coefficient{" "}
+                          {formaterNote(note.coefficient)}
+                        </p>
+                        {note.commentaire ? <p className="mt-1 break-words text-slate-700">{note.commentaire}</p> : null}
+                      </div>
+                      <p className={`shrink-0 text-lg font-bold tabular-nums ${note.valeur < 10 ? "text-rose-700" : ""}`}>
+                        {formaterNote(note.valeur)}
+                        <span className="text-sm font-medium text-slate-600">/20</span>
+                      </p>
+                    </li>
+                  ))}
+              </ul>
+              <Link className={`mt-4 w-full ${boutonAction}`} href="/dashboard/notes">
+                Ouvrir toutes mes notes
+              </Link>
+            </section>
+          ) : null}
+        </div>
+      </div>
+    </dialog>
+  );
+}

@@ -347,7 +347,7 @@ export function RessourcesPanel() {
           </label>
           <div className="flex items-end">
             <button
-              className="min-h-10 w-full rounded-xl bg-slate-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="min-h-11 w-full rounded-xl bg-indigo-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               type="submit"
             >
               Rechercher
@@ -419,7 +419,7 @@ export function RessourcesPanel() {
         </p>
       ) : (
         <section aria-label="Ressources disponibles">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500" role="status">
+          <p className="mb-3 text-xs font-semibold text-slate-500" role="status">
             {ressourcesFiltrees.length} ressource
             {ressourcesFiltrees.length > 1 ? "s" : ""}
           </p>

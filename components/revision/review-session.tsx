@@ -148,7 +148,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
             </>
           ) : (
             <button
-              className="mt-4 min-h-10 rounded-xl bg-slate-950 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+              className="mt-4 min-h-11 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800"
               onClick={() => setReponseVisible(true)}
               type="button"
             >
@@ -233,14 +233,14 @@ export function RevisionsDuJourCard() {
       <Link
         className={`group flex items-center gap-4 rounded-2xl border p-4 text-sm transition ${
           aReviser
-            ? "border-indigo-200 bg-gradient-to-r from-indigo-50 to-white text-indigo-950 hover:border-indigo-300"
+            ? "border-indigo-800 bg-indigo-800 text-white hover:bg-indigo-900"
             : "border-slate-200 bg-white text-slate-800 hover:border-slate-300"
         }`}
         href={aReviser ? "/dashboard/revisions" : "/dashboard/carnets"}
       >
         <span
           className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
-            aReviser ? "bg-indigo-600 text-white" : "bg-emerald-100 text-emerald-700"
+            aReviser ? "bg-white text-indigo-800" : "bg-emerald-100 text-emerald-700"
           }`}
         >
           {aReviser ? (
@@ -250,20 +250,20 @@ export function RevisionsDuJourCard() {
           )}
         </span>
         <span className="min-w-0 flex-1 space-y-0.5">
-          <strong className="block font-semibold">
+          <strong className="block text-lg font-bold leading-tight">
             {aReviser
               ? `${etat} fiche${etat > 1 ? "s" : ""} à réviser aujourd’hui`
               : "Rien à réviser aujourd’hui"}
           </strong>
-          <span className={`block ${aReviser ? "text-indigo-800" : "text-slate-600"}`}>
+          <span className={`block ${aReviser ? "text-indigo-100" : "text-slate-600"}`}>
             {aReviser
               ? "Quelques minutes suffisent pour garder vos cours en tête."
               : "Ajoutez un cours dans un carnet : l’IA prépare les fiches pour vous."}
           </span>
         </span>
         <span
-          className={`hidden shrink-0 items-center gap-1 rounded-full px-4 py-2 font-semibold sm:inline-flex ${
-            aReviser ? "bg-indigo-600 text-white group-hover:bg-indigo-700" : "bg-slate-100 text-slate-800 group-hover:bg-slate-200"
+          className={`hidden shrink-0 items-center gap-1 rounded-xl px-4 py-2 font-semibold sm:inline-flex ${
+            aReviser ? "bg-white text-indigo-800" : "bg-slate-100 text-slate-800 group-hover:bg-slate-200"
           }`}
         >
           {aReviser ? "Réviser" : "Mes carnets"}

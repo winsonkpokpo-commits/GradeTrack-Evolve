@@ -11,7 +11,7 @@ import { cocherTravail, fetchMonCahier, type DocumentFamille, type MonCahier as 
 import { jourLong } from "@/lib/classe/appel";
 import { ajouterAuCarnet, echeance, parEcheance, travauxUtiles } from "@/lib/classe/cahier";
 
-const carte = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card";
+const carte = "rounded-2xl border border-slate-200 bg-white p-5";
 const resume = "min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900";
 const bouton =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
@@ -87,7 +87,7 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
   return (
     <section className={carte}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 className="text-lg font-semibold text-slate-900 focus:outline-none" ref={titre} tabIndex={-1}>
+        <h2 className="text-xl font-bold text-slate-900 focus:outline-none" ref={titre} tabIndex={-1}>
           Travail à faire
         </h2>
         {aFaire.length ? (
@@ -116,7 +116,7 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
         </p>
       ) : null}
       {aFaire.length ? (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {parEcheance(aFaire).map((g) => (
             <div key={g.cle}>
               <EnTeteJour cle={g.cle} />
@@ -223,7 +223,7 @@ function EnTeteJour({ cle }: { cle: string }) {
 
 function Carte({ travail: t, coche, onCocher }: { travail: Travail; coche: boolean; onCocher?: () => void }) {
   return (
-    <div className={`flex items-center gap-3 rounded-xl border-l-4 p-3 ${styleMatiere(t.matiere).doux}`}>
+    <div className={`flex items-center gap-3 rounded-xl p-3 ${styleMatiere(t.matiere).doux}`}>
       <PastilleMatiere nom={t.matiere} />
       <span className="min-w-0 flex-1 text-sm">
         <span className="block font-semibold text-slate-900">{t.matiere}</span>
@@ -266,7 +266,7 @@ function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pou
   }
 
   return (
-    <li className={`space-y-2 rounded-xl border-l-4 p-3 text-sm ${styleMatiere(document.matiere).doux}`}>
+    <li className={`space-y-2 rounded-xl p-3 text-sm ${styleMatiere(document.matiere).doux}`}>
       <div className="flex items-center gap-3">
         <PastilleMatiere nom={document.matiere} />
         <p className="min-w-0 break-words">

@@ -321,7 +321,7 @@ export function ListeNotes() {
             onClick={() => window.print()}
             disabled={exportDesactive}
             aria-label="Imprimer ou enregistrer les notes en PDF"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 min-h-11 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-700 px-3 min-h-11 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             Imprimer / PDF
@@ -416,23 +416,23 @@ export function ListeNotes() {
 
       {/* Live filtered KPI strip */}
       {!chargement && !erreur && notesAffichees.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-slate-200/80 bg-slate-950 px-4 py-3 text-white">
+        <div className="grid grid-cols-3 gap-2.5 rounded-xl bg-indigo-50 px-4 py-3 text-slate-900">
           <div>
-            <p className="text-sm text-slate-300">Moyenne sélection</p>
-            <p className="text-sm font-bold tabular-nums text-cyan-300">
+            <p className="text-sm text-slate-700">Moyenne sélection</p>
+            <p className="text-sm font-bold tabular-nums text-slate-900">
               {stats.moyenne === null
                 ? "—"
                 : `${formatNombre.format(stats.moyenne)} / 20`}
             </p>
           </div>
           <div>
-            <p className="text-sm text-slate-300">Évaluations</p>
+            <p className="text-sm text-slate-700">Évaluations</p>
             <p className="text-sm font-bold tabular-nums">
               {notesAffichees.length}
             </p>
           </div>
           <div>
-            <p className="text-sm text-slate-300">Min / Max</p>
+            <p className="text-sm text-slate-700">Min / Max</p>
             <p className="text-sm font-bold tabular-nums">
               {stats.min !== null && stats.max !== null
                 ? `${formatNombre.format(stats.min)} – ${formatNombre.format(stats.max)}`
@@ -573,7 +573,7 @@ export function ListeNotes() {
             </p>
           </header>
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+            <thead className="bg-slate-50 text-xs text-slate-500">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Matière</th>
                 <th className="px-4 py-2.5 font-semibold">Trimestre</th>

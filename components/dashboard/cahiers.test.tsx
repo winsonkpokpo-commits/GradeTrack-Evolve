@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MaitrisePanel } from "@/components/dashboard/maitrise-panel";
+import { Cahiers } from "@/components/dashboard/cahiers";
 import {
   conseilObjectif,
   fetchMaitrise,
@@ -67,17 +67,28 @@ describe("lireNoteSur20 et conseilObjectif", () => {
   });
 });
 
-describe("MaitrisePanel", () => {
+/** Ouvre le cahier d'une matière et renvoie son contenu. */
+async function ouvrir(nom: string) {
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(nom) }));
+  return within(screen.getByRole("dialog", { name: nom }));
+}
+
+describe("Cahiers", () => {
+  const { showModal, close } = HTMLDialogElement.prototype;
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
+  });
+  afterAll(() => Object.assign(HTMLDialogElement.prototype, { showModal, close }));
   afterEach(cleanup);
   beforeEach(() => vi.clearAllMocks());
 
   it("affiche moyenne, conseil, fiches, quiz et carnets", async () => {
     vi.mocked(fetchMaitrise).mockResolvedValue([MATHS, PCT]);
-    render(<MaitrisePanel />);
+    render(<Cahiers lignes={[]} />);
 
-    const cartes = [...(await screen.findByRole("list", { name: "Matières" })).children] as HTMLElement[];
-    const maths = within(cartes[0]);
-    expect(maths.getByRole("heading", { name: "Mathématiques" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Mathématiques.*2 à réviser.*Objectif 12/ })).toBeTruthy();
+    const maths = await ouvrir("Mathématiques");
     expect(maths.getByText(/Visez au moins 14,5\/20/)).toBeTruthy();
     const barre = maths.getByRole("progressbar", { name: "3 fiches maîtrisées sur 8" });
     expect(barre.getAttribute("value")).toBe("3");
@@ -87,7 +98,9 @@ describe("MaitrisePanel", () => {
     expect(maths.getByText("Dernier quiz : 4/5")).toBeTruthy();
     expect(maths.getByRole("link", { name: "Algèbre" }).getAttribute("href")).toBe("/dashboard/carnets/c1");
 
-    const pct = within(cartes[1]);
+    fireEvent.click(maths.getByRole("button", { name: "Fermer le cahier" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const pct = await ouvrir("PCT");
     expect(pct.getByText("Pas encore de note")).toBeTruthy();
     expect(pct.queryByRole("progressbar")).toBeNull();
     expect(pct.getByRole("link", { name: "Créer un carnet pour cette matière" })).toBeTruthy();
@@ -96,9 +109,10 @@ describe("MaitrisePanel", () => {
   it("fixe un objectif saisi avec une virgule puis recharge", async () => {
     vi.mocked(fetchMaitrise).mockResolvedValueOnce([PCT]).mockResolvedValueOnce([{ ...PCT, objectif: 13.5, note_necessaire: 13.5 }]);
     vi.mocked(fixerObjectif).mockResolvedValue({ matiere_id: "m2", moyenne_visee: 13.5 });
-    render(<MaitrisePanel />);
+    render(<Cahiers lignes={[]} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Fixer un objectif" }));
+    await ouvrir("PCT");
+    fireEvent.click(screen.getByRole("button", { name: "Fixer un objectif" }));
     const champ = screen.getByLabelText("Moyenne visée (sur 20)");
     expect(document.activeElement).toBe(champ);
     fireEvent.change(champ, { target: { value: "13,5" } });
@@ -112,9 +126,10 @@ describe("MaitrisePanel", () => {
   it("fixe un objectif en un geste", async () => {
     vi.mocked(fetchMaitrise).mockResolvedValueOnce([PCT]).mockResolvedValueOnce([{ ...PCT, objectif: 14, note_necessaire: 14 }]);
     vi.mocked(fixerObjectif).mockResolvedValue({ matiere_id: "m2", moyenne_visee: 14 });
-    render(<MaitrisePanel />);
+    render(<Cahiers lignes={[]} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Fixer un objectif" }));
+    await ouvrir("PCT");
+    fireEvent.click(screen.getByRole("button", { name: "Fixer un objectif" }));
     fireEvent.click(screen.getByRole("button", { name: "Viser 14 sur 20" }));
 
     expect(await screen.findByText("Objectif : 14/20")).toBeTruthy();
@@ -126,9 +141,10 @@ describe("MaitrisePanel", () => {
 
   it("refuse une note hors barème sans appeler l'API", async () => {
     vi.mocked(fetchMaitrise).mockResolvedValue([PCT]);
-    render(<MaitrisePanel />);
+    render(<Cahiers lignes={[]} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Fixer un objectif" }));
+    await ouvrir("PCT");
+    fireEvent.click(screen.getByRole("button", { name: "Fixer un objectif" }));
     const champ = screen.getByLabelText("Moyenne visée (sur 20)");
     expect(champ.getAttribute("aria-invalid")).toBe("false");
     fireEvent.change(champ, { target: { value: "25" } });
@@ -143,9 +159,10 @@ describe("MaitrisePanel", () => {
   it("retire un objectif", async () => {
     vi.mocked(fetchMaitrise).mockResolvedValueOnce([MATHS]).mockResolvedValueOnce([{ ...MATHS, objectif: null, note_necessaire: null }]);
     vi.mocked(retirerObjectif).mockResolvedValue();
-    render(<MaitrisePanel />);
+    render(<Cahiers lignes={[]} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Retirer l’objectif" }));
+    await ouvrir("Mathématiques");
+    fireEvent.click(screen.getByRole("button", { name: "Retirer l’objectif" }));
 
     expect(await screen.findByRole("button", { name: "Fixer un objectif" })).toBeTruthy();
     expect(retirerObjectif).toHaveBeenCalledWith("m1");
@@ -153,15 +170,29 @@ describe("MaitrisePanel", () => {
 
   it("invite à commencer quand il n'y a rien", async () => {
     vi.mocked(fetchMaitrise).mockResolvedValue([]);
-    render(<MaitrisePanel />);
+    render(<Cahiers lignes={[]} />);
 
     expect(await screen.findByRole("link", { name: "Créer un carnet" })).toBeTruthy();
   });
 
   it("affiche l'erreur de chargement", async () => {
     vi.mocked(fetchMaitrise).mockRejectedValue(new Error("API indisponible"));
-    render(<MaitrisePanel />);
+    render(<Cahiers lignes={[]} />);
 
     expect(await screen.findByText("API indisponible")).toBeTruthy();
+  });
+
+  it("garde les cahiers et leurs notes quand le suivi est indisponible", async () => {
+    vi.mocked(fetchMaitrise).mockRejectedValue(new Error("API indisponible"));
+    const note = {
+      id: "n1", matiereId: "m1", trimestreId: null, valeur: 8.5, coefficient: 1,
+      typeEvaluation: "devoir", dateEvaluation: "2026-10-10", commentaire: null,
+    };
+    render(<Cahiers lignes={[{ matiere: { id: "m1", nom: "Mathématiques" }, notes: [note], moyenne: 8.5 }]} />);
+
+    expect(await screen.findByText("Sous la moyenne")).toBeTruthy();
+    const maths = await ouvrir("Mathématiques");
+    expect(maths.getByText("Moyenne 8,5/20")).toBeTruthy();
+    expect(maths.getByText("8,5")).toBeTruthy();
   });
 });

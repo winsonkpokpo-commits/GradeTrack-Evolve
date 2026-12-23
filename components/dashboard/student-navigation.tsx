@@ -67,17 +67,17 @@ export function StudentNavigation({
                   onClick={onNavigate}
                   aria-current={current ? "page" : undefined}
                   title={collapsed ? label : undefined}
-                  className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:left-0.5 aria-[current=page]:before:border-l-[3px] aria-[current=page]:before:border-cyan-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
+                  className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
                     collapsed ? "justify-center px-2" : ""
                   } ${
                     current
-                      ? "bg-indigo-600 font-semibold text-white shadow-sm shadow-indigo-950/50"
-                      : "font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                      ? "bg-white font-semibold text-indigo-950"
+                      : "font-medium text-indigo-100 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <Icon
                     className={`h-4 w-4 shrink-0 transition-transform group-hover:scale-105 ${
-                      current ? "text-cyan-200" : "text-slate-400 group-hover:text-slate-200"
+                      current ? "text-indigo-700" : "text-indigo-200 group-hover:text-white"
                     }`}
                     aria-hidden="true"
                   />
@@ -151,7 +151,7 @@ export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPag
               <Link
                 aria-current={courant ? "page" : undefined}
                 className={`${element} ${
-                  courant ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-900"
+                  courant ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-700 hover:text-slate-900"
                 }`}
                 href={href}
               >
@@ -163,7 +163,7 @@ export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPag
         })}
         <li className="flex flex-1">
           <button
-            className={`${element} ${ailleurs ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-900"}`}
+            className={`${element} ${ailleurs ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-700 hover:text-slate-900"}`}
             onClick={onMore}
             type="button"
           >

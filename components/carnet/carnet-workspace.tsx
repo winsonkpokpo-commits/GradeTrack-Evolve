@@ -206,7 +206,7 @@ function AjoutSource({
           </span>
         </label>
         <button
-          className="min-h-10 rounded-xl bg-slate-950 px-5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-60"
           disabled={envoi}
           type="submit"
         >
@@ -535,7 +535,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
 
       {resultats !== null ? (
         <section aria-label="Résultats de la recherche" className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500" role="status">
+          <p className="text-xs font-semibold text-slate-500" role="status">
             {resultats.length === 0
               ? "Aucun passage ne correspond à cette recherche."
               : `${resultats.length} passage${resultats.length > 1 ? "s" : ""} trouvé${resultats.length > 1 ? "s" : ""}`}
@@ -636,7 +636,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <p className="text-xs font-semibold text-slate-500">
                   {LIBELLES_TYPE[lecture.source.type]}
                 </p>
                 <h2 className="text-base font-semibold text-slate-900">{lecture.source.titre}</h2>

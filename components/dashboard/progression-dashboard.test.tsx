@@ -26,6 +26,11 @@ vi.mock("@/lib/api/notes", () => ({
   souscrireAuxMisesAJourNotes: mocks.souscrireAuxMisesAJourNotes,
 }));
 
+vi.mock("@/lib/api/maitrise", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/maitrise")>()),
+  fetchMaitrise: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock("@/lib/api/ecole", () => ({
   fetchLiaisonsScolaires: mocks.fetchLiaisonsScolaires,
 }));
@@ -76,9 +81,12 @@ describe("ProgressionDashboard", () => {
   });
 
   it("filtre par trimestre et ouvre le détail d'une matière au clic", async () => {
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
     render(<ProgressionDashboard />);
 
     expect(await screen.findByText("14,67 / 20")).toBeInTheDocument();
+
+    expect(screen.getByRole("img", { name: "Moyenne 14,67 sur 20, objectif 15 sur 20" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Période"), {
       target: { value: "t1" },
@@ -92,7 +100,7 @@ describe("ProgressionDashboard", () => {
     const carteMaths = screen.getByRole("button", { name: /Maths/ });
     fireEvent.click(carteMaths);
 
-    const dialog = await screen.findByRole("dialog", { name: "Détail Maths" });
+    const dialog = await screen.findByRole("dialog", { name: "Maths" });
     expect(within(dialog).getByText("Très bon travail")).toBeInTheDocument();
   });
 });

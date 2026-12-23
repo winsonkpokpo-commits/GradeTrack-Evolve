@@ -137,7 +137,7 @@ export function WorkspaceShell({
   function renderSidebarContent(isMobile: boolean) {
     const isCompact = !isMobile && collapsed;
     return (
-      <div className="flex h-full flex-col justify-between bg-slate-950 text-slate-200">
+      <div className="flex h-full flex-col justify-between bg-indigo-950 text-indigo-100">
         <div className="space-y-6 p-4">
           {/* Brand Header */}
           <div className="flex items-center justify-between gap-2">
@@ -147,7 +147,7 @@ export function WorkspaceShell({
                 isCompact ? "mx-auto" : ""
               }`}
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-cyan-500 text-xs font-extrabold tracking-tight text-white shadow-md shadow-indigo-950/60">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-extrabold tracking-tight text-indigo-900">
                 GT
               </span>
               {!isCompact ? (
@@ -155,7 +155,7 @@ export function WorkspaceShell({
                   <span className="block text-sm font-bold tracking-tight text-white">
                     GradeTrack
                   </span>
-                  <span className="block text-xs font-medium text-cyan-300/80">
+                  <span className="block text-xs font-medium text-indigo-200">
                     Evolve
                   </span>
                 </span>
@@ -167,7 +167,7 @@ export function WorkspaceShell({
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Fermer le menu"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1.5 text-indigo-200 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -180,7 +180,7 @@ export function WorkspaceShell({
                     ? "Déplier la barre latérale"
                     : "Réduire la barre latérale"
                 }
-                className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white lg:inline-flex"
+                className="hidden rounded-lg p-1.5 text-indigo-200 transition hover:bg-white/10 hover:text-white lg:inline-flex"
               >
                 {collapsed ? (
                   <ChevronRight className="h-4 w-4" />
@@ -193,9 +193,9 @@ export function WorkspaceShell({
 
           {/* Role / Mode status pill */}
           {!isCompact ? (
-            <div className="rounded-xl border border-slate-800/90 bg-slate-900/75 p-3">
+            <div className="rounded-xl bg-white/10 p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <span className="text-sm font-semibold text-white">
                   {roleLabel}
                 </span>
                 {role === "eleve" && !hideSidebarNav ? (
@@ -216,7 +216,7 @@ export function WorkspaceShell({
                 ) : null}
               </div>
               {role === "eleve" && !hideSidebarNav && isSchoolMode ? (
-                <p className="mt-1.5 truncate text-xs text-slate-300">
+                <p className="mt-1.5 truncate text-xs text-indigo-100">
                   {activeLinks[0].etablissement_nom}
                   {activeLinks[0].classe_nom ? ` · ${activeLinks[0].classe_nom}` : ""}
                 </p>
@@ -262,14 +262,14 @@ export function WorkspaceShell({
                           } ${
                             current
                               ? "bg-indigo-600 font-semibold text-white shadow-sm shadow-indigo-950/50"
-                              : "font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                              : "font-medium text-indigo-100 hover:bg-white/10 hover:text-white"
                           }`}
                         >
                           <Icon
                             className={`h-4 w-4 shrink-0 ${
                               current
                                 ? "text-cyan-200"
-                                : "text-slate-400 group-hover:text-slate-200"
+                                : "text-indigo-200 group-hover:text-white"
                             }`}
                             aria-hidden="true"
                           />
@@ -291,7 +291,7 @@ export function WorkspaceShell({
         </div>
 
         {/* Footer User & Logout */}
-        <div className="border-t border-slate-800/90 p-4">
+        <div className="border-t border-white/15 p-4">
           <div
             className={`flex items-center gap-3 ${
               isCompact ? "flex-col justify-center" : "justify-between"
@@ -299,11 +299,11 @@ export function WorkspaceShell({
           >
             <Link
               href="/compte"
-              className="flex min-w-0 items-center gap-2.5 rounded-lg p-1 transition hover:bg-slate-800/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+              className="flex min-w-0 items-center gap-2.5 rounded-lg p-1 transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
             >
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white ring-2 ring-slate-800"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white"
               >
                 {getInitials(userEmail)}
               </span>
@@ -312,7 +312,7 @@ export function WorkspaceShell({
                   <span className="block truncate text-xs font-semibold text-white">
                     {userEmail ?? "Compte connecté"}
                   </span>
-                  <span className="block truncate text-xs text-slate-400">{roleLabel} · Mon compte</span>
+                  <span className="block truncate text-xs text-indigo-200">{roleLabel} · Mon compte</span>
                 </span>
               ) : (
                 <span className="sr-only">Mon compte</span>
@@ -324,7 +324,7 @@ export function WorkspaceShell({
                 type="submit"
                 title="Se déconnecter"
                 aria-label="Se déconnecter"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/25 px-2.5 text-xs font-medium text-indigo-100 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {!isCompact ? <span className="sr-only">Se déconnecter</span> : null}
@@ -337,10 +337,10 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="min-h-screen bg-slate-100/70">
+    <div className={`min-h-screen bg-slate-50 ${role === "eleve" ? "police-eleve" : ""}`}>
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden border-r border-slate-800 lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block transition-all duration-200 ${
+        className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block transition-all duration-200 ${
           collapsed ? "lg:w-20" : "lg:w-64"
         }`}
       >
@@ -388,7 +388,7 @@ export function WorkspaceShell({
                   {title}
                 </h1>
                 {subtitle ? (
-                  <p className="truncate text-xs text-slate-500">{subtitle}</p>
+                  <p className="hidden truncate text-sm text-slate-700 sm:block">{subtitle}</p>
                 ) : null}
               </div>
             </div>
@@ -398,10 +398,10 @@ export function WorkspaceShell({
               {quickActionHref && quickActionLabel && !isSchoolMode ? (
                 <Link
                   href={quickActionHref}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-700 px-3.5 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">{quickActionLabel}</span>
+                  <span className="sr-only sm:not-sr-only">{quickActionLabel}</span>
                 </Link>
               ) : null}
             </div>

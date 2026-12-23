@@ -7,7 +7,7 @@ import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-mati
 import { fetchMesQuiz, ouvrirQuiz, rendreQuiz, type Copie, type MonQuiz } from "@/lib/api/quiz-classe";
 
 const principal =
-  "inline-flex min-h-11 items-center gap-1 rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60";
+  "inline-flex min-h-11 items-center gap-1 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60";
 const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 
@@ -51,8 +51,8 @@ export function MesQuiz({ eleveId }: { eleveId?: string }) {
   if (quiz.length === 0) return alerte;
 
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-      <h2 className="text-lg font-semibold text-slate-900">Quiz des professeurs</h2>
+    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+      <h2 className="text-xl font-bold text-slate-900">Quiz des professeurs</h2>
       {alerte}
       {copie ? (
         copie.bonnes === null ? (
@@ -69,9 +69,9 @@ export function MesQuiz({ eleveId }: { eleveId?: string }) {
           <Correction copie={copie} onFermer={() => setCopie(null)} />
         )
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {quiz.map((q) => (
-            <li className={`flex flex-col gap-3 rounded-xl border-l-4 p-3 ${styleMatiere(q.matiere).doux}`} key={q.id}>
+            <li className={`flex flex-col gap-3 rounded-xl p-3 ${styleMatiere(q.matiere).doux}`} key={q.id}>
               <div className="flex items-start gap-3">
                 <PastilleMatiere nom={q.matiere} />
                 <p className="min-w-0 break-words text-sm">
