@@ -72,13 +72,9 @@ class NoteProvenanceRead(BaseModel):
     inscription_id: UUID
 
 
-class NoteOfficielleCreate(NoteBase):
-    """Saisie d'une note officielle par un professeur ou admin sur une inscription."""
-
-    inscription_id: UUID
-
-
 class NoteOfficielleRead(NoteRead):
     """Note officielle retournée pour une classe gérée."""
 
     inscription_id: UUID
+    # Renseigné : la note se modifie dans son évaluation.
+    evaluation_id: UUID | None = None

@@ -24,7 +24,7 @@ vi.mock("@/lib/api/ecole", async () => {
     fetchTrimestresClasse: vi.fn(),
     fetchEmploiDuTempsClasse: vi.fn(),
     fetchNotesOfficiellesClasse: vi.fn(),
-    creerNoteOfficielleClasse: vi.fn(),
+    supprimerNoteOfficielleClasse: vi.fn(),
     affecterProfesseurClasse: vi.fn(),
     fetchInvitationsProfesseurClasse: vi.fn(),
     annulerInvitationProfesseur: vi.fn(),
@@ -32,6 +32,13 @@ vi.mock("@/lib/api/ecole", async () => {
     preremplirReferentiel: vi.fn(),
   };
 });
+
+// Testé à part dans evaluations.test.tsx.
+vi.mock("@/components/school/evaluations-panel", () => ({
+  EvaluationsPanel: ({ lectureSeule }: { lectureSeule: boolean }) => (
+    <p>Évaluations {lectureSeule ? "en consultation" : "modifiables"}</p>
+  ),
+}));
 
 // Testé à part dans code-classe.test.tsx.
 vi.mock("@/components/school/code-classe-panel", () => ({ CodeClassePanel: () => null }));
@@ -106,47 +113,25 @@ describe("ProfessorWorkspace", () => {
     vi.mocked(ecoleApi.fetchEmploiDuTempsClasse).mockResolvedValue([]);
     vi.mocked(ecoleApi.fetchNotesOfficiellesClasse).mockResolvedValue([]);
     vi.mocked(ecoleApi.fetchInvitationsProfesseurClasse).mockResolvedValue([]);
-    vi.mocked(ecoleApi.creerNoteOfficielleClasse).mockResolvedValue({
-      id: "n-off-1",
-      eleve_id: "el-1",
-      inscription_id: "insc-1",
-      matiere_id: "m1",
-      trimestre_id: "t1",
-      valeur: 17,
-      coefficient: 2,
-      date_evaluation: "2026-10-12",
-      type_evaluation: "devoir",
-      commentaire: null,
-      saisie_par_utilisateur_id: "prof-1",
-    });
   });
 
-  it("affiche la classe gérée et publie une note officielle", async () => {
+  it("ne liste à part que les notes saisies hors évaluation", async () => {
+    const note = {
+      id: "n-1", eleve_id: "el-1", inscription_id: "insc-1", matiere_id: "m1", trimestre_id: "t1",
+      valeur: 17, coefficient: 1, date_evaluation: "2026-10-12", type_evaluation: "devoir",
+      commentaire: null, saisie_par_utilisateur_id: "prof-1",
+    };
+    vi.mocked(ecoleApi.fetchNotesOfficiellesClasse).mockResolvedValue([
+      note,
+      { ...note, id: "n-2", valeur: 9, evaluation_id: "ev-1" },
+    ]);
     render(<ProfessorWorkspace />);
-
     fireEvent.click(await screen.findByRole("tab", { name: "Notes officielles & Élèves" }));
-    expect(await screen.findByLabelText("Élève inscrit")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Note (/20)"), {
-      target: { value: "17" },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Publier la note officielle" }),
-    );
-
-    await waitFor(() =>
-      expect(ecoleApi.creerNoteOfficielleClasse).toHaveBeenCalledWith("c1", {
-        inscription_id: "insc-1",
-        matiere_id: "m1",
-        trimestre_id: null,
-        valeur: 17,
-        coefficient: 1,
-        type_evaluation: "devoir",
-        commentaire: null,
-      }),
-    );
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Note officielle enregistrée.",
-    );
+    expect(screen.getByText("Évaluations modifiables")).toBeInTheDocument();
+    expect(await screen.findByText("17,00 / 20")).toBeInTheDocument();
+    expect(screen.queryByText("9,00 / 20")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(ecoleApi.supprimerNoteOfficielleClasse).toHaveBeenCalledWith("c1", "n-1"));
   });
 
   it("ouvre sur la vue d’ensemble : moyennes et élèves à accompagner", async () => {
@@ -183,7 +168,7 @@ describe("ProfessorWorkspace", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Saisir une note officielle" }));
 
     expect(screen.getByRole("tab", { name: "Notes officielles & Élèves" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByLabelText("Élève inscrit")).toBeInTheDocument();
+    expect(screen.getByText("Évaluations modifiables")).toBeInTheDocument();
   });
 
   it("invite un professeur hors équipe et liste l’invitation en attente", async () => {
@@ -295,7 +280,7 @@ describe("ProfessorWorkspace", () => {
     expect(await screen.findByText(/fonction de surveillant général/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nouvelle classe" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: /Notes officielles/ }));
-    expect(await screen.findByRole("button", { name: "Publier la note officielle" })).toBeDisabled();
+    expect(screen.getByText("Évaluations en consultation")).toBeInTheDocument();
   });
 
   it("affiche la classe demandée par le tableau de bord", async () => {

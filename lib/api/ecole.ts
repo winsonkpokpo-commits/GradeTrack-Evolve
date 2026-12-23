@@ -183,6 +183,8 @@ export type NoteOfficielle = {
   type_evaluation: string;
   commentaire: string | null;
   saisie_par_utilisateur_id: string | null;
+  /** Renseigné : la note se modifie dans son évaluation. */
+  evaluation_id?: string | null;
 };
 
 export async function fetchEtablissementsAdmin(): Promise<
@@ -363,27 +365,6 @@ export async function fetchNotesOfficiellesClasse(
 ): Promise<NoteOfficielle[]> {
   return appelApi<NoteOfficielle[]>(
     `/classes/${encodeURIComponent(classeId)}/notes`,
-  );
-}
-
-export async function creerNoteOfficielleClasse(
-  classeId: string,
-  payload: {
-    inscription_id: string;
-    matiere_id: string;
-    trimestre_id: string | null;
-    valeur: number;
-    coefficient: number;
-    type_evaluation: string;
-    commentaire: string | null;
-  },
-): Promise<NoteOfficielle> {
-  return appelApi<NoteOfficielle>(
-    `/classes/${encodeURIComponent(classeId)}/notes`,
-    {
-      method: "POST",
-      body: JSON.stringify(payload),
-    },
   );
 }
 

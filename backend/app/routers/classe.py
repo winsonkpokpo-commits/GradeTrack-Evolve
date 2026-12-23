@@ -32,7 +32,7 @@ from app.schemas.ecole import (
     ProfilEtablissementUpdate,
     TrimestreClasseCreate,
 )
-from app.schemas.note import NoteOfficielleCreate, NoteOfficielleRead
+from app.schemas.note import NoteOfficielleRead
 from app.schemas.trimestre import TrimestreRead
 from app.services.modeles_referentiel import preremplir_referentiel
 
@@ -913,56 +913,11 @@ def list_class_official_notes(
         columns=(
             "id,eleve_id,inscription_id,matiere_id,trimestre_id,valeur,"
             "coefficient,date_evaluation,type_evaluation,commentaire,"
-            "saisie_par_utilisateur_id"
+            "saisie_par_utilisateur_id,evaluation_id"
         ),
         order="date_evaluation.desc,id",
     )
     return [NoteOfficielleRead.model_validate(note) for note in notes]
-
-
-@router.post(
-    "/{classe_id}/notes",
-    response_model=NoteOfficielleRead,
-    status_code=status.HTTP_201_CREATED,
-    summary="Saisir une note officielle pour un élève inscrit dans la classe",
-)
-def create_class_official_note(
-    classe_id: UUID,
-    donnees: NoteOfficielleCreate,
-    client: DataClient,
-    current_user_id: CurrentUserId,
-) -> NoteOfficielleRead:
-    _classe_geree_ou_erreur(client, classe_id)
-    inscription = client.select_one(
-        "inscription_eleve_classe",
-        columns="id,liaison_id,classe_id,statut",
-        filters={"id": str(donnees.inscription_id), "classe_id": str(classe_id)},
-    )
-    if inscription is None or inscription.get("statut") != "actif":
-        raise NotFoundError("Inscription scolaire active introuvable dans cette classe.")
-
-    liaison = client.select_one(
-        "liaison_eleve_etablissement",
-        columns="id,eleve_id,statut",
-        filters={"id": str(inscription["liaison_id"])},
-    )
-    if liaison is None or liaison.get("statut") != "actif":
-        raise ForbiddenError("La liaison scolaire de cet élève n'est plus active.")
-
-    payload = donnees.model_dump(mode="json") | {
-        "eleve_id": str(liaison["eleve_id"]),
-        "saisie_par_utilisateur_id": current_user_id,
-    }
-    try:
-        ligne = client.insert_one("note", payload)
-    except UpstreamError as exc:
-        _traduire_erreur_supabase(
-            exc,
-            forbidden_msg="Vous ne pouvez pas saisir de note officielle pour cet élève.",
-            not_found_msg="Référentiel ou inscription introuvable.",
-            bad_request_msg="La matière ou la période ne correspond pas au référentiel de la classe.",
-        )
-    return NoteOfficielleRead.model_validate(ligne)
 
 
 @router.delete(
@@ -979,11 +934,16 @@ def delete_class_official_note(
     _classe_geree_ou_erreur(client, classe_id)
     note = client.select_one(
         "note",
-        columns="id,inscription_id",
+        columns="id,inscription_id,evaluation_id",
         filters={"id": str(note_id)},
     )
     if note is None or note.get("inscription_id") is None:
         raise NotFoundError(f"Note officielle {note_id} introuvable.")
+    if note.get("evaluation_id") is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cette note se modifie dans son évaluation.",
+        )
     inscription = client.select_one(
         "inscription_eleve_classe",
         columns="id,classe_id",

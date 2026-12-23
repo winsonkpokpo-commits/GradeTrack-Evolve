@@ -293,20 +293,7 @@ def test_notes_officielles_classe_et_provenance_eleve(
     assert len(notes_get.json()) == 1
     assert notes_get.json()[0]["inscription_id"] == INSCRIPTION_ID
 
-    note_post = client_admin.post(
-        f"/classes/{CLASSE_A}/notes",
-        json={
-            "inscription_id": INSCRIPTION_ID,
-            "matiere_id": MATIERE_MATHS_ID,
-            "trimestre_id": TRIMESTRE_A1_ID,
-            "valeur": 18,
-            "coefficient": 2,
-            "type_evaluation": "examen",
-        },
-    )
-    assert note_post.status_code == 201
-    created_id = note_post.json()["id"]
-    assert client_admin.delete(f"/classes/{CLASSE_A}/notes/{created_id}").status_code == 204
+    assert client_admin.delete(f"/classes/{CLASSE_A}/notes/{NOTE_OFF_ID}").status_code == 204
 
     # Côté élève : provenance & emploi du temps officiel
     _installer(

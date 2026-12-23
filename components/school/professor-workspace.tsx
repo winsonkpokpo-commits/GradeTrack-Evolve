@@ -22,7 +22,6 @@ import {
   annulerInvitationProfesseur,
   creerClasseScolaire,
   creerCreneauEmploiDuTemps,
-  creerNoteOfficielleClasse,
   creerTrimestreClasse,
   fetchClassesScolairesGerees,
   fetchElevesClasse,
@@ -47,6 +46,7 @@ import {
   type TrimestreClasse,
 } from "@/lib/api/ecole";
 import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
+import { EvaluationsPanel } from "@/components/school/evaluations-panel";
 import { ClassOverview } from "@/components/school/class-overview";
 import { fonctionDe } from "@/lib/ecole/direction";
 
@@ -114,14 +114,6 @@ export function ProfessorWorkspace({
   const [profSpecialite, setProfSpecialite] = useState("");
   const [invitationsProf, setInvitationsProf] = useState<InvitationProfesseurClasse[]>([]);
 
-  const [noteInscriptionId, setNoteInscriptionId] = useState("");
-  const [noteMatiereId, setNoteMatiereId] = useState("");
-  const [noteTrimestreId, setNoteTrimestreId] = useState("");
-  const [noteValeur, setNoteValeur] = useState("");
-  const [noteCoef, setNoteCoef] = useState("1");
-  const [noteType, setNoteType] = useState("devoir");
-  const [noteCommentaire, setNoteCommentaire] = useState("");
-
   const [maqMatiereId, setMaqMatiereId] = useState("");
   const [maqCoef, setMaqCoef] = useState("1");
   const [maqObjectifs, setMaqObjectifs] = useState("");
@@ -181,16 +173,6 @@ export function ProfessorWorkspace({
       setEdt(edtData);
       setNotes(notesData);
 
-      setNoteInscriptionId((prev) =>
-        elevesData.some((e) => e.inscription_id === prev)
-          ? prev
-          : (elevesData[0]?.inscription_id ?? ""),
-      );
-      setNoteMatiereId((prev) =>
-        maqData.some((m) => m.matiere_id === prev)
-          ? prev
-          : (maqData[0]?.matiere_id ?? ""),
-      );
       setEdtMatiereId((prev) =>
         maqData.some((m) => m.matiere_id === prev)
           ? prev
@@ -301,25 +283,6 @@ export function ProfessorWorkspace({
     }, `Invitation pour ${invitation.email_invite} annulée.`);
   }
 
-  async function soumettreNoteOfficielle(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!classeId || !noteInscriptionId || !noteMatiereId) return;
-    await executer(async () => {
-      await creerNoteOfficielleClasse(classeId, {
-        inscription_id: noteInscriptionId,
-        matiere_id: noteMatiereId,
-        trimestre_id: noteTrimestreId || null,
-        valeur: Number(noteValeur),
-        coefficient: Number(noteCoef),
-        type_evaluation: noteType.trim() || "devoir",
-        commentaire: noteCommentaire.trim() || null,
-      });
-      setNoteValeur("");
-      setNoteCommentaire("");
-      await chargerDetailsClasse(classeId);
-    }, "Note officielle enregistrée.");
-  }
-
   async function soumettreMaquette(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!classeId || !maqMatiereId) return;
@@ -392,6 +355,7 @@ export function ProfessorWorkspace({
     (e) => e.id === classeActive?.etablissement_id && fonctionDe(e) === "surveillant",
   );
   const lectureSeule = anneeClose || consultation;
+  const notesIsolees = notes.filter((n) => !n.evaluation_id);
   const etablissementsGeres = etablissements.filter((e) => fonctionDe(e) !== "surveillant");
 
   if (chargement) {
@@ -664,199 +628,27 @@ export function ProfessorWorkspace({
           ) : null}
 
           {/* Onglet 1 : Notes officielles & Élèves */}
-          <fieldset disabled={lectureSeule} className="contents">
           {onglet === "notes" ? (
-            <div role="tabpanel" aria-labelledby="onglet-prof-notes" className="grid gap-6 xl:grid-cols-12">
-              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card xl:col-span-5">
+            <div role="tabpanel" aria-labelledby="onglet-prof-notes" className="space-y-6">
+              <EvaluationsPanel
+                key={classeId}
+                classeId={classeId}
+                lectureSeule={lectureSeule}
+                maquette={maquette}
+                onNotesPubliees={() => {
+                  void chargerDetailsClasse(classeId);
+                  onModification?.();
+                }}
+                trimestres={trimestres}
+              />
+              {notesIsolees.length > 0 ? (
+              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
                 <h2 className="text-base font-semibold text-slate-900">
-                  Saisir une note officielle
+                  Notes saisies avant les évaluations
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Seuls les élèves ayant accepté l’invitation et les matières du
-                  référentiel de la classe sont éligibles.
+                <p className="mt-1 text-sm text-slate-700">
+                  Elles comptent toujours dans les moyennes. Pour les remplacer, créez l’évaluation, puis supprimez-les ici.
                 </p>
-
-                {eleves.length === 0 ? (
-                  <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-                    Aucun élève inscrit activement. Invitez des élèves depuis{" "}
-                    <span className="font-semibold">Gestion scolaire</span>.
-                  </p>
-                ) : maquette.length === 0 ? (
-                  <p className="mt-4 rounded-xl border border-dashed border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                    Ajoutez d’abord au moins une matière dans l’onglet{" "}
-                    <span className="font-semibold">Référentiel & Équipe</span>.
-                  </p>
-                ) : (
-                  <form
-                    onSubmit={soumettreNoteOfficielle}
-                    className="mt-4 space-y-3.5"
-                  >
-                    <div>
-                      <label
-                        htmlFor="off-eleve"
-                        className="mb-1 block text-xs font-semibold text-slate-700"
-                      >
-                        Élève inscrit
-                      </label>
-                      <select
-                        id="off-eleve"
-                        value={noteInscriptionId}
-                        onChange={(e) => setNoteInscriptionId(e.target.value)}
-                        required
-                        className={inputClass}
-                      >
-                        {eleves.map((el) => (
-                          <option
-                            key={el.inscription_id}
-                            value={el.inscription_id}
-                          >
-                            {[el.prenom, el.nom].filter(Boolean).join(" ") ||
-                              el.email}{" "}
-                            ({el.email})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="off-matiere"
-                          className="mb-1 block text-xs font-semibold text-slate-700"
-                        >
-                          Matière du référentiel
-                        </label>
-                        <select
-                          id="off-matiere"
-                          value={noteMatiereId}
-                          onChange={(e) => setNoteMatiereId(e.target.value)}
-                          required
-                          className={inputClass}
-                        >
-                          {maquette.map((item) => (
-                            <option key={item.id} value={item.matiere_id}>
-                              {item.matiere_nom ?? item.matiere_id}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="off-trimestre"
-                          className="mb-1 block text-xs font-semibold text-slate-700"
-                        >
-                          Période (optionnelle)
-                        </label>
-                        <select
-                          id="off-trimestre"
-                          value={noteTrimestreId}
-                          onChange={(e) => setNoteTrimestreId(e.target.value)}
-                          className={inputClass}
-                        >
-                          <option value="">— Aucune —</option>
-                          {trimestres.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.nom}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <div>
-                        <label
-                          htmlFor="off-valeur"
-                          className="mb-1 block text-xs font-semibold text-slate-700"
-                        >
-                          Note (/20)
-                        </label>
-                        <input
-                          id="off-valeur"
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          max="20"
-                          value={noteValeur}
-                          onChange={(e) => setNoteValeur(e.target.value)}
-                          required
-                          className={`${inputClass} tabular-nums`}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="off-coef"
-                          className="mb-1 block text-xs font-semibold text-slate-700"
-                        >
-                          Coefficient
-                        </label>
-                        <input
-                          id="off-coef"
-                          type="number"
-                          step="0.5"
-                          min="0.5"
-                          value={noteCoef}
-                          onChange={(e) => setNoteCoef(e.target.value)}
-                          required
-                          className={`${inputClass} tabular-nums`}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="off-type"
-                          className="mb-1 block text-xs font-semibold text-slate-700"
-                        >
-                          Type
-                        </label>
-                        <input
-                          id="off-type"
-                          type="text"
-                          value={noteType}
-                          onChange={(e) => setNoteType(e.target.value)}
-                          maxLength={50}
-                          required
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="off-commentaire"
-                        className="mb-1 block text-xs font-semibold text-slate-700"
-                      >
-                        Appréciation (optionnelle)
-                      </label>
-                      <textarea
-                        id="off-commentaire"
-                        rows={2}
-                        value={noteCommentaire}
-                        onChange={(e) => setNoteCommentaire(e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={envoi}
-                      className="min-h-10 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
-                    >
-                      {envoi ? "Enregistrement…" : "Publier la note officielle"}
-                    </button>
-                  </form>
-                )}
-              </section>
-
-              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card xl:col-span-7">
-                <h2 className="text-base font-semibold text-slate-900">
-                  Notes officielles de la classe
-                </h2>
-                {notes.length === 0 ? (
-                  <p className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">
-                    Aucune note officielle saisie pour cette classe.
-                  </p>
-                ) : (
                   <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 uppercase tracking-wider text-slate-500">
@@ -870,7 +662,7 @@ export function ProfessorWorkspace({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {notes.map((n) => (
+                        {notesIsolees.map((n) => (
                           <tr key={n.id}>
                             <td className="px-3.5 py-2.5 font-semibold text-slate-900">
                               {eleveNomMap.get(n.eleve_id) ?? "Élève"}
@@ -890,7 +682,7 @@ export function ProfessorWorkspace({
                             <td className="px-3.5 py-2.5">
                               <button
                                 type="button"
-                                disabled={envoi}
+                                disabled={envoi || lectureSeule}
                                 onClick={() =>
                                   void executer(async () => {
                                     await supprimerNoteOfficielleClasse(
@@ -911,11 +703,12 @@ export function ProfessorWorkspace({
                       </tbody>
                     </table>
                   </div>
-                )}
               </section>
+              ) : null}
             </div>
           ) : null}
 
+          <fieldset disabled={lectureSeule} className="contents">
           {/* Onglet 2 : Référentiel & Équipe */}
           {onglet === "referentiel" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-referentiel" className="grid gap-6 lg:grid-cols-2">
