@@ -10,6 +10,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 
+import { boutonErreur, petitAction } from "@/components/ui/boutons";
 import {
   enregistrerFeedbackRessource,
   fetchRessources,
@@ -177,7 +178,7 @@ export function RessourcesPanel() {
         >
           <p>{erreur}</p>
           <button
-            className="mt-2 font-semibold underline"
+            className={`mt-3 ${boutonErreur}`}
             disabled={chargement}
             onClick={() => void chargerRessources()}
             type="button"
@@ -233,7 +234,7 @@ export function RessourcesPanel() {
                   {suggestion.ressources.map((ressource) => (
                     <li key={ressource.id}>
                       <a
-                        className="inline-flex items-center gap-1 text-sm font-medium text-indigo-700 underline-offset-2 hover:underline"
+                        className={`text-left ${petitAction}`}
                         href={ressource.url}
                         rel="noreferrer"
                         target="_blank"

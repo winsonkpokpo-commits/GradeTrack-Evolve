@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Pencil, Target, X } from "lucide-react";
+import { BookOpen, Layers, NotebookPen, Pencil, Target, X } from "lucide-react";
 
+import { boutonAction, petitNeutre } from "@/components/ui/boutons";
 import {
   conseilObjectif,
   fetchMaitrise,
@@ -56,7 +57,7 @@ export function MaitrisePanel() {
       {erreur ? (
         <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{erreur}</p>
       ) : lignes === null ? (
-        <ul aria-busy="true" aria-hidden="true" className="skeleton mt-4 grid gap-4 md:grid-cols-2" inert>
+        <ul aria-busy="true" aria-hidden="true" className="skeleton mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2" inert>
           {[0, 1].map((n) => (
             <li key={n} className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-baseline justify-between gap-3">
@@ -71,15 +72,15 @@ export function MaitrisePanel() {
           ))}
         </ul>
       ) : lignes.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-600">
-          Ajoutez une note ou{" "}
-          <Link className="font-semibold text-indigo-700 underline" href="/dashboard/carnets">
-            créez un carnet lié à une matière
-          </Link>{" "}
-          pour voir votre maîtrise ici.
-        </p>
+        <div className="mt-4 text-sm text-slate-600">
+          <p>Votre maîtrise s’affiche dès votre première note, ou votre premier carnet lié à une matière.</p>
+          <Link className={`mt-3 ${boutonAction}`} href="/dashboard/carnets">
+            <NotebookPen aria-hidden="true" className="h-4 w-4" />
+            Créer un carnet
+          </Link>
+        </div>
       ) : (
-        <ul className="mt-4 grid gap-4 md:grid-cols-2" aria-label="Matières">
+        <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2" aria-label="Matières">
           {lignes.map((ligne) => (
             <CarteMatiere key={ligne.matiere_id} ligne={ligne} onChange={apresChangement} />
           ))}
@@ -277,8 +278,9 @@ function CarteMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onChange: (
           </>
         ) : null}
         {ligne.fiches_a_reviser > 0 ? (
-          <p className="mt-2">
-            <Link className="font-semibold text-indigo-700 underline" href="/dashboard/revisions">
+          <p className="mt-3">
+            <Link className={`w-full ${boutonAction}`} href="/dashboard/revisions">
+              <Layers aria-hidden="true" className="h-4 w-4 shrink-0" />
               {ligne.fiches_a_reviser} fiche{ligne.fiches_a_reviser > 1 ? "s" : ""} à réviser aujourd’hui
             </Link>
           </p>
@@ -289,24 +291,24 @@ function CarteMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onChange: (
           </p>
         ) : null}
         {ligne.carnets.length > 0 ? (
-          <p className="mt-2">
-            Carnet{ligne.carnets.length > 1 ? "s" : ""} :{" "}
-            {ligne.carnets.map((c, i) => (
-              <span key={c.id}>
-                {i > 0 ? ", " : null}
-                <Link className="text-indigo-700 underline" href={`/dashboard/carnets/${encodeURIComponent(c.id)}`}>
-                  {c.titre}
+          <ul aria-label={`Carnets de ${ligne.matiere_nom}`} className="mt-3 flex flex-wrap gap-2">
+            {ligne.carnets.map((c) => (
+              <li className="min-w-0" key={c.id}>
+                <Link className={`max-w-full ${petitNeutre}`} href={`/dashboard/carnets/${encodeURIComponent(c.id)}`}>
+                  <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-indigo-700" />
+                  <span className="truncate">{c.titre}</span>
                 </Link>
-              </span>
+              </li>
             ))}
-          </p>
+          </ul>
         ) : (
-          <p className="mt-2">
-            <Link className="text-indigo-700 underline" href="/dashboard/carnets">
+          <div className="mt-3">
+            <Link className={`w-full ${boutonAction}`} href="/dashboard/carnets">
+              <NotebookPen aria-hidden="true" className="h-4 w-4 shrink-0" />
               Créer un carnet pour cette matière
-            </Link>{" "}
-            : l’IA en tirera fiches et quiz.
-          </p>
+            </Link>
+            <p className="mt-1.5 text-center text-xs text-slate-600">L’IA en tirera fiches et quiz.</p>
+          </div>
         )}
       </div>
     </li>

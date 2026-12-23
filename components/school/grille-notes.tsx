@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { boutonNeutre } from "@/components/ui/boutons";
 import { StatistiquesEvaluation } from "@/components/school/statistiques-evaluation";
 import { compteConnecte, ErreurReseau } from "@/lib/api/client";
 import {
@@ -421,7 +422,7 @@ export function GrilleNotes({
               setEtat("repos");
               setRelance((n) => n + 1);
             }}
-            className="min-h-11 rounded-lg px-4 font-semibold underline"
+            className={boutonNeutre}
           >
             Abandonner ces notes
           </button>

@@ -106,7 +106,7 @@ export function ListeClassePanel({
   function importer() {
     const eleves_ = (apercu ?? [])
       .filter((l) => !l.probleme)
-      .map(({ nom, prenom, date_naissance }) => ({ nom, prenom, date_naissance }));
+      .map(({ nom, prenom, date_naissance, matricule }) => ({ nom, prenom, date_naissance, matricule }));
     void executer(async () => {
       const r = await importerListe(classeId, eleves_);
       setApercu(null);
@@ -184,8 +184,9 @@ export function ListeClassePanel({
               Élèves, un par ligne
             </label>
             <p id="liste-aide" className="mb-2 text-sm text-slate-600">
-              Copiez les colonnes nom, prénom et date de naissance depuis Excel, puis collez-les ici. La date est
-              facultative.
+              Copiez les colonnes depuis Excel avec leurs titres (Matricule, Nom, Prénom, Date de naissance), puis
+              collez-les ici. Le matricule et la date sont facultatifs. Coller la liste de nouveau complète les
+              matricules manquants.
             </p>
             <textarea
               ref={champ}
@@ -233,7 +234,7 @@ export function ListeClassePanel({
             </button>
             <button
               type="button"
-              className={`${bouton} text-slate-700 underline`}
+              className={secondaire}
               onClick={() => {
                 setImportOuvert(false);
                 setErreur(null);
@@ -271,6 +272,7 @@ export function ListeClassePanel({
                   <th scope="col" className="px-3 py-2 font-semibold">Nom</th>
                   <th scope="col" className="px-3 py-2 font-semibold">Prénom</th>
                   <th scope="col" className="px-3 py-2 font-semibold">Naissance</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Matricule</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -279,6 +281,7 @@ export function ListeClassePanel({
                     <td className="px-3 py-2 font-medium text-slate-900">{l.nom}</td>
                     <td className="px-3 py-2">{l.prenom}</td>
                     <td className="px-3 py-2 tabular-nums">{l.date_naissance ? dateFr(l.date_naissance) : "—"}</td>
+                    <td className="px-3 py-2 tabular-nums">{l.matricule ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>

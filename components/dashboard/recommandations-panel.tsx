@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { boutonErreur } from "@/components/ui/boutons";
 import {
   fetchRecommandations,
   genererRecommandations,
@@ -156,7 +157,7 @@ export function RecommandationsPanel() {
             <button
               type="button"
               onClick={chargerRecommandations}
-              className="mt-3 min-h-10 font-semibold text-red-900 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+              className={`mt-3 ${boutonErreur}`}
             >
               Réessayer
             </button>

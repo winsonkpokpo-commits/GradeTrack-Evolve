@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Target, Trash2 } from "lucide-react";
 
+import { petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { ReviewSession } from "@/components/revision/review-session";
 import {
   creerFiche,
@@ -159,7 +160,7 @@ export function FichesPanel({
     return (
       <div className="space-y-3">
         <button
-          className="text-xs font-semibold text-slate-600 underline"
+          className={petitNeutre}
           onClick={() => {
             setRevision(false);
             void charger();
@@ -198,7 +199,7 @@ export function FichesPanel({
                   <button
                     // Nom distinct par fiche : texte visible, puis la question concernée.
                     aria-labelledby={`relire-${point.fiche_id} point-faible-${point.fiche_id}`}
-                    className="mt-2 text-xs font-semibold text-indigo-700 underline"
+                    className={`mt-2 ${petitAction}`}
                     id={`relire-${point.fiche_id}`}
                     onClick={() => onRelire(point.source_id as string, point.passage_id as string)}
                     type="button"
@@ -314,10 +315,10 @@ export function FichesPanel({
                 </div>
                 {aSupprimer === fiche.id ? (
                   <span className="flex shrink-0 items-center gap-2 text-xs">
-                    <button className="font-semibold text-red-700 underline" onClick={() => void retirer(fiche.id)} type="button">
+                    <button className={petitDanger} onClick={() => void retirer(fiche.id)} type="button">
                       Confirmer
                     </button>
-                    <button className="text-slate-500 underline" onClick={() => setASupprimer(null)} type="button">
+                    <button className={petitNeutre} onClick={() => setASupprimer(null)} type="button">
                       Annuler
                     </button>
                   </span>

@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0052` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0052` appliquées en ligne ; `0053` écrite, à appliquer (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -66,14 +66,23 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 **Supervision du système (E7)** : `0052`, `backend/app/routers/supervision.py`, `components/admin/supervision.tsx`, page `/admin`.
 - `supervision_systeme()` ne rend que des nombres : écoles, comptes par semaine, demandes à l’IA par jour, accès en attente. Aucun nom de personne, vérifié par le test SQL.
 
+**Bulletins complets** : `0053`, `backend/app/routers/fiche_eleve.py`, `components/school/fiches-eleves-panel.tsx`, `logo-etablissement.tsx`.
+- Matricule sur la liste de la classe (importé, suit l’élève d’une année à l’autre, figé dans le bulletin clôturé). Moyennes par groupe : littéraires (FRA, ANG, LV2, HGE, PHI), scientifiques (MAT, PHC, SVT), autres ; un bulletin déjà clôturé garde son ancienne présentation.
+- Logo (directeur, censeur) et photos (direction, professeur principal) réduits dans le navigateur (`lib/ecole/image.ts`), gardés en base et contrôlés par `image_valide`, lus seulement à l’ouverture d’un bulletin ou des fiches. Pas de vraie photo d’élève sur l’hébergement gratuit.
+
+**Boutons** : les actions utilisent `components/ui/boutons.ts` ; le soulignement est réservé aux liens dans une phrase et aux adresses.
+
+**Travail à faire** : un travail coché quitte la liste, s’annule d’un geste et se retrouve dans « Déjà fait ».
+
 **École de démonstration** : `supabase/demo/creer_ecole_demo.sql` et `supprimer_ecole_demo.sql`, à lancer à la main dans Supabase.
+- `ajouter_carnets_demo.sql` donne ensuite à chaque élève deux carnets de son niveau, avec cours, fiches, quiz et scores (rejouable, sans mot de passe).
 - 3 classes, 36 élèves, 8 professeurs, 3 membres de direction, 6 parents, un élève sans école, notes publiées, absences, cahier, messages. Adresses en `@demo.gradetrack.test`.
 - Les mots de passe se choisissent dans l’éditeur Supabase, jamais dans le dépôt. `npm run test:sql` vérifie que la suppression ne laisse rien et garde les vrais comptes.
 
 **Téléphone** : « Mes notes » passe en cartes quand la place manque (requête de conteneur, l’impression garde le tableau). Objectif par matière : bouton, jauge et choix en un geste.
 
 **Reste à faire** :
-1. Déployer l’API sur Render (route `/supervision`).
+1. Appliquer `0053` en ligne avec `supabase/tests/bulletins_complets_test.sql`, puis déployer l’API sur Render (route `/classes/{id}/fiches`).
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

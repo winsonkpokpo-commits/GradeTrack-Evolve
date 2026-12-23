@@ -44,7 +44,10 @@ def _refus(code: str, detail: str) -> UpstreamError:
 def test_lire_les_bulletins(client_admin: TestClient) -> None:
     fake = _installer(client_admin, rpc_overrides={"lire_bulletins": BULLETINS})
     corps = client_admin.get(URL).json()
-    assert corps["eleves"][0]["contenu"]["distinction"] == "felicitations"
+    contenu = corps["eleves"][0]["contenu"]
+    assert contenu["distinction"] == "felicitations"
+    # Bulletin clôturé avant 0053 : ni groupe, ni matricule.
+    assert contenu["groupes"] == [] and contenu["eleve"]["matricule"] is None
     assert corps["droits"]["matieres"] == [M] and corps["reglages"]["passage"] == 10
     assert fake.rpc_calls[0][1] == {"p_classe_id": CLASSE_A, "p_trimestre_id": T}
 

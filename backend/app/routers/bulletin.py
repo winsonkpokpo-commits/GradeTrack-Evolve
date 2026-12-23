@@ -40,6 +40,7 @@ Etat = Literal["complete", "provisoire", "incomplete", "dispense"]
 Distinction = Literal["tableau_honneur", "encouragements", "felicitations"]
 Sanction = Literal["avertissement_travail", "avertissement_conduite", "blame"]
 Decision = Literal["passe", "redouble", "exclu"]
+Groupe = Literal["litteraires", "scientifiques", "autres"]
 
 
 class EcoleBulletin(BaseModel):
@@ -74,11 +75,14 @@ class EleveBulletin(BaseModel):
     nom: str | None = None
     prenom: str | None = None
     date_naissance: date | None = None
+    matricule: str | None = None
 
 
 class LigneBulletin(BaseModel):
     matiere_id: UUID
     nom: str
+    # Absent des bulletins clôturés avant 0053.
+    groupe: Groupe | None = None
     coefficient: float
     interrogations: float | None = None
     devoirs: list[float]
@@ -94,6 +98,12 @@ class LigneBulletin(BaseModel):
     appreciation: str | None = None
     # Texte du professeur ; absent quand l'appréciation est automatique.
     appreciation_saisie: str | None = None
+
+
+class MoyenneGroupe(BaseModel):
+    groupe: Groupe
+    moyenne: float
+    coefficients: float
 
 
 class BilanPeriode(BaseModel):
@@ -118,6 +128,7 @@ class ContenuBulletin(BaseModel):
     classe: ClasseBulletin
     eleve: EleveBulletin
     matieres: list[LigneBulletin]
+    groupes: list[MoyenneGroupe] = []
     points: float | None = None
     coefficients: float | None = None
     moyenne: float | None = None

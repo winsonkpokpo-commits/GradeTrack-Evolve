@@ -1,4 +1,4 @@
--- Diagnostic en lecture seule : indique, pour chaque migration 0001-0052,
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0053,
 -- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
 -- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
 -- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
@@ -73,6 +73,7 @@ from (values
     ('0049', to_regclass('public.quiz_classe') is not null and to_regprocedure('public.eleves_a_surveiller(uuid, uuid)') is not null, 'eleves a surveiller et quiz de classe'),
     ('0050', to_regclass('public.message_ecole') is not null and to_regprocedure('public.mes_conversations()') is not null, 'messagerie professeur-parent'),
     ('0051', to_regclass('public.journal_export') is not null and to_regprocedure('public.lister_exports(uuid)') is not null, 'exports et journal des telechargements'),
-    ('0052', to_regprocedure('public.supervision_systeme()') is not null, 'supervision du systeme')
+    ('0052', to_regprocedure('public.supervision_systeme()') is not null, 'supervision du systeme'),
+    ('0053', to_regclass('public.photo_eleve') is not null and to_regprocedure('public.lire_fiches_classe(uuid)') is not null, 'logo, photos, matricules et groupes des bulletins')
 ) as v(migration, present, verifie)
 order by migration;

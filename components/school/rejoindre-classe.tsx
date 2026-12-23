@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { KeyRound } from "lucide-react";
 
+import { boutonNeutre } from "@/components/ui/boutons";
 import {
   annulerDemande,
   apercuCode,
@@ -152,7 +153,7 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
             </button>
             <button
               type="button"
-              className={`${bouton} text-slate-700 underline`}
+              className={boutonNeutre}
               onClick={() => {
                 setApercu(null);
                 setErreur(null);

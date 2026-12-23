@@ -14,6 +14,7 @@ import {
 
 import { CodeClassePanel } from "@/components/school/code-classe-panel";
 import { AnneeScolairePanel } from "@/components/school/annee-scolaire-panel";
+import { FichesElevesPanel } from "@/components/school/fiches-eleves-panel";
 import { ListeClassePanel } from "@/components/school/liste-classe-panel";
 import { ChampsNiveauSerie } from "@/components/school/champs-niveau-serie";
 import {
@@ -547,6 +548,7 @@ export function ProfessorWorkspace({
           )}
 
           <ListeClassePanel key={`liste-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={lectureSeule} />
+          <FichesElevesPanel key={`fiches-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={lectureSeule} />
 
           {/* KPIs classe */}
           <div className="grid gap-4 sm:grid-cols-4">
@@ -1253,7 +1255,7 @@ export function ProfessorWorkspace({
                                     await chargerDetailsClasse(classeId);
                                   }, "Créneau supprimé.")
                                 }
-                                className="mt-1.5 text-[11px] font-semibold text-red-700 hover:underline"
+                                className="mt-1.5 inline-flex min-h-8 items-center rounded-lg border border-red-200 bg-white px-2 text-xs font-semibold text-red-700 hover:bg-red-50"
                               >
                                 Supprimer
                               </button>

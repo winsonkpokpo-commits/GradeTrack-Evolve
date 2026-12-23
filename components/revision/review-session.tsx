@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react";
 
+import { petitNeutre } from "@/components/ui/boutons";
 import { fetchRevisions, reviserFiche, type FicheAReviser, type ResultatRevision } from "@/lib/api/etude";
 
 function messageErreur(erreur: unknown): string {
@@ -97,7 +98,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
           </p>
           {total > 0 ? (
             <button
-              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-900 underline"
+              className={`mt-3 ${petitNeutre}`}
               onClick={() => void charger()}
               type="button"
             >
@@ -111,7 +112,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <span>
               {carnetId ? null : (
-                <Link className="hover:text-indigo-700 hover:underline" href={`/dashboard/carnets/${fiche.carnet_id}`}>
+                <Link className={petitNeutre} href={`/dashboard/carnets/${fiche.carnet_id}`}>
                   {fiche.carnet_titre}
                 </Link>
               )}

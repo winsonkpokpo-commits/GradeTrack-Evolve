@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NotebookPen, Plus } from "lucide-react";
 
+import { boutonErreur } from "@/components/ui/boutons";
 import { creerCarnet, fetchCarnets, type Carnet } from "@/lib/api/carnets";
 import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
 
@@ -134,7 +135,7 @@ export function CarnetsList() {
       {erreur ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
           <p>{erreur}</p>
-          <button className="mt-2 font-semibold underline" onClick={() => void charger()} type="button">
+          <button className={`mt-3 ${boutonErreur}`} onClick={() => void charger()} type="button">
             Réessayer
           </button>
         </div>

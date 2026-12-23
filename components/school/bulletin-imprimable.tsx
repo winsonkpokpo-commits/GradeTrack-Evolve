@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Printer } from "lucide-react";
 
-import type { ContenuBulletin } from "@/lib/api/bulletins";
-import { DECISIONS, DISTINCTIONS, moyenneEnLettres, nomBulletin, SANCTIONS } from "@/lib/classe/bulletin";
+import type { ContenuBulletin, Groupe, LigneBulletin } from "@/lib/api/bulletins";
+import { DECISIONS, DISTINCTIONS, GROUPES, moyenneEnLettres, nomBulletin, SANCTIONS } from "@/lib/classe/bulletin";
 import { afficherMoyenne, afficherRang } from "@/lib/classe/moyennes";
 
 const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
@@ -20,20 +20,54 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+function LigneMatiere({ ligne: m }: { ligne: LigneBulletin }) {
+  return (
+  <tr>
+    <th scope="row">
+      {m.nom}
+      {m.professeur ? <span className="block text-[0.85em] font-normal">{m.professeur}</span> : null}
+    </th>
+    <td>{afficherMoyenne(m.interrogations)}</td>
+    <td className="whitespace-nowrap">{m.devoirs.length ? m.devoirs.map(afficherMoyenne).join(" · ") : "—"}</td>
+    <td>{afficherMoyenne(m.composition)}</td>
+    <td className="font-semibold">{m.etat === "dispense" ? "Disp." : afficherMoyenne(m.moyenne)}</td>
+    <td>{nombre.format(m.coefficient)}</td>
+    <td>{afficherMoyenne(m.moyenne === null ? null : m.moyenne * m.coefficient)}</td>
+    <td>{afficherRang(m.rang, m.ex_aequo)}</td>
+    <td className="whitespace-nowrap">
+      {m.min === null ? "—" : `${afficherMoyenne(m.min)} – ${afficherMoyenne(m.max)}`}
+    </td>
+    <td className="texte">{m.appreciation ?? ""}</td>
+  </tr>
+  );
+}
+
+export type BulletinIllustre = { contenu: ContenuBulletin; logo?: string | null; photo?: string | null };
+
 /** Bulletin d'un élève, au format A4 à l'impression. */
-export function Bulletin({ contenu: c }: { contenu: ContenuBulletin }) {
+export function Bulletin({ contenu: c, logo, photo }: BulletinIllustre) {
   const nom = nomBulletin(c);
   const lieu = [c.ecole.ville, c.ecole.commune, c.ecole.departement].filter(
     (valeur, i, tous) => valeur && tous.indexOf(valeur) === i,
   );
+  // Un bulletin clôturé avant les groupes garde sa présentation d'origine.
+  const ordre = c.groupes?.length ? (Object.keys(GROUPES) as Groupe[]) : [null];
+  const parGroupe = ordre.map((groupe) => ({
+    groupe,
+    matieres: c.matieres.filter((m) => groupe === null || (m.groupe ?? "autres") === groupe),
+  }));
   const provisoire = c.etat !== "complete";
   return (
     <article aria-label={`Bulletin de ${nom}`} className="bulletin space-y-3 border-b border-slate-300 p-4 sm:p-6 print:p-0">
       <header className="flex flex-wrap justify-between gap-x-6 gap-y-1">
-        <div>
-          <p className="text-base font-bold">{c.ecole.nom}</p>
-          {lieu.length ? <p>{lieu.join(" · ")}</p> : null}
-          {c.ecole.entete ? <p className="whitespace-pre-line">{c.ecole.entete}</p> : null}
+        <div className="flex min-w-0 items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- petite image déjà réduite, imprimée telle quelle */}
+          {logo ? <img alt="" className="h-16 w-16 shrink-0 object-contain" height={64} src={logo} width={64} /> : null}
+          <div className="min-w-0">
+            <p className="text-base font-bold">{c.ecole.nom}</p>
+            {lieu.length ? <p>{lieu.join(" · ")}</p> : null}
+            {c.ecole.entete ? <p className="whitespace-pre-line">{c.ecole.entete}</p> : null}
+          </div>
         </div>
         {c.annee ? <p>Année scolaire {c.annee}</p> : null}
       </header>
@@ -41,8 +75,10 @@ export function Bulletin({ contenu: c }: { contenu: ContenuBulletin }) {
         Bulletin de notes · {c.periode.nom}
         {provisoire ? " (provisoire)" : ""}
       </h3>
-      <dl className="grid gap-x-6 gap-y-0.5 sm:grid-cols-2 print:grid-cols-2">
+      <div className="flex items-start gap-4">
+      <dl className="grid min-w-0 flex-1 gap-x-6 gap-y-0.5 sm:grid-cols-2 print:grid-cols-2">
         <Info label="Élève">{nom}</Info>
+        {c.eleve.matricule ? <Info label="Matricule">{c.eleve.matricule}</Info> : null}
         <Info label="Classe">{c.classe.nom}</Info>
         {c.eleve.date_naissance ? <Info label="Né(e) le">{dateCourte(c.eleve.date_naissance)}</Info> : null}
         <Info label="Effectif">{c.classe.effectif}</Info>
@@ -51,6 +87,11 @@ export function Bulletin({ contenu: c }: { contenu: ContenuBulletin }) {
         ) : null}
         {c.heures_absence !== null ? <Info label="Heures d’absence">{c.heures_absence}</Info> : null}
       </dl>
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- petite image déjà réduite, imprimée telle quelle
+          <img alt={`Photo de ${nom}`} className="h-20 w-16 shrink-0 border border-slate-400 object-cover" height={80} src={photo} width={64} />
+        ) : null}
+      </div>
 
       <div
         aria-label={`Notes de ${nom}`}
@@ -74,25 +115,25 @@ export function Bulletin({ contenu: c }: { contenu: ContenuBulletin }) {
             </tr>
           </thead>
           <tbody>
-            {c.matieres.map((m) => (
-              <tr key={m.matiere_id}>
-                <th scope="row">
-                  {m.nom}
-                  {m.professeur ? <span className="block text-[0.85em] font-normal">{m.professeur}</span> : null}
-                </th>
-                <td>{afficherMoyenne(m.interrogations)}</td>
-                <td className="whitespace-nowrap">{m.devoirs.length ? m.devoirs.map(afficherMoyenne).join(" · ") : "—"}</td>
-                <td>{afficherMoyenne(m.composition)}</td>
-                <td className="font-semibold">{m.etat === "dispense" ? "Disp." : afficherMoyenne(m.moyenne)}</td>
-                <td>{nombre.format(m.coefficient)}</td>
-                <td>{afficherMoyenne(m.moyenne === null ? null : m.moyenne * m.coefficient)}</td>
-                <td>{afficherRang(m.rang, m.ex_aequo)}</td>
-                <td className="whitespace-nowrap">
-                  {m.min === null ? "—" : `${afficherMoyenne(m.min)} – ${afficherMoyenne(m.max)}`}
-                </td>
-                <td className="texte">{m.appreciation ?? ""}</td>
-              </tr>
-            ))}
+            {parGroupe.map(({ groupe, matieres }) => {
+              const bilan = c.groupes?.find((g) => g.groupe === groupe);
+              return (
+                <Fragment key={groupe ?? "tout"}>
+                  {matieres.map((m) => (
+                    <LigneMatiere key={m.matiere_id} ligne={m} />
+                  ))}
+                  {groupe && bilan ? (
+                    <tr className="groupe">
+                      <th colSpan={4} scope="row">{GROUPES[groupe]}</th>
+                      <td>{afficherMoyenne(bilan.moyenne)}</td>
+                      <td>{nombre.format(bilan.coefficients)}</td>
+                      <td>{afficherMoyenne(bilan.moyenne * bilan.coefficients)}</td>
+                      <td colSpan={3} />
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })}
           </tbody>
           <tfoot>
             <tr className="font-semibold">
@@ -157,7 +198,7 @@ export function Bulletin({ contenu: c }: { contenu: ContenuBulletin }) {
 }
 
 /** Aperçu à l'écran ; seuls les bulletins sortent à l'impression (ou en PDF). */
-export function DialogueBulletins({ contenus, onFermer }: { contenus: ContenuBulletin[]; onFermer: () => void }) {
+export function DialogueBulletins({ bulletins, onFermer }: { bulletins: BulletinIllustre[]; onFermer: () => void }) {
   const dialogue = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialogue.current;
@@ -173,7 +214,7 @@ export function DialogueBulletins({ contenus, onFermer }: { contenus: ContenuBul
       <div className="affiche-actions sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-4">
         <div>
           <h2 className="text-base font-semibold" id="dialogue-bulletins-titre">
-            {contenus.length > 1 ? `${contenus.length} bulletins` : "Bulletin"}
+            {bulletins.length > 1 ? `${bulletins.length} bulletins` : "Bulletin"}
           </h2>
           <p className="text-sm text-slate-600">Pour un fichier PDF, choisissez « Enregistrer au format PDF ».</p>
         </div>
@@ -197,8 +238,8 @@ export function DialogueBulletins({ contenus, onFermer }: { contenus: ContenuBul
       </div>
       {/* Une page nommée (« page: ») est ignorée dans un dialogue : format posé tant qu'il est ouvert. */}
       <style media="print">{"@page { size: A4 portrait; margin: 8mm; }"}</style>
-      {contenus.map((contenu, i) => (
-        <Bulletin contenu={contenu} key={i} />
+      {bulletins.map((bulletin, i) => (
+        <Bulletin key={i} {...bulletin} />
       ))}
     </dialog>,
     document.body,

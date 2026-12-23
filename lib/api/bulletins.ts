@@ -5,9 +5,13 @@ export type Distinction = "tableau_honneur" | "encouragements" | "felicitations"
 export type Sanction = "avertissement_travail" | "avertissement_conduite" | "blame";
 export type Decision = "passe" | "redouble" | "exclu";
 
+export type Groupe = "litteraires" | "scientifiques" | "autres";
+
 export type LigneBulletin = {
   matiere_id: string;
   nom: string;
+  /** Absent des bulletins clôturés avant l'arrivée des groupes. */
+  groupe?: Groupe | null;
   coefficient: number;
   interrogations: number | null;
   devoirs: number[];
@@ -47,8 +51,10 @@ export type ContenuBulletin = {
     max: number | null;
     moyenne: number | null;
   };
-  eleve: { nom: string | null; prenom: string | null; date_naissance: string | null };
+  eleve: { nom: string | null; prenom: string | null; date_naissance: string | null; matricule?: string | null };
   matieres: LigneBulletin[];
+  /** Moyennes par groupe, pondérées par les coefficients. */
+  groupes?: { groupe: Groupe; moyenne: number; coefficients: number }[];
   points: number | null;
   coefficients: number | null;
   moyenne: number | null;

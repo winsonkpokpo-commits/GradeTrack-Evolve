@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, FileText, FileUp, Link2, Search, Sparkles, Trash2, X } from "lucide-react";
 
+import { boutonErreur, petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel";
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
@@ -353,7 +354,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
         <p>{erreur ?? "Carnet introuvable."}</p>
-        <Link className="mt-2 inline-block font-semibold underline" href="/dashboard/carnets">
+        <Link className={`mt-3 ${boutonErreur}`} href="/dashboard/carnets">
           Retour à mes carnets
         </Link>
       </div>
@@ -383,7 +384,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
             >
               Confirmer la suppression
             </button>
-            <button className="font-semibold text-slate-600 underline" onClick={() => setASupprimer(null)} type="button">
+            <button className={petitNeutre} onClick={() => setASupprimer(null)} type="button">
               Annuler
             </button>
           </div>
@@ -420,19 +421,19 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
             <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
             {generation.message}
           </p>
-          <span className="flex gap-3 text-xs font-semibold">
+          <span className="flex flex-wrap gap-2">
             {generation.etat === "ok" ? (
               <>
-                <button className="underline" onClick={() => changerOnglet("fiches")} type="button">
+                <button className={petitNeutre} onClick={() => changerOnglet("fiches")} type="button">
                   Voir les fiches
                 </button>
-                <Link className="underline" href="/dashboard/revisions">
+                <Link className={petitAction} href="/dashboard/revisions">
                   Réviser maintenant
                 </Link>
               </>
             ) : null}
             {generation.etat !== "en_cours" ? (
-              <button aria-label="Fermer le message" className="underline" onClick={() => setGeneration(null)} type="button">
+              <button aria-label="Fermer le message" className={petitNeutre} onClick={() => setGeneration(null)} type="button">
                 Fermer
               </button>
             ) : null}
@@ -549,7 +550,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                   <Extrait texte={resultat.extrait} />
                 </p>
                 <button
-                  className="mt-2 text-xs font-semibold text-indigo-700 underline-offset-2 hover:underline"
+                  className={`mt-2 ${petitAction}`}
                   onClick={() => void ouvrir(resultat.source_id, resultat.passage_id)}
                   type="button"
                 >
@@ -589,13 +590,13 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                       {aSupprimer === source.id ? (
                         <span className="flex shrink-0 items-center gap-2 text-xs">
                           <button
-                            className="font-semibold text-red-700 underline"
+                            className={petitDanger}
                             onClick={() => void retirerSource(source.id)}
                             type="button"
                           >
                             Confirmer
                           </button>
-                          <button className="text-slate-500 underline" onClick={() => setASupprimer(null)} type="button">
+                          <button className={petitNeutre} onClick={() => setASupprimer(null)} type="button">
                             Annuler
                           </button>
                         </span>
@@ -641,7 +642,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                 <h2 className="text-base font-semibold text-slate-900">{lecture.source.titre}</h2>
                 {lecture.source.url ? (
                   <a
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline"
+                    className={`mt-2 ${petitAction}`}
                     href={lecture.source.url}
                     rel="noreferrer"
                     target="_blank"
@@ -689,7 +690,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                     </span>
                     {passage.texte}
                     <button
-                      className="mt-2 block text-xs font-semibold text-indigo-700 underline-offset-2 hover:underline"
+                      className={`mt-2 !flex ${petitAction}`}
                       onClick={() => {
                         setBrouillon({ recto: "", verso: passage.texte.slice(0, 2000), passage_id: passage.id });
                         changerOnglet("fiches");

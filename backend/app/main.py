@@ -26,6 +26,7 @@ from app.routers import (
     classe,
     code_classe,
     famille,
+    fiche_eleve,
     matiere,
     note,
     nouveaute,
@@ -90,6 +91,7 @@ def create_app() -> FastAPI:
     application.include_router(bulletin.router)
     application.include_router(bulletin.famille)
     application.include_router(liste_classe.router)
+    application.include_router(fiche_eleve.router)
     application.include_router(code_classe.router)
     application.include_router(classe.router)
     application.include_router(famille.router)

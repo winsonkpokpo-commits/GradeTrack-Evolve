@@ -1,4 +1,4 @@
-import type { ContenuBulletin, Decision, Distinction, Sanction } from "@/lib/api/bulletins";
+import type { ContenuBulletin, Decision, Distinction, Groupe, Sanction } from "@/lib/api/bulletins";
 
 export const DISTINCTIONS: Record<Distinction, string> = {
   felicitations: "Félicitations",
@@ -16,6 +16,12 @@ export const DECISIONS: Record<Decision, string> = {
   passe: "Passe en classe supérieure",
   redouble: "Redouble",
   exclu: "Exclu",
+};
+
+export const GROUPES: Record<Groupe, string> = {
+  litteraires: "Matières littéraires",
+  scientifiques: "Matières scientifiques",
+  autres: "Autres matières",
 };
 
 const UNITES = [

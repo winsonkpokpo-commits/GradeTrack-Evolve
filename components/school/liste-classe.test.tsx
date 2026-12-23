@@ -19,6 +19,15 @@ describe("lireListe", () => {
     ]);
   });
 
+  it("lit le matricule quand sa colonne a un titre", () => {
+    const lire = (texte: string) => lireListe(texte).map((l) => [l.nom, l.matricule, l.probleme]);
+    expect(lire("N° EducMaster;Nom;Prénom\n112233;TEST;Awa\n;TEST;Koffi")).toEqual([
+      ["TEST", "112233", null],
+      ["TEST", null, null],
+    ]);
+    expect(lire(`Nom;Prénom;Matricule\nTEST;Awa;${"1".repeat(31)}`)[0][2]).toBe("Matricule trop long");
+  });
+
   it("lit sans en-tête, en CSV ou en une seule colonne", () => {
     expect(simple("1;DOSSOU;Awa;2/3/2014\n2;TEST;Koffi;")).toEqual([
       ["DOSSOU", "Awa", "2014-03-02", null],
@@ -66,7 +75,7 @@ describe("ListeClassePanel", () => {
     expect(api.importerListe).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Ajouter 1 élève" }));
     await waitFor(() =>
-      expect(api.importerListe).toHaveBeenCalledWith("c1", [{ nom: "TEST", prenom: "Awa", date_naissance: null }]),
+      expect(api.importerListe).toHaveBeenCalledWith("c1", [{ nom: "TEST", prenom: "Awa", date_naissance: null, matricule: null }]),
     );
     expect(await screen.findByText("1 élève ajouté.")).toBeInTheDocument();
   });

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BookOpen, CalendarX, FileText, ListChecks, Megaphone, PenLine } from "lucide-react";
 
+import { boutonAction } from "@/components/ui/boutons";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { fetchNouveautes, marquerNouveautesLues, type FilNouveautes, type Nouveaute } from "@/lib/api/nouveautes";
 import { decrireNouveaute, estNouveau, quand } from "@/lib/suivi/nouveautes";
@@ -103,7 +104,7 @@ export function FilNouveautes({ lien }: { lien?: { href: string; texte: string }
       ) : null}
       {lien ? (
         <Link
-          className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 underline underline-offset-4"
+          className={`mt-3 ${boutonAction}`}
           href={lien.href}
         >
           {lien.texte}

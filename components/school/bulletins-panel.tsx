@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AlertTriangle, Lock, Printer, Send } from "lucide-react";
 
-import { DialogueBulletins } from "@/components/school/bulletin-imprimable";
+import { DialogueBulletins, type BulletinIllustre } from "@/components/school/bulletin-imprimable";
 import {
   cloturerPeriode,
   enregistrerAppreciation,
@@ -15,9 +15,9 @@ import {
   type BulletinEleve,
   type BulletinsClasse,
   type ConseilEleve,
-  type ContenuBulletin,
 } from "@/lib/api/bulletins";
 import type { TrimestreClasse } from "@/lib/api/ecole";
+import { fetchFichesClasse } from "@/lib/api/fiches";
 import { fetchMoyennesClasse, type AnomalieMoyenne } from "@/lib/api/moyennes";
 import { DECISIONS, DISTINCTIONS, nomBulletin, SANCTIONS } from "@/lib/classe/bulletin";
 import { afficherMoyenne, afficherRang, decrireAnomalie, periodeEnCours, sousLeSeuil } from "@/lib/classe/moyennes";
@@ -129,7 +129,7 @@ function Periode({
   const [statut, setStatut] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
-  const [apercu, setApercu] = useState<ContenuBulletin[] | null>(null);
+  const [apercu, setApercu] = useState<BulletinIllustre[] | null>(null);
   const [conseil, setConseil] = useState<number | null>(null);
   const actif = useRef(true);
 
@@ -182,11 +182,17 @@ function Periode({
     setEnvoi(true);
     try {
       // Relecture : les appréciations viennent peut-être d'être modifiées.
-      const { eleves } = await charger();
+      // Sans les images, les bulletins s'affichent quand même.
+      const [{ eleves }, fiches] = await Promise.all([charger(), fetchFichesClasse(classeId).catch(() => null)]);
+      const photos = new Map(fiches?.eleves.map((f) => [f.inscription_id, f.photo]));
       const choisis = eleves.filter((e) =>
         inscriptions ? e.inscription_id === inscriptions : e.contenu.moyenne !== null,
       );
-      if (choisis.length) setApercu(choisis.map((e) => e.contenu));
+      if (choisis.length) {
+        setApercu(
+          choisis.map((e) => ({ contenu: e.contenu, logo: fiches?.logo, photo: photos.get(e.inscription_id) })),
+        );
+      }
     } catch (cause) {
       setErreur(message(cause));
     } finally {
@@ -461,7 +467,7 @@ function Periode({
         </details>
       ) : null}
 
-      {apercu ? <DialogueBulletins contenus={apercu} onFermer={() => setApercu(null)} /> : null}
+      {apercu ? <DialogueBulletins bulletins={apercu} onFermer={() => setApercu(null)} /> : null}
       {dialogue ? (
         <Confirmation
           envoi={envoi}

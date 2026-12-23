@@ -9,6 +9,11 @@ vi.mock("@/lib/api/ecole", () => ({
   modifierProfilEtablissement: vi.fn(),
 }));
 
+vi.mock("@/lib/api/fiches", () => ({
+  fetchLogo: vi.fn().mockResolvedValue({ image: null }),
+  enregistrerLogo: vi.fn(),
+}));
+
 const ETABLISSEMENT = {
   id: "e1",
   nom: "CPEG Test",

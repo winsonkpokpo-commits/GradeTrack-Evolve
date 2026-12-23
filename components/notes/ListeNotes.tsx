@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { boutonErreur } from "@/components/ui/boutons";
 import {
   fetchMatieres,
   fetchNotes,
@@ -461,7 +462,7 @@ export function ListeNotes() {
                 trimestreId: filtreTrimestreId || undefined,
               })
             }
-            className="mt-2 font-semibold underline disabled:opacity-60"
+            className={`mt-3 ${boutonErreur}`}
           >
             Réessayer
           </button>

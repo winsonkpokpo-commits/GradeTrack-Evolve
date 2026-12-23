@@ -46,6 +46,7 @@ class EleveImport(BaseModel):
     nom: Nom
     prenom: Nom
     date_naissance: date | None = None
+    matricule: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
 
 
 class ImportCreate(BaseModel):

@@ -29,20 +29,21 @@ function separerNom(texte: string): { nom: string; prenom: string } {
   return { nom: mots[0] ?? "", prenom: mots.slice(1).join(" ") };
 }
 
-type Colonnes = { nom: number; prenom: number; date: number };
+type Colonnes = { nom: number; prenom: number; date: number; matricule: number };
 
 function lireEntete(cellules: string[]): Colonnes | null {
   const noms = cellules.map(sansAccent);
   const prenom = noms.findIndex((c) => c.startsWith("prenom"));
   const nom = noms.findIndex((c) => c.startsWith("nom"));
   if (nom === -1) return null;
-  return { nom, prenom, date: noms.findIndex((c) => c.includes("naissance") || c === "date" || c.startsWith("ne")) };
+  const matricule = noms.findIndex((c) => c.startsWith("matricule") || c.includes("educmaster"));
+  return { nom, prenom, matricule, date: noms.findIndex((c) => c.includes("naissance") || c === "date" || c.startsWith("ne")) };
 }
 
 /**
  * Lit une liste collée depuis Excel, Word ou un fichier CSV : colonnes séparées
  * par tabulation, point-virgule ou virgule, ou « NOM Prénom » sur une ligne.
- * L'en-tête et les colonnes de numéro ou de matricule sont ignorés.
+ * Le matricule est lu quand sa colonne porte un titre ; les numéros sont ignorés.
  */
 export function lireListe(texte: string, aujourdhui = new Date()): LigneLue[] {
   const lignes = texte
@@ -65,10 +66,12 @@ export function lireListe(texte: string, aujourdhui = new Date()): LigneLue[] {
     let nom = "";
     let prenom = "";
     let brute = "";
+    let matricule = "";
     if (colonnes) {
       nom = cellules[colonnes.nom] ?? "";
       prenom = cellules[colonnes.prenom] ?? "";
       brute = cellules[colonnes.date] ?? "";
+      matricule = cellules[colonnes.matricule] ?? "";
       // Une seule colonne « Nom et prénoms ».
       if (colonnes.prenom === -1) ({ nom, prenom } = separerNom(nom));
     } else {
@@ -81,9 +84,10 @@ export function lireListe(texte: string, aujourdhui = new Date()): LigneLue[] {
     let probleme: string | null = null;
     if (!nom || !prenom) probleme = "Nom ou prénom manquant";
     else if (nom.length > 80 || prenom.length > 80) probleme = "Nom trop long";
+    else if (matricule.length > 30) probleme = "Matricule trop long";
     else if (brute && !date) probleme = "Date de naissance illisible";
     else if (date && (date < "1950-01-01" || date > jour)) probleme = "Date de naissance impossible";
-    return [{ numero, nom, prenom, date_naissance: date, probleme }];
+    return [{ numero, nom, prenom, date_naissance: date, matricule: matricule || null, probleme }];
   });
 }
 

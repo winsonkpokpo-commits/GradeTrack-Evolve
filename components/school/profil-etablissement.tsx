@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Building2, CalendarDays, MapPin, Pencil } from "lucide-react";
 
+import { boutonNeutre } from "@/components/ui/boutons";
+import { LogoEtablissement } from "@/components/school/logo-etablissement";
 import {
   fetchEtablissementsAdmin,
   modifierProfilEtablissement,
@@ -254,7 +256,7 @@ function CarteEtablissement({
                 setErreur(null);
                 requestAnimationFrame(() => boutonModifier.current?.focus());
               }}
-              className="min-h-11 rounded-xl px-4 py-2 text-sm text-slate-700 underline"
+              className={boutonNeutre}
             >
               Annuler
             </button>
@@ -300,6 +302,13 @@ function CarteEtablissement({
           </button>
           ) : null}
         </div>
+      )}
+      {edition ? null : (
+        <LogoEtablissement
+          etablissementId={etablissement.id}
+          modifiable={["directeur", "censeur"].includes(fonctionDe(etablissement))}
+          nom={etablissement.nom}
+        />
       )}
     </article>
   );

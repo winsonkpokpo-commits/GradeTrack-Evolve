@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { FileText } from "lucide-react";
 
-import { DialogueBulletins } from "@/components/school/bulletin-imprimable";
+import { DialogueBulletins, type BulletinIllustre } from "@/components/school/bulletin-imprimable";
 import { fetchMesBulletins, type BulletinPublie } from "@/lib/api/bulletins";
+import { fetchImagesFamille } from "@/lib/api/fiches";
 import { DISTINCTIONS } from "@/lib/classe/bulletin";
 import { afficherMoyenne, afficherRang } from "@/lib/classe/moyennes";
 
@@ -12,7 +13,17 @@ import { afficherMoyenne, afficherRang } from "@/lib/classe/moyennes";
 export function MesBulletins({ eleveId }: { eleveId?: string }) {
   const [bulletins, setBulletins] = useState<BulletinPublie[]>([]);
   const [erreur, setErreur] = useState(false);
-  const [ouvert, setOuvert] = useState<BulletinPublie | null>(null);
+  const [ouvert, setOuvert] = useState<BulletinIllustre | null>(null);
+  const [ouverture, setOuverture] = useState(false);
+
+  async function ouvrir({ id, contenu }: BulletinPublie) {
+    setOuverture(true);
+    // Sans les images, le bulletin s'affiche quand même.
+    const images = await fetchImagesFamille(eleveId).catch(() => null);
+    const ecole = images?.bulletins[id] ?? "";
+    setOuvert({ contenu, logo: images?.logos[ecole], photo: images?.photos[ecole] });
+    setOuverture(false);
+  }
 
   useEffect(() => {
     let actif = true;
@@ -53,8 +64,9 @@ export function MesBulletins({ eleveId }: { eleveId?: string }) {
               </div>
               <button
                 aria-label={`Voir le bulletin : ${c.periode.nom}${c.annee ? `, ${c.annee}` : ""}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
-                onClick={() => setOuvert(bulletin)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60"
+                disabled={ouverture}
+                onClick={() => void ouvrir(bulletin)}
                 type="button"
               >
                 <FileText aria-hidden="true" className="h-4 w-4" />
@@ -64,7 +76,7 @@ export function MesBulletins({ eleveId }: { eleveId?: string }) {
           );
         })}
       </ul>
-      {ouvert ? <DialogueBulletins contenus={[ouvert.contenu]} onFermer={() => setOuvert(null)} /> : null}
+      {ouvert ? <DialogueBulletins bulletins={[ouvert]} onFermer={() => setOuvert(null)} /> : null}
     </section>
   );
 }

@@ -316,7 +316,7 @@ export function AnneeScolairePanel({
             <button type="submit" disabled={envoi} className={principal}>
               {vue === "ouvrir" ? `Ouvrir l’année ${libelleOuverture}` : "Enregistrer les dates"}
             </button>
-            <button type="button" className={`${bouton} text-slate-700 underline`} onClick={fermer}>
+            <button type="button" className={secondaire} onClick={fermer}>
               Annuler
             </button>
           </div>
@@ -406,7 +406,7 @@ export function AnneeScolairePanel({
               <button type="submit" className={principal}>
                 Vérifier avant de confirmer
               </button>
-              <button type="button" className={`${bouton} text-slate-700 underline`} onClick={fermer}>
+              <button type="button" className={secondaire} onClick={fermer}>
                 Annuler
               </button>
             </div>

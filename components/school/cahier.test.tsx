@@ -97,29 +97,33 @@ describe("Cahier de texte du professeur", () => {
 });
 
 describe("Cahier de l'élève et du parent", () => {
-  it("coche un travail, et revient en arrière si l'envoi échoue", async () => {
+  it("fait disparaître un travail coché, permet d'annuler, et le garde si l'envoi échoue", async () => {
     vi.mocked(api.fetchMonCahier).mockResolvedValue({
       travaux: [travail(), travail({ id: "t0", travail: "Vieux", fait: true, a_rendre_le: "2027-01-09" })], seances: [], documents: [],
     });
-    vi.mocked(api.cocherTravail).mockResolvedValueOnce(undefined).mockRejectedValue(new Error("Coupure"));
+    vi.mocked(api.cocherTravail).mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined).mockRejectedValue(new Error("Coupure"));
     render(<MonCahier />);
-    const case_ = await screen.findByRole("checkbox", { name: /Maths/ });
+    const fait = await screen.findByRole("button", { name: "C’est fait : Maths, Ex. 3" });
     expect(screen.queryByText("Vieux")).toBeNull();
     expect(screen.getByRole("heading", { name: /demain/i })).toBeInTheDocument();
-    expect(screen.getByText("0 sur 1 fait")).toBeInTheDocument();
-    fireEvent.click(case_);
-    expect(case_).toBeChecked();
+    expect(screen.getByText("1 à faire")).toBeInTheDocument();
+    fireEvent.click(fait);
     expect(api.cocherTravail).toHaveBeenCalledWith("t1", true);
-    fireEvent.click(case_);
+    expect(await screen.findByText("Tout est fait, bravo !")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /C’est fait/ })).toBeNull();
+    expect(screen.getByText("Déjà fait (1)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(api.cocherTravail).toHaveBeenLastCalledWith("t1", false);
+    fireEvent.click(await screen.findByRole("button", { name: /C’est fait/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Coupure");
-    expect(case_).toBeChecked();
+    expect(screen.getByRole("button", { name: /C’est fait/ })).toBeEnabled();
   });
 
   it("le parent lit sans cocher ; rien ne s'affiche sans travail", async () => {
     vi.mocked(api.fetchMonCahier).mockResolvedValue({ travaux: [travail({ fait: true })], seances: [], documents: [document] });
     render(<MonCahier complet eleveId="e1" />);
-    expect(await screen.findByText("Fait")).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(await screen.findByText("Déjà fait (1)")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /C’est fait|Remettre/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /carnet/ })).toBeNull();
     cleanup();
     vi.mocked(api.fetchMonCahier).mockResolvedValue({ travaux: [], seances: [], documents: [document] });

@@ -9,7 +9,7 @@ export type LigneListe = {
   statut: "a_rejoindre" | "inscrit" | "parti";
 };
 
-export type EleveImport = { nom: string; prenom: string; date_naissance: string | null };
+export type EleveImport = { nom: string; prenom: string; date_naissance: string | null; matricule: string | null };
 
 const base = (classeId: string) => `/classes/${encodeURIComponent(classeId)}/liste`;
 

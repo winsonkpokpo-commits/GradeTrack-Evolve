@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, Lock, Plus, Sparkles } from "lucide-react";
 
+import { boutonErreur, petitAction } from "@/components/ui/boutons";
 import {
   creerMatierePersonnelle,
   creerNote,
@@ -245,7 +246,7 @@ export function FormulaireSaisieNote() {
         <button
           type="button"
           onClick={() => void chargerMenus()}
-          className="mt-2 text-sm font-semibold text-red-800 underline hover:text-red-950"
+          className={`mt-3 ${boutonErreur}`}
         >
           Réessayer
         </button>
@@ -312,7 +313,7 @@ export function FormulaireSaisieNote() {
               setErreurMatiere(null);
               setSuccesMatiere(null);
             }}
-            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+            className={`mt-2 ${petitAction}`}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {ajoutMatiereOuvert
@@ -420,7 +421,7 @@ export function FormulaireSaisieNote() {
               setErreurTrimestre(null);
               setSuccesTrimestre(null);
             }}
-            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+            className={`mt-2 ${petitAction}`}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             {ajoutTrimestreOuvert

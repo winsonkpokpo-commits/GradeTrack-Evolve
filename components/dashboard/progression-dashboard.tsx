@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 
+import { boutonErreur, petitAction } from "@/components/ui/boutons";
 import {
   fetchMatieres,
   fetchNotes,
@@ -244,7 +245,7 @@ export function ProgressionDashboard() {
         <h2 className="font-semibold text-red-900">Progression indisponible</h2>
         <p className="mt-2 text-sm text-red-800">{erreur}</p>
         <Link
-          className="mt-4 inline-flex items-center gap-1.5 font-semibold text-red-900 underline"
+          className={`mt-4 ${boutonErreur}`}
           href="/dashboard/notes"
         >
           Accéder à mes notes
@@ -821,7 +822,7 @@ export function ProgressionDashboard() {
           </div>
           <Link
             href="/dashboard/notes"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+            className={petitAction}
           >
             Voir et saisir mes notes
           </Link>

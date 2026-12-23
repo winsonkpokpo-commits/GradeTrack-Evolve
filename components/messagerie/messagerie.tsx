@@ -341,7 +341,7 @@ function Fil({
                     ) : (
                       <button
                         aria-label={`Signaler le message : ${m.texte.slice(0, 40)}`}
-                        className="min-h-8 px-1 underline underline-offset-2 hover:text-slate-900"
+                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 font-semibold text-slate-700 hover:bg-slate-50"
                         onClick={() => void signaler(m)}
                         type="button"
                       >

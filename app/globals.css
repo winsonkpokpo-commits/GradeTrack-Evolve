@@ -94,9 +94,14 @@ dialog.modern-dialog::backdrop {
     visibility: visible !important;
   }
 
+  .imprimable[open]::backdrop {
+    display: none;
+  }
+
   .imprimable[open] {
     position: static;
     width: 100%;
+    border-radius: 0;
     max-width: none;
     height: auto;
     max-height: none;
@@ -145,6 +150,12 @@ dialog.modern-dialog::backdrop {
   text-align: left;
 }
 
+.bulletin-tableau .groupe > * {
+  font-weight: 600;
+  background: #eef2ff;
+  print-color-adjust: exact;
+}
+
 .bulletin-tableau thead th {
   font-weight: 600;
   background: #f1f5f9;
@@ -175,6 +186,25 @@ dialog.modern-dialog::backdrop {
 
   .bulletin-tableau table {
     min-width: 0;
+  }
+}
+
+/* Travail coché : la coche se voit, puis la carte s'efface. */
+.travail {
+  transition-property: opacity, translate;
+  transition-duration: 0.25s;
+  transition-timing-function: ease-in;
+}
+
+.travail[data-sortant] {
+  opacity: 0;
+  translate: 1.5rem 0;
+  transition-delay: 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travail[data-sortant] {
+    translate: none;
   }
 }
 

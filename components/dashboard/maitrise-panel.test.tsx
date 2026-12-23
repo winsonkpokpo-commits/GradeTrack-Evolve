@@ -75,7 +75,7 @@ describe("MaitrisePanel", () => {
     vi.mocked(fetchMaitrise).mockResolvedValue([MATHS, PCT]);
     render(<MaitrisePanel />);
 
-    const cartes = await screen.findAllByRole("listitem");
+    const cartes = [...(await screen.findByRole("list", { name: "Matières" })).children] as HTMLElement[];
     const maths = within(cartes[0]);
     expect(maths.getByRole("heading", { name: "Mathématiques" })).toBeTruthy();
     expect(maths.getByText(/Visez au moins 14,5\/20/)).toBeTruthy();
@@ -155,7 +155,7 @@ describe("MaitrisePanel", () => {
     vi.mocked(fetchMaitrise).mockResolvedValue([]);
     render(<MaitrisePanel />);
 
-    expect(await screen.findByRole("link", { name: "créez un carnet lié à une matière" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Créer un carnet" })).toBeTruthy();
   });
 
   it("affiche l'erreur de chargement", async () => {

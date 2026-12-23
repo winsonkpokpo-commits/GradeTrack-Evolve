@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Sparkles, Target, Trash2, XCircle } from "lucide-react";
 
+import { petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { ReponseCitee } from "@/components/carnet/reponse-citee";
 import {
   corrigerQuiz,
@@ -625,10 +626,10 @@ export function QuizPanel({
                 </div>
                 {aSupprimer === question.id ? (
                   <span className="flex shrink-0 items-center gap-2 text-xs">
-                    <button className="font-semibold text-red-700 underline" onClick={() => void retirer(question.id)} type="button">
+                    <button className={petitDanger} onClick={() => void retirer(question.id)} type="button">
                       Confirmer
                     </button>
-                    <button className="text-slate-500 underline" onClick={() => setASupprimer(null)} type="button">
+                    <button className={petitNeutre} onClick={() => setASupprimer(null)} type="button">
                       Annuler
                     </button>
                   </span>

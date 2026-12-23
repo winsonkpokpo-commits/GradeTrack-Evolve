@@ -7,6 +7,7 @@ import { racine } from "./base.mjs";
 
 const lire = (nom) => fs.readFileSync(path.join(racine, "supabase/demo", nom), "utf8");
 const CREER = lire("creer_ecole_demo.sql");
+const CARNETS = lire("ajouter_carnets_demo.sql");
 const SUPPRIMER = lire("supprimer_ecole_demo.sql");
 const ECOLE = "de000000-0000-4000-8000-000000000001";
 const VRAI = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -48,6 +49,7 @@ export async function verifierDemo(db) {
       from eleve e where e.utilisateur_id = '${VRAI}'`);
   const avant = await compter();
 
+  await refuse(CARNETS, "Aucun élève de démonstration");
   await refuse(CREER, "Choisissez d'abord un mot de passe");
   await refuse(complet.replace(supervision, mdp), "différent du premier");
   // Sans deuxième mot de passe, pas de compte de supervision.
@@ -86,6 +88,21 @@ export async function verifierDemo(db) {
   await db.exec("rollback");
   exiger(urgents === 3, `élèves signalés dans ${urgents} classes`);
 
+  // Carnets : deux par élève, rejouables, sans toucher à un carnet créé à la main ni au vrai élève.
+  await db.exec(`insert into carnet (eleve_id, titre) select e.id, 'À moi' from eleve e
+    join utilisateur u on u.id = e.utilisateur_id where u.email in ('eleve.seul@demo.gradetrack.test', 'vrai@test.local')`);
+  for (const passage of [1, 2]) {
+    const lignes = (await db.exec(CARNETS)).at(-1).rows;
+    const bon = lignes.length === 37 && lignes.every((l) => Number(l.carnets) === 2 && Number(l.fiches) === 10 && Number(l.a_reviser_aujourd_hui) > 0);
+    exiger(bon, `carnets, passage ${passage} : ${JSON.stringify(lignes.slice(0, 3))}`);
+  }
+  const carnets = await une(`select (select count(*)::int from carnet) carnets, (select count(*)::int from question_quiz) questions,
+      (select count(*)::int from tentative_quiz) essais, (select count(*)::int from carnet where matiere_id is null) sans_matiere,
+      (select count(*)::int from fiche f where f.nb_revisions <> (select count(*) from revision_fiche r where r.fiche_id = f.id)
+          or f.nb_reussites <> (select count(*) from revision_fiche r where r.fiche_id = f.id and r.resultat = 'su')) incoherentes,
+      (select count(distinct x.titre)::int from carnet x where x.titre <> 'À moi') cours`);
+  exiger(JSON.stringify(Object.values(carnets)) === "[76,296,222,2,0,6]", `carnets : ${JSON.stringify(carnets)}`);
+
   // Pire cas : le vrai élève a rejoint l'école et y a une note, une période et l'année sont closes.
   await db.exec(`
     insert into liaison_eleve_etablissement (id, eleve_id, etablissement_id)
@@ -99,6 +116,7 @@ export async function verifierDemo(db) {
       select t.id, now() from trimestre t join classe c on c.id = t.classe_id where c.nom = '6e A' limit 1;
     update classe set annee_close = true where etablissement_id = '${ECOLE}';`);
   await db.exec(SUPPRIMER);
+  await db.exec("delete from carnet where titre = 'À moi'");
   const apres = await compter();
   const ecarts = Object.keys(avant).filter((t) => avant[t] !== apres[t]).map((t) => `${t} ${avant[t]} -> ${apres[t]}`);
   exiger(ecarts.length === 0, `restes après suppression : ${ecarts.join(", ")}`);

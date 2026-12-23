@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BulletinsPanel } from "@/components/school/bulletins-panel";
 import { MesBulletins } from "@/components/school/mes-bulletins";
 import * as api from "@/lib/api/bulletins";
+import { fetchFichesClasse, fetchImagesFamille } from "@/lib/api/fiches";
 import { fetchMoyennesClasse } from "@/lib/api/moyennes";
 import { moyenneEnLettres } from "@/lib/classe/bulletin";
 
 vi.mock("@/lib/api/bulletins");
 vi.mock("@/lib/api/moyennes");
+vi.mock("@/lib/api/fiches");
 
 const contenu = (nom: string, moyenne: number | null, plus: Partial<api.ContenuBulletin> = {}): api.ContenuBulletin => ({
   ecole: { nom: "École Test", ville: "Ville", commune: "Ville", departement: null, entete: "BP 1" },
@@ -42,6 +44,7 @@ function classe(plus: Partial<api.BulletinsClasse> = {}): api.BulletinsClasse {
   };
 }
 
+const IMAGE = "data:image/jpeg;base64,AAAA";
 const trimestres = [
   { id: "t1", classe_id: "c1", eleve_id: null, nom: "Trimestre 1", date_debut: "2026-09-15", date_fin: null },
 ];
@@ -52,6 +55,8 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
   vi.mocked(api.fetchBulletins).mockResolvedValue(classe());
+  vi.mocked(fetchFichesClasse).mockRejectedValue(new Error("images indisponibles"));
+  vi.mocked(fetchImagesFamille).mockResolvedValue({ bulletins: { b1: "e" }, logos: {}, photos: { e: IMAGE } });
   vi.mocked(fetchMoyennesClasse).mockResolvedValue({
     calendrier: "trimestre", periodes: [], matieres: [], eleves: [], anomalies: [], notes_isolees: 0,
   });
@@ -175,6 +180,43 @@ describe("Bulletins", () => {
     ]);
     render(<MesBulletins eleveId="e1" />);
     fireEvent.click(await screen.findByRole("button", { name: /Voir le bulletin/ }));
-    expect(screen.getByRole("article", { name: "Bulletin de AGBO Ama" })).toBeInTheDocument();
+    expect(await screen.findByRole("article", { name: "Bulletin de AGBO Ama" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Photo de AGBO Ama" })).toHaveAttribute("src", IMAGE);
+  });
+
+  it("montre logo, photo, matricule et moyennes par groupe", async () => {
+    const base = contenu("agbo", 14.5);
+    const francais = { ...base.matieres[0], matiere_id: "m2", nom: "Français", groupe: "litteraires" as const, coefficient: 3, moyenne: 12 };
+    vi.mocked(api.fetchBulletins).mockResolvedValue(
+      classe({
+        eleves: [
+          {
+            inscription_id: "i1", distinction_choisie: null, heures_saisies: null,
+            contenu: {
+              ...base,
+              eleve: { ...base.eleve, matricule: "M-005" },
+              matieres: [{ ...base.matieres[0], groupe: "scientifiques" }, francais],
+              groupes: [
+                { groupe: "litteraires", moyenne: 12, coefficients: 3 },
+                { groupe: "scientifiques", moyenne: 14.5, coefficients: 4 },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    vi.mocked(fetchFichesClasse).mockResolvedValue({
+      peut_gerer: true, logo: IMAGE,
+      eleves: [{ inscription_id: "i1", nom: "agbo", prenom: "Ama", actif: true, matricule: "M-005", photo: IMAGE }],
+    });
+    panneau();
+    fireEvent.click(await screen.findByRole("button", { name: "Voir le bulletin de AGBO Ama" }));
+    const bulletin = await screen.findByRole("article", { name: "Bulletin de AGBO Ama" });
+    expect(bulletin).toHaveTextContent("M-005");
+    expect(bulletin.querySelectorAll("img")).toHaveLength(2);
+    const lignes = within(bulletin).getAllByRole("row").map((l) => l.textContent);
+    expect(lignes[1]).toContain("Français");
+    expect(lignes[2]).toContain("Matières littéraires12,00336,00");
+    expect(lignes[4]).toContain("Matières scientifiques14,50458,00");
   });
 });
