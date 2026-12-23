@@ -152,17 +152,27 @@ def test_decision_admin_est_confirmee_par_rpc(
 
     response = client_eleve_a.post(
         "/admin-onboarding/requests/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/decision",
-        json={"approuver": True},
+        json={"approuver": True, "fonction": "censeur"},
     )
 
     assert response.status_code == 204
     assert database.rpc_calls == [(
-        "traiter_demande_admin_etablissement",
+        "traiter_demande_direction",
         {
             "p_demande_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
             "p_approuver": True,
+            "p_fonction": "censeur",
         },
     )]
+
+
+def test_decision_admin_exige_une_fonction_pour_accepter(client_eleve_a: TestClient) -> None:
+    database = _client_avec_rpc(client_eleve_a)
+    url = "/admin-onboarding/requests/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/decision"
+    assert client_eleve_a.post(url, json={"approuver": True}).status_code == 422
+    assert client_eleve_a.post(url, json={"approuver": True, "fonction": "roi"}).status_code == 422
+    assert client_eleve_a.post(url, json={"approuver": False}).status_code == 204
+    assert database.rpc_calls[-1][1]["p_fonction"] is None
 
 
 def test_routes_onboarding_sans_jeton_refusees(app_anonyme: TestClient) -> None:

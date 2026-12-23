@@ -104,6 +104,7 @@ class EtablissementAdminRead(BaseModel):
     departement: str | None = None
     commune: str | None = None
     calendrier: Literal["trimestre", "semestre"] = "trimestre"
+    fonction: Literal["directeur", "censeur", "surveillant"] = "directeur"
 
 
 class ProfilEtablissementUpdate(BaseModel):

@@ -286,4 +286,15 @@ describe("ProfessorWorkspace", () => {
     await waitFor(() => expect(ecoleApi.preremplirReferentiel).toHaveBeenCalledWith("c1"));
     expect(await screen.findByRole("status")).toHaveTextContent("1 matières ajoutées");
   });
+
+  it("met la classe en consultation pour le surveillant général", async () => {
+    vi.mocked(ecoleApi.fetchEtablissementsAdmin).mockResolvedValue([
+      { id: "e1", nom: "Lycée A", ville: "Ville", type_etablissement: "lycee", fonction: "surveillant" },
+    ]);
+    render(<ProfessorWorkspace isAdmin />);
+    expect(await screen.findByText(/fonction de surveillant général/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Nouvelle classe" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Notes officielles/ }));
+    expect(await screen.findByRole("button", { name: "Publier la note officielle" })).toBeDisabled();
+  });
 });

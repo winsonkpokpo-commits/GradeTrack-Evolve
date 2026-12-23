@@ -74,4 +74,11 @@ describe("ProfilEtablissement", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Seul un administrateur");
     expect(screen.getByRole("button", { name: "Enregistrer le profil" })).toBeInTheDocument();
   });
+
+  it("réserve la modification du profil au directeur", async () => {
+    vi.mocked(fetchEtablissementsAdmin).mockResolvedValue([{ ...ETABLISSEMENT, fonction: "censeur" }]);
+    render(<ProfilEtablissement />);
+    expect(await screen.findByText("Votre fonction : Censeur")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Modifier le profil/ })).toBeNull();
+  });
 });

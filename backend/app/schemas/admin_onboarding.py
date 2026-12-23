@@ -5,7 +5,9 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+FonctionDirection = Literal["directeur", "censeur", "surveillant"]
 
 
 class CreationEtablissementAdmin(BaseModel):
@@ -78,3 +80,10 @@ class DecisionDemandeAdmin(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     approuver: bool
+    fonction: FonctionDirection | None = None
+
+    @model_validator(mode="after")
+    def exiger_fonction(self) -> DecisionDemandeAdmin:
+        if self.approuver and self.fonction is None:
+            raise ValueError("Choisissez la fonction de la personne acceptée.")
+        return self

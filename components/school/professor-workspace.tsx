@@ -48,6 +48,7 @@ import {
 } from "@/lib/api/ecole";
 import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
 import { ClassOverview } from "@/components/school/class-overview";
+import { fonctionDe } from "@/lib/ecole/direction";
 
 type ProfessorWorkspaceProps = {
   isAdmin?: boolean;
@@ -140,7 +141,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
       setClasses(classesChargees);
       setCatalogueMatieres(matieresChargees);
       setEtablissements(etabsCharges);
-      setNewClassEtabId((prev) => prev || etabsCharges[0]?.id || "");
+      setNewClassEtabId((prev) => prev || etabsCharges.find((e) => fonctionDe(e) !== "surveillant")?.id || "");
       setClasseId((prev) =>
         classesChargees.some((c) => c.id === prev && !c.annee_close)
           ? prev
@@ -369,6 +370,12 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
 
   const classeActive = classes.find((c) => c.id === classeId);
   const anneeClose = classeActive?.annee_close ?? false;
+  // Le serveur refuse de toute façon les modifications du surveillant général.
+  const consultation = etablissements.some(
+    (e) => e.id === classeActive?.etablissement_id && fonctionDe(e) === "surveillant",
+  );
+  const lectureSeule = anneeClose || consultation;
+  const etablissementsGeres = etablissements.filter((e) => fonctionDe(e) !== "surveillant");
 
   if (chargement) {
     return (
@@ -400,7 +407,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
         </p>
       ) : null}
 
-      {etablissements.map((etablissement) => (
+      {etablissements.filter((e) => fonctionDe(e) === "directeur").map((etablissement) => (
         <AnneeScolairePanel
           key={etablissement.id}
           etablissement={etablissement}
@@ -440,7 +447,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
           </select>
         </div>
 
-        {isAdmin && etablissements.length > 0 ? (
+        {isAdmin && etablissementsGeres.length > 0 ? (
           <button
             type="button"
             onClick={() => setShowCreateClass((v) => !v)}
@@ -468,7 +475,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
               required
               className={inputClass}
             >
-              {etablissements.map((et) => (
+              {etablissementsGeres.map((et) => (
                 <option key={et.id} value={et.id}>
                   {et.nom} ({et.ville})
                 </option>
@@ -520,6 +527,11 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
 
       {classeId ? (
         <>
+          {consultation ? (
+            <p className="rounded-2xl border border-slate-300 bg-slate-50 p-4 text-sm font-medium text-slate-800">
+              Votre fonction de surveillant général permet de consulter cette classe, sans la modifier.
+            </p>
+          ) : null}
           {anneeClose ? (
             <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950">
               Année {classeActive?.annee_scolaire} close : cette classe se consulte, mais ne se modifie plus.
@@ -528,12 +540,12 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
             <CodeClassePanel
               key={classeId}
               classeId={classeId}
-              isAdmin={isAdmin}
+              isAdmin={isAdmin && !consultation}
               onEleveAccepte={() => void chargerDetailsClasse(classeId)}
             />
           )}
 
-          <ListeClassePanel key={`liste-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={anneeClose} />
+          <ListeClassePanel key={`liste-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={lectureSeule} />
 
           {/* KPIs classe */}
           <div className="grid gap-4 sm:grid-cols-4">
@@ -628,7 +640,7 @@ export function ProfessorWorkspace({ isAdmin = false }: ProfessorWorkspaceProps)
           ) : null}
 
           {/* Onglet 1 : Notes officielles & Élèves */}
-          <fieldset disabled={anneeClose} className="contents">
+          <fieldset disabled={lectureSeule} className="contents">
           {onglet === "notes" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-notes" className="grid gap-6 xl:grid-cols-12">
               <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card xl:col-span-5">

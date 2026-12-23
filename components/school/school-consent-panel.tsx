@@ -15,6 +15,7 @@ import {
   annulerInvitationScolaire,
   creerInvitationScolaire,
   fetchClassesScolairesGerees,
+  fetchEtablissementsAdmin,
   fetchInvitationsScolaires,
   fetchLiaisonsScolaires,
   quitterLiaisonScolaire,
@@ -23,6 +24,7 @@ import {
   type InvitationScolaire,
   type LiaisonScolaire,
 } from "@/lib/api/ecole";
+import { fonctionDe } from "@/lib/ecole/direction";
 
 type SchoolConsentPanelProps = {
   mode: "eleve" | "personnel";
@@ -62,6 +64,8 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
   const [invitations, setInvitations] = useState<InvitationScolaire[]>([]);
   const [classes, setClasses] = useState<ClasseScolaireGeree[]>([]);
   const [liaisons, setLiaisons] = useState<LiaisonScolaire[]>([]);
+  // Surveillant général : consultation seule.
+  const [consultation, setConsultation] = useState(false);
   const [email, setEmail] = useState("");
   const [expiration, setExpiration] = useState(dateExpirationParDefaut);
   const [chargement, setChargement] = useState(true);
@@ -81,14 +85,19 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
     setChargement(true);
     setErreur(null);
     try {
-      const [invitationsChargees, classesChargees, liaisonsChargees] =
+      const [invitationsChargees, classesChargees, liaisonsChargees, etablissements] =
         await Promise.all([
           fetchInvitationsScolaires(),
           mode === "personnel"
             ? fetchClassesScolairesGerees()
             : Promise.resolve([]),
           fetchLiaisonsScolaires(),
+          mode === "personnel" ? fetchEtablissementsAdmin() : Promise.resolve([]),
         ]);
+      setConsultation(
+        etablissements.length > 0 &&
+          etablissements.every((e) => fonctionDe(e) === "surveillant"),
+      );
       setInvitations(invitationsChargees);
       setClasses(classesChargees);
       setLiaisons(liaisonsChargees);
@@ -248,6 +257,11 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             </p>
           </div>
         </section>
+      ) : consultation ? (
+        <p className="rounded-2xl border border-slate-300 bg-slate-50 p-4 text-sm font-medium text-slate-800">
+          Votre fonction de surveillant général permet de consulter les invitations et les
+          liaisons, sans les modifier.
+        </p>
       ) : (
         <section
           aria-labelledby="create-school-invitation-title"
@@ -446,7 +460,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                         ? "Acceptation…"
                         : "Accepter l’invitation"}
                     </button>
-                  ) : (
+                  ) : consultation ? null : (
                     <button
                       type="button"
                       disabled={invitationActive === invitation.id}
@@ -529,7 +543,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                       Actif
                     </span>
                   </div>
-                  {liaison.can_revoke || liaison.can_quit ? (
+                  {!consultation && (liaison.can_revoke || liaison.can_quit) ? (
                     <button
                       type="button"
                       disabled={liaisonActive === liaison.id}

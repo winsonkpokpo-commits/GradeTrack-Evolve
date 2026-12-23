@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 
 import { ProfilEtablissement } from "@/components/school/profil-etablissement";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
-import { AdminRequestsPanel } from "@/components/school/admin-requests-panel";
+import { EquipeDirection } from "@/components/school/equipe-direction";
 import { ProfessorWorkspace } from "@/components/school/professor-workspace";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
@@ -26,9 +26,7 @@ export default async function AdministrationPage() {
     >
       <div className="space-y-8">
         <ProfilEtablissement />
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card">
-          <AdminRequestsPanel />
-        </div>
+        <EquipeDirection />
         <ProfessorWorkspace isAdmin />
       </div>
     </WorkspaceShell>

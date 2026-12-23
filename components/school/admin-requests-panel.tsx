@@ -8,8 +8,10 @@ import {
   fetchDemandesAdminAExaminer,
   type DemandeAdminAExaminer,
 } from "@/lib/api/admin-onboarding";
+import { FONCTIONS, libelleFonction, type FonctionDirection } from "@/lib/ecole/direction";
 
-export function AdminRequestsPanel() {
+export function AdminRequestsPanel({ onAccepte }: { onAccepte?: () => void }) {
+  const [fonctions, setFonctions] = useState<Record<string, FonctionDirection>>({});
   const [demandes, setDemandes] = useState<DemandeAdminAExaminer[]>([]);
   const [chargement, setChargement] = useState(true);
   const [demandeActive, setDemandeActive] = useState<string | null>(null);
@@ -37,16 +39,24 @@ export function AdminRequestsPanel() {
   }, [charger]);
 
   async function decider(demande: DemandeAdminAExaminer, approuver: boolean) {
+    const fonction = fonctions[demande.id];
+    if (approuver && !fonction) {
+      setMessage("");
+      setErreur(`Choisissez d’abord la fonction de ${demande.prenom} ${demande.nom}.`);
+      document.getElementById(`fonction-demande-${demande.id}`)?.focus();
+      return;
+    }
     setDemandeActive(demande.id);
     setErreur(null);
     setMessage("");
     try {
-      await deciderDemandeAdmin(demande.id, approuver);
+      await deciderDemandeAdmin(demande.id, approuver, approuver ? fonction : null);
       setMessage(
         approuver
-          ? `La demande de ${demande.prenom} ${demande.nom} est approuvée.`
+          ? `La demande de ${demande.prenom} ${demande.nom} est approuvée : ${libelleFonction(fonction)}.`
           : `La demande de ${demande.prenom} ${demande.nom} est refusée.`,
       );
+      if (approuver) onAccepte?.();
       await charger();
     } catch (cause) {
       setErreur(
@@ -70,11 +80,11 @@ export function AdminRequestsPanel() {
             id="admin-requests-title"
             className="text-base font-semibold text-slate-900"
           >
-            Demandes d’accès administrateur
+            Demandes d’accès à la direction
           </h2>
           <p className="text-xs text-slate-500">
-            Seuls les administrateurs déjà associés à l’établissement peuvent
-            approuver une nouvelle demande.
+            Vérifiez l’identité de la personne, choisissez sa fonction, puis
+            approuvez.
           </p>
         </div>
       </div>
@@ -120,12 +130,43 @@ export function AdminRequestsPanel() {
                   {demande.email} · {demande.etablissement_nom}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-end gap-2">
+                <div>
+                  <label
+                    htmlFor={`fonction-demande-${demande.id}`}
+                    className="mb-1 block text-sm font-medium text-slate-700"
+                  >
+                    Fonction{" "}
+                    <span className="sr-only">
+                      de {demande.prenom} {demande.nom}
+                    </span>
+                  </label>
+                  <select
+                    id={`fonction-demande-${demande.id}`}
+                    value={fonctions[demande.id] ?? ""}
+                    onChange={(event) =>
+                      setFonctions((f) => ({
+                        ...f,
+                        [demande.id]: event.target.value as FonctionDirection,
+                      }))
+                    }
+                    className="min-h-11 rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
+                  >
+                    <option value="" disabled>
+                      Choisir…
+                    </option>
+                    {FONCTIONS.map((f) => (
+                      <option key={f.valeur} value={f.valeur}>
+                        {f.libelle}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <button
                   type="button"
                   disabled={demandeActive !== null}
                   onClick={() => void decider(demande, true)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {demandeActive === demande.id ? "Traitement…" : "Approuver"}
@@ -134,7 +175,7 @@ export function AdminRequestsPanel() {
                   type="button"
                   disabled={demandeActive !== null}
                   onClick={() => void decider(demande, false)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
                 >
                   <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   Refuser

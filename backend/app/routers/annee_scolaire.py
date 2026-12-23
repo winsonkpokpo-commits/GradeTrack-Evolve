@@ -15,7 +15,7 @@ from app.services.rpc_ecole import appeler, appeler_liste
 router = APIRouter(prefix="/etablissements/{etablissement_id}/annees", tags=["annees-scolaires"])
 
 _MESSAGES = {
-    "annee_reservee_admin": "Réservé à l'administration de l'établissement.",
+    "annee_reservee_admin": "Réservé au directeur de l'établissement.",
     "annee_en_cours": "Une année scolaire est déjà en cours.",
     "annee_deja_creee": "Choisissez une année postérieure à celles qui existent déjà.",
     "annee_invalide": "L'année doit s'écrire sous la forme 2026-2027.",

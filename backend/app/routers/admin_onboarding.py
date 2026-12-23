@@ -7,7 +7,9 @@ from fastapi import APIRouter, Query, status
 
 from app.core.errors import UpstreamError
 from app.dependencies.auth import CurrentUserId, DataClient
+from app.services.equipe import MESSAGES_EQUIPE
 from app.services.modeles_referentiel import preremplir_referentiel
+from app.services.rpc_ecole import appeler
 from app.schemas.admin_onboarding import (
     CreationEtablissementAdmin,
     DemandeAdminAExaminer,
@@ -147,10 +149,13 @@ def decide_admin_request(
     client: DataClient,
     current_user_id: CurrentUserId,
 ) -> None:
-    client.rpc(
-        "traiter_demande_admin_etablissement",
+    appeler(
+        client,
+        "traiter_demande_direction",
         {
             "p_demande_id": str(demande_id),
             "p_approuver": donnees.approuver,
+            "p_fonction": donnees.fonction,
         },
+        MESSAGES_EQUIPE,
     )

@@ -1,4 +1,5 @@
 import { appelApi } from "@/lib/api/client";
+import type { FonctionDirection } from "@/lib/ecole/direction";
 
 export type EtablissementDisponible = {
   id: string;
@@ -72,12 +73,13 @@ export async function fetchDemandesAdminAExaminer(): Promise<
 export async function deciderDemandeAdmin(
   demandeId: string,
   approuver: boolean,
+  fonction: FonctionDirection | null = null,
 ): Promise<void> {
   await appelApi(
     `/admin-onboarding/requests/${encodeURIComponent(demandeId)}/decision`,
     {
       method: "POST",
-      body: JSON.stringify({ approuver }),
+      body: JSON.stringify({ approuver, fonction }),
     },
   );
 }

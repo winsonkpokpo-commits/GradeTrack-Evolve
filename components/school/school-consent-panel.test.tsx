@@ -8,6 +8,7 @@ import {
   creerInvitationScolaire,
   fetchClassesScolairesGerees,
   fetchInvitationsScolaires,
+  fetchEtablissementsAdmin,
   fetchLiaisonsScolaires,
   quitterLiaisonScolaire,
   revoquerLiaisonScolaire,
@@ -19,6 +20,7 @@ vi.mock("@/lib/api/ecole", () => ({
   creerInvitationScolaire: vi.fn(),
   fetchClassesScolairesGerees: vi.fn(),
   fetchInvitationsScolaires: vi.fn(),
+  fetchEtablissementsAdmin: vi.fn(),
   fetchLiaisonsScolaires: vi.fn(),
   quitterLiaisonScolaire: vi.fn(),
   revoquerLiaisonScolaire: vi.fn(),
@@ -66,6 +68,7 @@ describe("SchoolConsentPanel", () => {
     vi.mocked(fetchInvitationsScolaires).mockResolvedValue([]);
     vi.mocked(fetchClassesScolairesGerees).mockResolvedValue([classe]);
     vi.mocked(fetchLiaisonsScolaires).mockResolvedValue([]);
+    vi.mocked(fetchEtablissementsAdmin).mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -323,5 +326,14 @@ describe("SchoolConsentPanel", () => {
         delete (HTMLDialogElement.prototype as { close?: unknown }).close;
       }
     }
+  });
+
+  it("n’affiche aucune action au surveillant général", async () => {
+    vi.mocked(fetchEtablissementsAdmin).mockResolvedValue([
+      { id: "e1", nom: "École Test", ville: "Ville", type_etablissement: "ceg", fonction: "surveillant" },
+    ]);
+    render(<SchoolConsentPanel mode="personnel" />);
+    expect(await screen.findByText(/fonction de surveillant général/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Inviter un élève" })).toBeNull();
   });
 });

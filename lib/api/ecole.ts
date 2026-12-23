@@ -1,4 +1,5 @@
 import { appelApi } from "@/lib/api/client";
+import type { FonctionDirection } from "@/lib/ecole/direction";
 
 export type InvitationScolaire = {
   id: string;
@@ -111,6 +112,8 @@ export type EtablissementAdmin = {
   departement?: string | null;
   commune?: string | null;
   calendrier?: "trimestre" | "semestre";
+  /** Ma fonction dans cet établissement. */
+  fonction?: FonctionDirection;
 };
 
 export type ProfilEtablissement = {
