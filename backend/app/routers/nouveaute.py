@@ -1,4 +1,4 @@
-"""Fil de nouveautés de l'élève et de ses parents (0047, 0048), calculé en SQL."""
+"""Fil de nouveautés de l'élève et de ses parents (0047 à 0049), calculé en SQL."""
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -59,6 +59,12 @@ class TravailNouveau(_Element):
     a_rendre_le: date
 
 
+class QuizNouveau(_Element):
+    type: Literal["quiz"]
+    matiere: str
+    titre: str
+
+
 class AnnonceNouvelle(_Element):
     # Une seule fois pour toute la famille : sans prénom.
     type: Literal["annonce"]
@@ -68,7 +74,7 @@ class AnnonceNouvelle(_Element):
 
 
 Nouveaute = Annotated[
-    NoteNouvelle | AbsenceNouvelle | BulletinNouveau | TravailNouveau | AnnonceNouvelle,
+    NoteNouvelle | AbsenceNouvelle | BulletinNouveau | TravailNouveau | QuizNouveau | AnnonceNouvelle,
     Field(discriminator="type"),
 ]
 

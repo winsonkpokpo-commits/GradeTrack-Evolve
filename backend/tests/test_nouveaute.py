@@ -11,6 +11,7 @@ FIL = {
     "lu_le": None,
     "maintenant": "2027-01-11T12:00:00.123456+00:00",
     "nouveautes": [
+        BASE | {"type": "quiz", "matiere": "Maths", "titre": "Fractions"},
         BASE | {"type": "annonce", "prenom": None, "titre": "Réunion", "message": "Samedi", "etablissement": "École"},
         BASE | {"type": "travail", "matiere": "Maths", "travail": "Ex. 3", "a_rendre_le": "2027-01-13"},
         BASE | {"type": "bulletin", "periode": "T1", "moyenne": 12.5, "rang": 1, "ex_aequo": False},
@@ -27,8 +28,8 @@ def test_lire_et_marquer_lu(client_admin: TestClient) -> None:
         client_admin, rpc_overrides={"mes_nouveautes": FIL, "marquer_nouveautes_lues": None}
     )
     corps = client_admin.get("/nouveautes").json()
-    assert [n["type"] for n in corps["nouveautes"]] == ["annonce", "travail", "bulletin", "absence", "note"]
-    assert corps["nouveautes"][4]["corrigee"] is True and corps["nouveautes"][3]["matieres"] == ["Maths"]
+    assert [n["type"] for n in corps["nouveautes"]] == ["quiz", "annonce", "travail", "bulletin", "absence", "note"]
+    assert corps["nouveautes"][5]["corrigee"] is True and corps["nouveautes"][4]["matieres"] == ["Maths"]
     # L'heure lue revient telle quelle, à la microseconde.
     assert client_admin.put("/nouveautes/lecture", json={"jusqua": corps["maintenant"]}).status_code == 204
     assert fake.rpc_calls[1][1]["p_jusqua"] == FIL["maintenant"]

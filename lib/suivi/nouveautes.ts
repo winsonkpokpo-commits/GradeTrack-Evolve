@@ -18,6 +18,7 @@ export function decrireNouveaute(n: Nouveaute): { titre: string; detail: string 
   if (n.type === "travail") {
     return { titre: `${n.matiere} : travail pour ${jourLong(n.a_rendre_le)}`, detail: n.travail };
   }
+  if (n.type === "quiz") return { titre: `${n.matiere} : nouveau quiz`, detail: n.titre };
   if (n.type === "annonce") return { titre: n.titre, detail: `${n.message}\n${n.etablissement}` };
   if (n.type === "bulletin") {
     const moyenne = n.moyenne === null ? "" : `Moyenne ${afficherMoyenne(n.moyenne)}/20`;

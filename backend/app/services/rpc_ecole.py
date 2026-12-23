@@ -1,6 +1,6 @@
 """Appels des fonctions SQL de l'espace établissement, avec refus expliqués.
 
-Les fonctions lèvent PT403/PT404/PT409/PT422 avec un jeton dans ``detail`` ;
+Les fonctions lèvent PT403/PT404/PT409/PT422/PT429 avec un jeton dans ``detail`` ;
 chaque routeur fournit le message français de ses jetons.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ def appeler(
         details = exc.details or {}
         code = str(details.get("upstream_code") or "")
         message = messages.get(str(details.get("upstream_details") or ""))
-        if message and code in {"PT403", "PT404", "PT409", "PT422"}:
+        if message and code in {"PT403", "PT404", "PT409", "PT422", "PT429"}:
             raise HTTPException(status_code=int(code[2:]), detail=message) from exc
         raise
 

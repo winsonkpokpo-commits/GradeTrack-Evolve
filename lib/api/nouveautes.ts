@@ -17,6 +17,7 @@ export type Nouveaute = Element &
       }
     | { type: "absence"; jour: string; justifie: boolean; absences: number; retards: number; matieres: string[] }
     | { type: "travail"; matiere: string; travail: string; a_rendre_le: string }
+    | { type: "quiz"; matiere: string; titre: string }
     | { type: "annonce"; titre: string; message: string; etablissement: string }
     | { type: "bulletin"; periode: string | null; moyenne: number | null; rang: number | null; ex_aequo: boolean | null }
   );

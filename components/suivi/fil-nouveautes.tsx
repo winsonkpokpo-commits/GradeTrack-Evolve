@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, CalendarX, FileText, Megaphone, PenLine } from "lucide-react";
+import { BookOpen, CalendarX, FileText, ListChecks, Megaphone, PenLine } from "lucide-react";
 
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { fetchNouveautes, marquerNouveautesLues, type FilNouveautes, type Nouveaute } from "@/lib/api/nouveautes";
 import { decrireNouveaute, estNouveau, quand } from "@/lib/suivi/nouveautes";
 
 const VISIBLES = 5;
-const ICONES = { note: PenLine, absence: CalendarX, bulletin: FileText, travail: BookOpen, annonce: Megaphone };
+const ICONES = { note: PenLine, absence: CalendarX, bulletin: FileText, travail: BookOpen, quiz: ListChecks, annonce: Megaphone };
 
 function Ligne({ n, nouveau, prenom }: { n: Nouveaute; nouveau: boolean; prenom: boolean }) {
   const Icone = ICONES[n.type];

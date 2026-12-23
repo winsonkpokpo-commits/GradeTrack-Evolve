@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0048` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0049` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -49,8 +49,13 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Portée décidée par l’utilisateur (23 décembre 2026)** : compléter toute la roadmap (E4 à E8) sur l’hébergement gratuit, avec des données fictives ; pas de pilote réel sans financement. Les écrans doivent être très visuels et intuitifs.
 
+**Élèves à surveiller et quiz de classe (E6)** : `0049`, `backend/app/routers/quiz_classe.py`, `lib/api/quiz-classe.ts`, `components/school/eleves-a-surveiller.tsx`, `quiz-classe-panel.tsx` (professeur), `mes-quiz.tsx` (élève ; score seul pour le parent).
+- Signaux calculés sans IA, avec leur raison : baisse d’au moins 3 points sur les deux dernières notes d’une matière (comparée à la classe dès 5 élèves), moyenne sur 90 jours sous 10, 2 absences non justifiées ou 4 absences en 30 jours, 2 évaluations manquées en 60 jours. Lus par les professeurs de la classe et la direction seulement.
+- Quiz : proposé par l’IA à partir du seul texte du cours (10 propositions par jour et par professeur), relu, puis envoyé par le professeur de la matière. Une seule copie par élève, corrigée en base ; les bonnes réponses ne sont transmises qu’après. Jamais compté dans la moyenne.
+- Résultats : questions les plus ratées d’abord. « À réexpliquer » sous 50 % de réussite, « Fragile » sous 75 %.
+
 **Reste à faire** :
-1. Déployer l'API sur Render ; ensuite élèves à surveiller, quiz de classe, exports et supervision.
+1. Déployer l’API sur Render ; ensuite messagerie professeur-parent, exports et supervision.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

@@ -318,3 +318,27 @@ dialog.modern-dialog::backdrop {
     color: rgb(71 85 105);
   }
 }
+
+/* Barres de progression : même rendu dans tous les navigateurs. */
+progress {
+  appearance: none;
+  height: 0.625rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 9999px;
+  background: #c7d2fe;
+}
+progress::-webkit-progress-bar {
+  background: #c7d2fe;
+}
+progress::-webkit-progress-value {
+  background: #4f46e5;
+}
+progress::-moz-progress-bar {
+  background: #4f46e5;
+}
+@media (forced-colors: active) {
+  progress {
+    appearance: auto;
+  }
+}

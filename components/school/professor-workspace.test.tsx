@@ -37,6 +37,7 @@ vi.mock("@/lib/api/ecole", async () => {
 });
 
 vi.mock("@/lib/api/evaluations");
+vi.mock("@/components/school/eleves-a-surveiller", () => ({ ElevesASurveiller: () => null }));
 vi.mock("@/lib/api/moyennes");
 
 // Testé à part dans professeurs-matieres.test.tsx.

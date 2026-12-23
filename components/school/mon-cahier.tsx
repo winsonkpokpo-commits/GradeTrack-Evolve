@@ -70,7 +70,7 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
         <h2 className="text-lg font-semibold text-slate-900">Travail à faire</h2>
         {travaux.length ? (
           <label className="flex items-center gap-3 text-sm font-semibold text-slate-900">
-            <progress className="w-32 accent-emerald-700" max={travaux.length} value={faits} />
+            <progress className="w-32" max={travaux.length} value={faits} />
             {faits === travaux.length ? "Tout est fait, bravo !" : `${faits} sur ${travaux.length} fait${faits > 1 ? "s" : ""}`}
           </label>
         ) : null}

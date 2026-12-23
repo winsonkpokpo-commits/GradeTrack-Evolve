@@ -9,6 +9,7 @@ vi.mock("@/lib/api/appel", () => ({ fetchMesAbsences: vi.fn(async () => []) }));
 vi.mock("@/lib/api/cahier", () => ({
   fetchMonCahier: vi.fn(async () => ({ travaux: [], seances: [], documents: [] })),
 }));
+vi.mock("@/lib/api/quiz-classe", () => ({ fetchMesQuiz: vi.fn(async () => []) }));
 vi.mock("@/lib/api/suivi", () => ({
   fetchEnfantsSuivis: vi.fn(async () => []),
   fetchNotesEnfant: vi.fn(async () => []),

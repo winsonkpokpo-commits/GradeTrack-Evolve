@@ -51,6 +51,8 @@ import { ProfesseursMatieresPanel } from "@/components/school/professeurs-matier
 import { fetchProfesseursMatieres, type ProfesseurMatiere } from "@/lib/api/evaluations";
 import { AppelPanel } from "@/components/school/appel-panel";
 import { CahierPanel } from "@/components/school/cahier-panel";
+import { ElevesASurveiller } from "@/components/school/eleves-a-surveiller";
+import { QuizClassePanel } from "@/components/school/quiz-classe-panel";
 import { BulletinsPanel } from "@/components/school/bulletins-panel";
 import { ClassOverview } from "@/components/school/class-overview";
 import { fonctionDe } from "@/lib/ecole/direction";
@@ -96,7 +98,7 @@ export function ProfessorWorkspace({
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[]>([]);
   const [catalogueMatieres, setCatalogueMatieres] = useState<MatiereOption[]>([]);
   const [classeId, setClasseId] = useState("");
-  const [onglet, setOnglet] = useState<"synthese" | "appel" | "cahier" | "notes" | "bulletins" | "referentiel" | "edt">("synthese");
+  const [onglet, setOnglet] = useState<"synthese" | "appel" | "cahier" | "quiz" | "notes" | "bulletins" | "referentiel" | "edt">("synthese");
 
   const [eleves, setEleves] = useState<EleveClasse[]>([]);
   const [maquette, setMaquette] = useState<MaquetteItem[]>([]);
@@ -596,6 +598,7 @@ export function ProfessorWorkspace({
               { id: "synthese" as const, label: "Vue d’ensemble" },
               { id: "appel" as const, label: "Appel" },
               { id: "cahier" as const, label: "Cahier de texte" },
+              { id: "quiz" as const, label: "Quiz" },
               { id: "notes" as const, label: "Notes officielles & Élèves" },
               { id: "bulletins" as const, label: "Bulletins" },
               { id: "referentiel" as const, label: "Référentiel & Équipe" },
@@ -628,7 +631,8 @@ export function ProfessorWorkspace({
 
           {/* Onglet 0 : Vue d'ensemble */}
           {onglet === "synthese" ? (
-            <div role="tabpanel" aria-labelledby="onglet-prof-synthese">
+            <div role="tabpanel" aria-labelledby="onglet-prof-synthese" className="space-y-6">
+              <ElevesASurveiller classeId={classeId} key={`signaux-${classeId}`} />
               <ClassOverview
                 classeId={classeId}
                 eleves={eleves}
@@ -650,6 +654,12 @@ export function ProfessorWorkspace({
           {onglet === "cahier" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-cahier">
               <CahierPanel classeId={classeId} key={classeId} />
+            </div>
+          ) : null}
+
+          {onglet === "quiz" ? (
+            <div role="tabpanel" aria-labelledby="onglet-prof-quiz">
+              <QuizClassePanel classeId={classeId} key={classeId} />
             </div>
           ) : null}
 
