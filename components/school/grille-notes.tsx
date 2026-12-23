@@ -182,16 +182,21 @@ export function GrilleNotes({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classeId, id, lectureSeule, relance]);
 
-  // Après une coupure : dès le retour du réseau, et à intervalle régulier.
+  // Toujours à l'écoute : le réseau peut revenir pendant un envoi qui va échouer.
+  useEffect(() => {
+    const reprendre = async () => {
+      await envoi.current;
+      if (attente.current.size > 0) void envoyer();
+    };
+    window.addEventListener("online", reprendre);
+    return () => window.removeEventListener("online", reprendre);
+  }, [envoyer]);
+
+  // Le navigateur ne signale pas toujours le retour du réseau.
   useEffect(() => {
     if (etat !== "hors-ligne") return;
-    const reprendre = () => void envoyer();
-    window.addEventListener("online", reprendre);
-    const minuterie = window.setInterval(reprendre, REPRISE_MS);
-    return () => {
-      window.removeEventListener("online", reprendre);
-      window.clearInterval(minuterie);
-    };
+    const minuterie = window.setInterval(() => void envoyer(), REPRISE_MS);
+    return () => window.clearInterval(minuterie);
   }, [envoyer, etat]);
 
   useEffect(() => {

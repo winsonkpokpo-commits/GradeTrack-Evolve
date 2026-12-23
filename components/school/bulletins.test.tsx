@@ -35,8 +35,8 @@ function classe(plus: Partial<api.BulletinsClasse> = {}): api.BulletinsClasse {
     reglages: { etablissement_id: "e1", entete: null, tableau_honneur: 12, encouragements: 13, felicitations: 14, passage: 10 },
     journal: [],
     eleves: [
-      { inscription_id: "i1", contenu: contenu("agbo", 14.5), distinction_choisie: null },
-      { inscription_id: "i2", contenu: contenu("zinsou", 9, { distinction: null }), distinction_choisie: null },
+      { inscription_id: "i1", contenu: contenu("agbo", 14.5), distinction_choisie: null, heures_saisies: null },
+      { inscription_id: "i2", contenu: contenu("zinsou", 9, { distinction: null }), distinction_choisie: null, heures_saisies: null },
     ],
     ...plus,
   };
@@ -142,8 +142,8 @@ describe("Bulletins", () => {
       classe({
         derniere: true,
         eleves: [
-          { inscription_id: "i1", contenu: contenu("agbo", 14.5, annee(10)), distinction_choisie: "aucune" },
-          { inscription_id: "i2", contenu: contenu("zinsou", 9, annee(9.98)), distinction_choisie: null },
+          { inscription_id: "i1", contenu: contenu("agbo", 14.5, { ...annee(10), heures_absence: 7 }), distinction_choisie: "aucune", heures_saisies: null },
+          { inscription_id: "i2", contenu: contenu("zinsou", 9, annee(9.98)), distinction_choisie: null, heures_saisies: null },
         ],
       }),
     );
@@ -151,7 +151,7 @@ describe("Bulletins", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Valider le passage des 1/ }));
     await waitFor(() =>
       expect(api.enregistrerConseil).toHaveBeenCalledWith("c1", "t1", [
-        expect.objectContaining({ inscription_id: "i1", decision: "passe", distinction: "aucune" }),
+        expect.objectContaining({ inscription_id: "i1", decision: "passe", distinction: "aucune", heures_absence: null }),
       ]),
     );
   });

@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0045` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0046` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -41,8 +41,10 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Pack établissement (E3, terminé côté code)** : `0045`, `backend/app/routers/bulletin.py`, `components/school/bulletins-panel.tsx`, `bulletin-imprimable.tsx`, `mes-bulletins.tsx`. Appréciations et distinctions automatiques, modifiables ; conseil rempli par le professeur principal ou la direction ; décision de fin d’année jamais automatique. Clôture par le directeur ou le censeur : bulletins figés, notes et coefficients verrouillés ; réouverture avec motif, tracée. Publication aux élèves et parents liés. Impression A4 par le navigateur (« Enregistrer au format PDF »). `0045` corrige aussi `0044` : la conduite n’a besoin que d’une note. Non fait : logo, photo, matricule, moyennes par groupe de matières.
 
+**Pack établissement (E4, commencé)** : appel et absences (`0046`, `backend/app/routers/appel.py`, `components/school/appel-panel.tsx`, `absences-ecole.tsx`, `mes-absences.tsx`). L’appel n’enregistre que les absents et les retards ; un appel sans ligne veut dire « tous présents ». Il est fait par le professeur pour sa matière (7 jours en arrière au plus) ou par la vie scolaire (directeur, censeur, surveillant), qui seule justifie : c’est le seul droit d’écriture du surveillant. Le bulletin reprend les heures d’absence (retards exclus, arrondies à l’heure) sauf saisie du conseil ; une période close verrouille ses appels. L’élève et ses parents liés voient les absences dès l’appel. Limite : pas d’appel hors connexion ; la saisie reste à l’écran si l’envoi échoue.
+
 **Reste à faire** :
-1. Déployer l'API sur Render, essayer un bulletin complet ; ensuite E4.
+1. Déployer l'API sur Render, essayer un bulletin complet et un appel ; ensuite les nouveautés pour les parents, puis le cahier de texte.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

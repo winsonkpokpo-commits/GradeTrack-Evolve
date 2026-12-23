@@ -138,6 +138,8 @@ class BulletinEleve(BaseModel):
     contenu: ContenuBulletin
     # null : distinction proposée d'après la moyenne.
     distinction_choisie: Literal["aucune"] | Distinction | None = None
+    # null : heures calculées d'après les appels (0046).
+    heures_saisies: int | None = None
 
 
 class DroitsBulletins(BaseModel):

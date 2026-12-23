@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { AlertTriangle, Minus, TrendingDown, TrendingUp } from "lucide-react";
 
+import { MesAbsences } from "@/components/school/mes-absences";
 import { MesBulletins } from "@/components/school/mes-bulletins";
 import {
   fetchEnfantsSuivis,
@@ -167,7 +168,8 @@ export function ParentFollowup() {
         ) : null}
       </div>
 
-      <MesBulletins eleveId={selectedId} key={selectedId} />
+      <MesBulletins eleveId={selectedId} key={`bulletins-${selectedId}`} />
+      <MesAbsences eleveId={selectedId} key={`absences-${selectedId}`} />
 
       {notesDe !== selectedId ? (
         <p className="text-sm text-slate-500" role="status">Chargement des notes…</p>

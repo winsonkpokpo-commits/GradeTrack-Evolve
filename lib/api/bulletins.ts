@@ -70,6 +70,8 @@ export type BulletinEleve = {
   contenu: ContenuBulletin;
   /** null : distinction proposée d'après la moyenne. */
   distinction_choisie: "aucune" | Distinction | null;
+  /** null : heures calculées d'après les appels. */
+  heures_saisies: number | null;
 };
 
 export type ReglagesBulletins = {

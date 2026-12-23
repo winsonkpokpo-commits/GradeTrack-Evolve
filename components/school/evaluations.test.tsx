@@ -161,6 +161,22 @@ it("garde les notes sur l’appareil pendant une coupure, puis les envoie au ret
   expect(screen.queryByText(/en attente/)).toBeNull();
 });
 
+it("renvoie aussitôt si le réseau revient pendant un envoi qui échoue", async () => {
+  let echouer: (cause: Error) => void = () => {};
+  vi.mocked(api.enregistrerNotes)
+    .mockImplementationOnce(() => new Promise((_resoudre, rejeter) => { echouer = rejeter; }))
+    .mockResolvedValue(undefined);
+  afficher();
+  const premier = await ouvrir();
+  taper(premier, "8");
+  fireEvent.blur(premier);
+  await waitFor(() => expect(api.enregistrerNotes).toHaveBeenCalledTimes(1));
+  fireEvent(window, new Event("online"));
+  echouer(coupure());
+  await waitFor(() => expect(localStorage.getItem(CLE)).toBeNull());
+  expect(api.enregistrerNotes).toHaveBeenCalledTimes(2);
+});
+
 it("quitte la grille hors connexion, la rouvre, et envoie plus tard", async () => {
   vi.mocked(api.enregistrerNotes).mockRejectedValue(coupure());
   afficher();

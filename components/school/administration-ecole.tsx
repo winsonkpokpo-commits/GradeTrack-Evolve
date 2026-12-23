@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 
+import { AbsencesEcole } from "@/components/school/absences-ecole";
 import { EquipeDirection } from "@/components/school/equipe-direction";
 import { ProfessorWorkspace } from "@/components/school/professor-workspace";
 import { TableauBordEcole } from "@/components/school/tableau-bord-ecole";
@@ -15,6 +16,7 @@ export function AdministrationEcole() {
   return (
     <>
       <TableauBordEcole version={version} onOuvrirClasse={(classeId) => setDemande({ classeId })} />
+      <AbsencesEcole />
       <EquipeDirection />
       <ProfessorWorkspace isAdmin demande={demande} onModification={recharger} />
     </>

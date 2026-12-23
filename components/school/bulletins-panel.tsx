@@ -42,14 +42,15 @@ const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { dateSt
 const message = (cause: unknown) =>
   cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
 
-function conseilActuel({ inscription_id, contenu, distinction_choisie }: BulletinEleve): ConseilEleve {
+function conseilActuel({ inscription_id, contenu, distinction_choisie, heures_saisies }: BulletinEleve): ConseilEleve {
   return {
     inscription_id,
     appreciation: contenu.appreciation,
     distinction: distinction_choisie,
     sanction: contenu.sanction,
     decision: contenu.decision,
-    heures_absence: contenu.heures_absence,
+    // Jamais la valeur calculée : elle cesserait de suivre les appels.
+    heures_absence: heures_saisies,
   };
 }
 
@@ -711,13 +712,16 @@ function Conseil({
             Heures d’absence (facultatif)
           </label>
           <input
-            className={champ}
-            defaultValue={c.heures_absence ?? ""}
+            className={`${champ} placeholder:text-slate-600`}
+            defaultValue={eleve.heures_saisies ?? ""}
             id={`${id}-heures`}
             inputMode="numeric"
             max={999}
             min={0}
             name="heures"
+            placeholder={
+              eleve.heures_saisies === null && c.heures_absence !== null ? `Automatique : ${c.heures_absence}` : undefined
+            }
             type="number"
           />
         </div>
