@@ -109,6 +109,21 @@ describe("MaitrisePanel", () => {
     expect(screen.getByRole("status").textContent).toBe("Objectif de PCT fixé à 13,5.");
   });
 
+  it("fixe un objectif en un geste", async () => {
+    vi.mocked(fetchMaitrise).mockResolvedValueOnce([PCT]).mockResolvedValueOnce([{ ...PCT, objectif: 14, note_necessaire: 14 }]);
+    vi.mocked(fixerObjectif).mockResolvedValue({ matiere_id: "m2", moyenne_visee: 14 });
+    render(<MaitrisePanel />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Fixer un objectif" }));
+    fireEvent.click(screen.getByRole("button", { name: "Viser 14 sur 20" }));
+
+    expect(await screen.findByText("Objectif : 14/20")).toBeTruthy();
+    expect(fixerObjectif).toHaveBeenCalledWith("m2", 14);
+    // Le formulaire rouvert part du nouvel objectif.
+    fireEvent.click(screen.getByRole("button", { name: "Modifier l’objectif" }));
+    expect((screen.getByLabelText("Moyenne visée (sur 20)") as HTMLInputElement).value).toBe("14");
+  });
+
   it("refuse une note hors barème sans appeler l'API", async () => {
     vi.mocked(fetchMaitrise).mockResolvedValue([PCT]);
     render(<MaitrisePanel />);

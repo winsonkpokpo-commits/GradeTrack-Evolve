@@ -37,6 +37,7 @@ from app.routers import (
     ressource,
     trimestre,
     suivi,
+    supervision,
     tableau_bord,
 )
 
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
     application.include_router(quiz_classe.router)
     application.include_router(messagerie.router)
     application.include_router(exports.router)
+    application.include_router(supervision.router)
     application.include_router(appel.router)
     application.include_router(bulletin.router)
     application.include_router(bulletin.famille)

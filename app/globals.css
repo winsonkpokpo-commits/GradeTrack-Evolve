@@ -342,3 +342,90 @@ progress::-moz-progress-bar {
     appearance: auto;
   }
 }
+
+/* Mes notes : un tableau si la place suffit, une carte par note sinon. L'impression garde le tableau. */
+.tableau-notes {
+  container-type: inline-size;
+}
+
+.tableau-notes table {
+  border: 1px solid #e2e8f0;
+}
+
+.tableau-notes tbody tr {
+  border-block-start: 1px solid #e2e8f0;
+}
+
+@media screen {
+  @container (width < 56rem) {
+    .tableau-notes table,
+    .tableau-notes tbody {
+      display: block;
+      border: 0;
+    }
+
+    .tableau-notes thead,
+    .tableau-notes [data-vide] {
+      display: none;
+    }
+
+    .tableau-notes tbody tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem 0.875rem;
+      margin-block-end: 0.75rem;
+      padding: 0.875rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.875rem;
+    }
+
+    .tableau-notes td {
+      padding: 0;
+    }
+
+    /* Première ligne : la matière et la note. Le reste passe dessous. */
+    .tableau-notes .case-matiere {
+      order: -5;
+      flex: 1 0 calc(100% - 8rem);
+      max-inline-size: calc(100% - 8rem);
+      overflow-wrap: anywhere;
+      font-size: 1rem;
+    }
+
+    .tableau-notes .case-valeur {
+      order: -4;
+      margin-inline-start: auto;
+    }
+
+    .tableau-notes .case-type {
+      order: -3;
+      font-weight: 600;
+    }
+
+    .tableau-notes .case-date {
+      order: -2;
+    }
+
+    .tableau-notes .case-coefficient {
+      order: -1;
+    }
+
+    .tableau-notes .case-valeur > span {
+      font-size: 1.125rem;
+      padding-block: 0.25rem;
+    }
+
+    .tableau-notes .case-coefficient::before {
+      content: "Coef. ";
+    }
+
+    .tableau-notes .case-commentaire {
+      flex-basis: 100%;
+    }
+
+    .tableau-notes .case-actions {
+      margin-inline-start: auto;
+    }
+  }
+}

@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { baseAvecMigrations, dossierMigrations, fichierAudit, listerMigrations, racine } from "./base.mjs";
+import { verifierDemo } from "./verifier-demo.mjs";
 
 const dossierTests = path.join(racine, "supabase/tests");
 const shim = fs.readFileSync(path.join(dossierTests, "support/pgtap_shim.sql"), "utf8");
@@ -61,6 +62,19 @@ async function main() {
     }
   }
   await rejeu.close();
+
+  if ("ecole_demo".includes(filtre)) {
+    const demo = await base.clone();
+    try {
+      await verifierDemo(demo);
+      console.log("ok   supabase/demo : creation et suppression");
+    } catch (erreur) {
+      echecs += 1;
+      console.log(`FAIL supabase/demo : ${erreur.message}`);
+    } finally {
+      await demo.close();
+    }
+  }
 
   await base.exec(shim);
   for (const fichier of tests) {

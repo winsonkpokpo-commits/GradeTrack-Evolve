@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0051` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0052` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -63,8 +63,17 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - Liste : professeurs de la classe et direction (date de naissance pour la direction et le professeur principal). Notes d’une matière : son professeur et la direction. Moyennes avec rangs, et absences : direction seulement.
 - `exporter_classe` lit les données et inscrit le téléchargement dans la même transaction. Le journal (qui, quoi, quand) est lu par le directeur seul.
 
+**Supervision du système (E7)** : `0052`, `backend/app/routers/supervision.py`, `components/admin/supervision.tsx`, page `/admin`.
+- `supervision_systeme()` ne rend que des nombres : écoles, comptes par semaine, demandes à l’IA par jour, accès en attente. Aucun nom de personne, vérifié par le test SQL.
+
+**École de démonstration** : `supabase/demo/creer_ecole_demo.sql` et `supprimer_ecole_demo.sql`, à lancer à la main dans Supabase.
+- 3 classes, 36 élèves, 8 professeurs, 3 membres de direction, 6 parents, un élève sans école, notes publiées, absences, cahier, messages. Adresses en `@demo.gradetrack.test`.
+- Les mots de passe se choisissent dans l’éditeur Supabase, jamais dans le dépôt. `npm run test:sql` vérifie que la suppression ne laisse rien et garde les vrais comptes.
+
+**Téléphone** : « Mes notes » passe en cartes quand la place manque (requête de conteneur, l’impression garde le tableau). Objectif par matière : bouton, jauge et choix en un geste.
+
 **Reste à faire** :
-1. Déployer l’API sur Render (nouvelle dépendance `openpyxl`) ; ensuite supervision de l’administrateur système.
+1. Déployer l’API sur Render (route `/supervision`).
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

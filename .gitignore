@@ -43,3 +43,6 @@ venv/
 
 # Compte de test du test de charge (npm run charge:preparer)
 scripts/charge/*.local.sql
+
+# Ecole de demonstration avec ses mots de passe, a copier dans Supabase
+supabase/demo/*.local.sql

@@ -24,6 +24,7 @@ import {
 import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
 import { fetchNotesProvenance } from "@/lib/api/provenance";
 import { construireCsvNotes } from "@/lib/notes/exports";
+import { PastilleMatiere } from "@/components/school/pastille-matiere";
 
 const formatDate = new Intl.DateTimeFormat("fr-FR", {
   day: "2-digit",
@@ -279,20 +280,22 @@ export function ListeNotes() {
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
             <button
               type="button"
+              aria-pressed={vue === "tableau"}
               onClick={() => setVue("tableau")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg min-h-10 px-3 text-sm font-semibold transition ${
                 vue === "tableau"
                   ? "bg-white text-indigo-700 shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Tableau
+              Toutes
             </button>
             <button
               type="button"
+              aria-pressed={vue === "matieres"}
               onClick={() => setVue("matieres")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg min-h-10 px-3 text-sm font-semibold transition ${
                 vue === "matieres"
                   ? "bg-white text-indigo-700 shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
@@ -307,7 +310,7 @@ export function ListeNotes() {
             type="button"
             onClick={telechargerCsv}
             disabled={exportDesactive}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 min-h-11 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Exporter CSV
@@ -317,7 +320,7 @@ export function ListeNotes() {
             onClick={() => window.print()}
             disabled={exportDesactive}
             aria-label="Imprimer ou enregistrer les notes en PDF"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 min-h-11 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             Imprimer / PDF
@@ -326,8 +329,8 @@ export function ListeNotes() {
       </div>
 
       {/* Filters & Search Toolbar */}
-      <div className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="relative">
+      <div className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 grid-cols-2">
+        <div className="relative col-span-2">
           <label htmlFor="recherche-notes" className="sr-only">
             Rechercher dans les notes
           </label>
@@ -341,14 +344,14 @@ export function ListeNotes() {
             value={rechercheTexte}
             onChange={(e) => setRechercheTexte(e.target.value)}
             placeholder="Rechercher matière, type…"
-            className="min-h-9 w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
+            className="min-h-11 w-full rounded-lg border border-slate-400 bg-white py-2 pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-indigo-600 focus:outline-none"
           />
         </div>
 
         <div>
           <label
             htmlFor="filtre-matiere"
-            className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+            className="mb-1 block text-sm font-medium text-slate-700"
           >
             Matière
           </label>
@@ -356,7 +359,7 @@ export function ListeNotes() {
             id="filtre-matiere"
             value={filtreMatiereId}
             onChange={(event) => setFiltreMatiereId(event.target.value)}
-            className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+            className="min-h-11 w-full rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none"
           >
             <option value="">Toutes</option>
             {matieres.map((matiere) => (
@@ -370,7 +373,7 @@ export function ListeNotes() {
         <div>
           <label
             htmlFor="filtre-trimestre"
-            className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+            className="mb-1 block text-sm font-medium text-slate-700"
           >
             Trimestre
           </label>
@@ -378,7 +381,7 @@ export function ListeNotes() {
             id="filtre-trimestre"
             value={filtreTrimestreId}
             onChange={(event) => setFiltreTrimestreId(event.target.value)}
-            className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+            className="min-h-11 w-full rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none"
           >
             <option value="">Tous</option>
             {trimestres.map((trimestre) => (
@@ -389,10 +392,10 @@ export function ListeNotes() {
           </select>
         </div>
 
-        <div>
+        <div className="col-span-2">
           <label
             htmlFor="tri-notes"
-            className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+            className="mb-1 block text-sm font-medium text-slate-700"
           >
             Trier par
           </label>
@@ -400,7 +403,7 @@ export function ListeNotes() {
             id="tri-notes"
             value={tri}
             onChange={(e) => setTri(e.target.value as TriNotes)}
-            className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+            className="min-h-11 w-full rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none"
           >
             <option value="date_desc">Plus récentes</option>
             <option value="note_desc">Note décroissante</option>
@@ -414,7 +417,7 @@ export function ListeNotes() {
       {!chargement && !erreur && notesAffichees.length > 0 ? (
         <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-slate-200/80 bg-slate-950 px-4 py-3 text-white">
           <div>
-            <p className="text-[11px] text-slate-400">Moyenne sélection</p>
+            <p className="text-sm text-slate-300">Moyenne sélection</p>
             <p className="text-sm font-bold tabular-nums text-cyan-300">
               {stats.moyenne === null
                 ? "—"
@@ -422,13 +425,13 @@ export function ListeNotes() {
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Évaluations</p>
+            <p className="text-sm text-slate-300">Évaluations</p>
             <p className="text-sm font-bold tabular-nums">
               {notesAffichees.length}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Min / Max</p>
+            <p className="text-sm text-slate-300">Min / Max</p>
             <p className="text-sm font-bold tabular-nums">
               {stats.min !== null && stats.max !== null
                 ? `${formatNombre.format(stats.min)} – ${formatNombre.format(stats.max)}`
@@ -483,7 +486,8 @@ export function ListeNotes() {
               className="overflow-hidden rounded-xl border border-slate-200 bg-white"
             >
               <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <PastilleMatiere nom={nom} petite />
                   <h3 className="text-sm font-semibold text-slate-900">{nom}</h3>
                   <span className="text-xs text-slate-500">
                     ({list.length})
@@ -538,7 +542,7 @@ export function ListeNotes() {
                           type="button"
                           aria-label={`Supprimer la note de ${nom} du ${formatDate.format(new Date(note.dateEvaluation))}`}
                           onClick={() => ouvrirConfirmationSuppression(note)}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-red-700 hover:bg-red-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Supprimer</span>
@@ -554,7 +558,7 @@ export function ListeNotes() {
       ) : (
         <div
           id="notes-print-report"
-          className="overflow-x-auto rounded-xl border border-slate-200"
+          className="tableau-notes"
         >
           <header className="hidden print-only">
             <h1 className="text-xl font-semibold text-slate-900">
@@ -585,18 +589,26 @@ export function ListeNotes() {
                 ) : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody className="bg-white">
               {notesAffichees.map((note) => (
                 <tr key={note.id} className="transition hover:bg-slate-50/70">
-                  <td className="px-4 py-2.5 font-semibold text-slate-900">
-                    {nomMatiere(note.matiereId)}
+                  <td className="case-matiere px-4 py-2.5 font-semibold text-slate-900">
+                    <span className="flex items-center gap-2.5">
+                      <span className="contents print:hidden">
+                        <PastilleMatiere nom={nomMatiere(note.matiereId)} petite />
+                      </span>
+                      {nomMatiere(note.matiereId)}
+                    </span>
                   </td>
-                  <td className="px-4 py-2.5 text-slate-600">
+                  <td
+                    className="px-4 py-2.5 text-slate-600"
+                    data-vide={nomTrimestre(note.trimestreId) ? undefined : ""}
+                  >
                     {nomTrimestre(note.trimestreId) ?? "—"}
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="case-valeur px-4 py-2.5 tabular-nums">
                     <span
-                      className={`inline-flex rounded-lg px-2 py-0.5 text-xs font-bold ${badgeNoteColor(note.valeur)}`}
+                      className={`inline-flex whitespace-nowrap rounded-lg px-2 py-0.5 text-sm font-bold ${badgeNoteColor(note.valeur)}`}
                     >
                       {note.valeur.toLocaleString("fr-FR", {
                         minimumFractionDigits: 2,
@@ -604,10 +616,10 @@ export function ListeNotes() {
                       / 20
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums text-slate-600">
+                  <td className="case-coefficient px-4 py-2.5 tabular-nums text-slate-600">
                     {note.coefficient.toLocaleString("fr-FR")}
                   </td>
-                  <td className="px-4 py-2.5 capitalize text-slate-600">
+                  <td className="case-type px-4 py-2.5 capitalize text-slate-600">
                     {note.typeEvaluation}
                   </td>
                   <td className="px-4 py-2.5">
@@ -621,20 +633,23 @@ export function ListeNotes() {
                       {provenances[note.id] ? "Officielle" : "Personnelle"}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums text-slate-600">
+                  <td className="case-date px-4 py-2.5 tabular-nums text-slate-600">
                     {formatDate.format(new Date(note.dateEvaluation))}
                   </td>
-                  <td className="px-4 py-2.5 text-slate-600">
+                  <td
+                    className="case-commentaire px-4 py-2.5 text-slate-600"
+                    data-vide={note.commentaire ? undefined : ""}
+                  >
                     {note.commentaire ?? "—"}
                   </td>
                   {!liaisonScolaireActive ? (
-                    <td className="px-4 py-2.5 print:hidden">
+                    <td className="case-actions px-4 py-2.5 print:hidden">
                       {!provenances[note.id] ? (
                         <button
                           type="button"
                           aria-label={`Supprimer la note de ${nomMatiere(note.matiereId)} du ${formatDate.format(new Date(note.dateEvaluation))}`}
                           onClick={() => ouvrirConfirmationSuppression(note)}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-50 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Supprimer</span>
