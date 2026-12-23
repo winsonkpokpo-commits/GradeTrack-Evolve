@@ -11,6 +11,7 @@ from app.core.errors import AppError
 from app.routers import (
     admin_onboarding,
     annee_scolaire,
+    bulletin,
     carnet,
     compte,
     etude,
@@ -72,6 +73,8 @@ def create_app() -> FastAPI:
     application.include_router(equipe_direction.router)
     application.include_router(evaluation.router)
     application.include_router(moyenne.router)
+    application.include_router(bulletin.router)
+    application.include_router(bulletin.famille)
     application.include_router(liste_classe.router)
     application.include_router(code_classe.router)
     application.include_router(classe.router)

@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { AlertTriangle, Minus, TrendingDown, TrendingUp } from "lucide-react";
 
+import { MesBulletins } from "@/components/school/mes-bulletins";
 import {
   fetchEnfantsSuivis,
   fetchNotesEnfant,
@@ -165,6 +166,8 @@ export function ParentFollowup() {
           </div>
         ) : null}
       </div>
+
+      <MesBulletins eleveId={selectedId} key={selectedId} />
 
       {notesDe !== selectedId ? (
         <p className="text-sm text-slate-500" role="status">Chargement des notes…</p>

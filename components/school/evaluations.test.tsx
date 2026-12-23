@@ -3,9 +3,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { EvaluationsPanel, periodeDuJour } from "@/components/school/evaluations-panel";
 import { lireNote } from "@/components/school/grille-notes";
+import { compteConnecte, ErreurReseau } from "@/lib/api/client";
 import * as api from "@/lib/api/evaluations";
+import { statistiquesEvaluation } from "@/lib/classe/statistiques";
 
 vi.mock("@/lib/api/evaluations");
+vi.mock("@/lib/api/client", async (original) => ({
+  ...(await original<typeof import("@/lib/api/client")>()),
+  compteConnecte: vi.fn(),
+}));
 
 const evaluation: api.Evaluation = {
   id: "ev-1", matiere_id: "m1", matiere_nom: "Maths", trimestre_id: "t1", trimestre_nom: "T1",
@@ -44,6 +50,13 @@ const taper = (champ: HTMLElement, value: string) => {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  const memoire = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => memoire.get(k) ?? null,
+    setItem: (k: string, v: string) => void memoire.set(k, v),
+    removeItem: (k: string) => void memoire.delete(k),
+  });
+  vi.mocked(compteConnecte).mockResolvedValue("prof-1");
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   vi.mocked(api.fetchEvaluations).mockResolvedValue([evaluation]);
@@ -120,23 +133,96 @@ it("signale une note impossible sans l’envoyer et bloque la publication", asyn
   expect(api.publierEvaluation).not.toHaveBeenCalled();
 });
 
-it("garde les notes en attente après une coupure et les renvoie", async () => {
-  vi.mocked(api.enregistrerNotes).mockRejectedValueOnce(new Error("Réseau coupé."));
+const CLE = "gt:notes:prof-1:ev-1";
+const coupure = () => new ErreurReseau("Impossible de joindre l’API.");
+const envoyees = () => vi.mocked(api.enregistrerNotes).mock.lastCall?.[2];
+
+it("garde les notes sur l’appareil pendant une coupure, puis les envoie au retour du réseau", async () => {
+  vi.mocked(api.enregistrerNotes).mockRejectedValue(coupure());
   afficher();
   const premier = await ouvrir();
   taper(premier, "8");
   fireEvent.blur(premier);
-  expect(await screen.findByText(/1 note\(s\) non enregistrée\(s\) : Réseau coupé/)).toBeInTheDocument();
+  expect(await screen.findByText(/1 note\(s\) en attente.*gardées sur cet appareil/)).toBeInTheDocument();
+  const gardees = localStorage.getItem(CLE)!;
+  expect(JSON.parse(gardees)).toEqual([
+    { inscription_id: "i1", statut: "note", valeur: 8, avant: { statut: null, valeur: null } },
+  ]);
+  expect(gardees).not.toContain("ADJOVI");
+
+  fireEvent.click(screen.getByRole("button", { name: "Publier les notes" }));
+  expect(await screen.findByText(/la publication attend/)).toBeInTheDocument();
+  expect(api.publierEvaluation).not.toHaveBeenCalled();
+
+  vi.mocked(api.enregistrerNotes).mockResolvedValue(undefined);
+  fireEvent(window, new Event("online"));
+  await waitFor(() => expect(localStorage.getItem(CLE)).toBeNull());
+  expect(envoyees()).toEqual([{ inscription_id: "i1", statut: "note", valeur: 8 }]);
+  expect(screen.queryByText(/en attente/)).toBeNull();
+});
+
+it("quitte la grille hors connexion, la rouvre, et envoie plus tard", async () => {
+  vi.mocked(api.enregistrerNotes).mockRejectedValue(coupure());
+  afficher();
+  const premier = await ouvrir();
+  taper(premier, "8");
+  fireEvent.blur(premier);
+  await screen.findByText(/en attente/);
+  vi.mocked(api.fetchNotesEvaluation).mockRejectedValue(coupure());
+  fireEvent.click(screen.getByRole("button", { name: "Retour aux évaluations" }));
+  expect(await screen.findByText(/1 note\(s\) gardée\(s\) sur cet appareil/)).toBeInTheDocument();
+  vi.mocked(api.enregistrerNotes).mockResolvedValue(undefined);
+  expect(await ouvrir()).toHaveValue("8");
+  await waitFor(() => expect(localStorage.getItem(CLE)).toBeNull());
+});
+
+it("envoie à la réouverture, mais demande si la note a changé ailleurs", async () => {
+  const avant = { statut: null, valeur: null };
+  localStorage.setItem(CLE, JSON.stringify([
+    { inscription_id: "i1", statut: "note", valeur: 8, avant },
+    { inscription_id: "i2", statut: "note", valeur: 9, avant },
+  ]));
+  localStorage.setItem("gt:notes:autre:ev-1", JSON.stringify([{ inscription_id: "i1", statut: "note", valeur: 1, avant }]));
+  vi.mocked(api.fetchNotesEvaluation).mockResolvedValue([eleves[0], { ...eleves[1], statut: "note", valeur: 15 }]);
+  afficher();
+  expect(await ouvrir()).toHaveValue("8");
+  await waitFor(() => expect(envoyees()).toEqual([{ inscription_id: "i1", statut: "note", valeur: 8 }]));
   const second = screen.getByLabelText("BIO Koffi");
-  taper(second, "9");
+  expect(second).toHaveValue("9");
+  expect(second).toHaveAccessibleDescription(/a changé depuis \(15\)/);
+  taper(second, "15");
   fireEvent.blur(second);
-  await waitFor(() =>
-    expect(api.enregistrerNotes).toHaveBeenLastCalledWith("c1", "ev-1", [
-      { inscription_id: "i1", statut: "note", valeur: 8 },
-      { inscription_id: "i2", statut: "note", valeur: 9 },
-    ]),
+  await waitFor(() => expect(localStorage.getItem(CLE)).toBeNull());
+  expect(api.enregistrerNotes).toHaveBeenCalledTimes(1);
+});
+
+it("explique un refus du serveur et permet d’abandonner la saisie", async () => {
+  vi.mocked(api.enregistrerNotes).mockRejectedValue(new Error("Élève parti."));
+  afficher();
+  const premier = await ouvrir();
+  taper(premier, "8");
+  fireEvent.blur(premier);
+  expect(await screen.findByText(/1 note\(s\) non enregistrée\(s\) : Élève parti/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Abandonner ces notes" }));
+  await waitFor(() => expect(screen.getByLabelText("ADJOVI Awa")).toHaveValue(""));
+  expect(localStorage.getItem(CLE)).toBeNull();
+});
+
+it("calcule les résultats sans confondre absents, dispensés et zéros", async () => {
+  const n = (statut: api.StatutNote | null, valeur: number | null = null) => ({ statut, valeur });
+  const s = statistiquesEvaluation(
+    [n("note", 0), n("note", 5), n("note", 10), n("note", 20), n("absent"), n("dispense"), n(null)], 20,
   );
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull());
+  expect(s).toMatchObject({ presents: 4, absents: 1, dispenses: 1, moyenne: 8.75, moyenneAvecAbsents: 7, max: 20, min: 0, sousLaMoyenne: 2 });
+  expect(s.tranches.map((t) => t.nombre)).toEqual([1, 1, 1, 1]);
+  expect(statistiquesEvaluation([n("absent")], 20)).toMatchObject({ moyenne: null, moyenneAvecAbsents: 0, max: null });
+
+  vi.mocked(api.fetchNotesEvaluation).mockResolvedValue([{ ...eleves[0], statut: "note", valeur: 12 }, { ...eleves[1], statut: "absent" }]);
+  afficher();
+  await ouvrir();
+  const resultats = screen.getByRole("region", { name: "Résultats de la classe" });
+  expect(resultats).toHaveTextContent("1 élève a composé · 1 absent");
+  expect(resultats).toHaveTextContent("Moyenne12/206/20 avec les absents à 0");
 });
 
 it("demande avant de marquer absents les élèves sans note, puis publie", async () => {

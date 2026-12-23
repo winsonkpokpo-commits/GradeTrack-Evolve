@@ -19,6 +19,7 @@ _MESSAGES = {
     "attribution_reservee": "Seule l'administration attribue les matières aux professeurs.",
     "professeur_hors_classe": "Ce professeur n'enseigne pas dans cette classe.",
     "annee_close": "L'année de cette classe est close : elle se consulte, mais ne se modifie plus.",
+    "periode_close": "Les bulletins de cette période sont clos. La direction peut la rouvrir pour corriger.",
     "evaluation_introuvable": "Cette évaluation n'existe plus. Actualisez la page.",
     "evaluation_invalide": "Évaluation invalide. Vérifiez le type, la date et le barème (1 à 100).",
     "matiere_hors_referentiel": "Cette matière ne fait pas partie du référentiel de la classe.",

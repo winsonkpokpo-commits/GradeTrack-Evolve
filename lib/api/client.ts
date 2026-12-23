@@ -15,6 +15,15 @@ async function recupererJeton(): Promise<string> {
   return session.access_token;
 }
 
+/** Le serveur n'a pas répondu : l'action peut être retentée telle quelle. */
+export class ErreurReseau extends Error {}
+
+/** Identifiant du compte connecté, lu sur l'appareil. */
+export async function compteConnecte(): Promise<string | null> {
+  const { data } = await createClient().auth.getSession();
+  return data.session?.user?.id ?? null;
+}
+
 /** Appel authentifié de l'API FastAPI avec gestion des erreurs normalisées. */
 export async function appelApi<T>(
   chemin: string,
@@ -35,7 +44,7 @@ export async function appelApi<T>(
     });
   } catch (erreur) {
     if (erreur instanceof TypeError) {
-      throw new Error(
+      throw new ErreurReseau(
         `Impossible de joindre l’API à ${API_BASE_URL}. Vérifiez que FastAPI est démarré, que NEXT_PUBLIC_API_URL est correcte et que CORS autorise l’origine du site.`,
       );
     }

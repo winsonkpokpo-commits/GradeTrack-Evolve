@@ -50,7 +50,8 @@ export type AnomalieMoyenne = {
   rang: number;
   matiere_id: string;
   matiere: string;
-  manque: TypeEvaluation[];
+  /** « note » : la conduite n'a besoin que d'une seule note. */
+  manque: (TypeEvaluation | "note")[];
   eleves_sans_saisie: number;
 };
 

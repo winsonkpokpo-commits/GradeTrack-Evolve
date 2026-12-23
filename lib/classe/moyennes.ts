@@ -34,6 +34,7 @@ const MANQUES = {
   interrogation: "aucune interrogation",
   devoir: "aucun devoir",
   composition: "pas de composition",
+  note: "aucune note",
 } as const;
 
 /** « aucune interrogation, pas de composition » */

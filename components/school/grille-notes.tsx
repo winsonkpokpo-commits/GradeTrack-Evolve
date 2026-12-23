@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { StatistiquesEvaluation } from "@/components/school/statistiques-evaluation";
+import { compteConnecte, ErreurReseau } from "@/lib/api/client";
 import {
   enregistrerNotes,
   fetchNotesEvaluation,
@@ -10,6 +12,12 @@ import {
   type SaisieNote,
   type StatutNote,
 } from "@/lib/api/evaluations";
+import {
+  garderNotesEnAttente,
+  lireNotesEnAttente,
+  rapprocher,
+  type NoteEnAttente,
+} from "@/lib/classe/notes-en-attente";
 
 const LIBELLES = { absent: "Absent", dispense: "Dispensé" } as const;
 
@@ -29,12 +37,21 @@ function sans(erreurs: Record<string, string>, cle: string): Record<string, stri
 
 const enTexte = (valeur: number | null) => (valeur === null ? "" : String(valeur).replace(".", ","));
 
+/** Reprise automatique après une coupure, en plus du signal « en ligne » du navigateur. */
+const REPRISE_MS = 20_000;
+
+/** Dernières listes reçues, en mémoire seulement : une grille déjà ouverte se rouvre sans réseau. */
+const dejaLues = new Map<string, NoteEleve[]>();
+
+/** ok : tout est enregistré ; attente : gardé sur l'appareil ; bloque : à corriger d'abord. */
+export type FinSaisie = "ok" | "attente" | "bloque";
+
 type GrilleNotesProps = {
   classeId: string;
   evaluation: Evaluation;
   lectureSeule: boolean;
   /** Donne au parent de quoi terminer l'enregistrement avant de publier. */
-  terminer: React.RefObject<(() => Promise<boolean>) | null>;
+  terminer: React.RefObject<(() => Promise<FinSaisie>) | null>;
   onSaisies: (saisies: number) => void;
 };
 
@@ -51,63 +68,138 @@ export function GrilleNotes({
   const [lignes, setLignes] = useState<NoteEleve[] | null>(null);
   const [textes, setTextes] = useState<Record<string, string>>({});
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
-  const [etat, setEtat] = useState<"repos" | "envoi" | "enregistre" | "echec">("repos");
+  const [etat, setEtat] = useState<"repos" | "envoi" | "enregistre" | "hors-ligne" | "refus">("repos");
   const [erreur, setErreur] = useState<string | null>(null);
   const champs = useRef<(HTMLInputElement | null)[]>([]);
   // Saisies pas encore reçues par le serveur ; la dernière valeur de l'élève gagne.
-  const attente = useRef(new Map<string, SaisieNote>());
-  const envoi = useRef<Promise<boolean> | null>(null);
+  const attente = useRef(new Map<string, NoteEnAttente>());
+  const envoi = useRef<Promise<FinSaisie> | null>(null);
+  const compte = useRef<string | null>(null);
+  const gardees = useRef(true);
+  const [relance, setRelance] = useState(0);
 
-  useEffect(() => {
-    let actif = true;
-    fetchNotesEvaluation(classeId, id)
-      .then((notes) => {
-        if (!actif) return;
-        setLignes(notes);
-        setTextes(Object.fromEntries(notes.map((n) => [n.inscription_id, enTexte(n.valeur)])));
-      })
-      .catch((cause: unknown) => {
-        if (actif) setErreur(cause instanceof Error ? cause.message : "Chargement impossible.");
-      });
-    return () => {
-      actif = false;
-    };
-  }, [classeId, id]);
+  const garder = useCallback(() => {
+    gardees.current =
+      compte.current !== null && garderNotesEnAttente(compte.current, id, [...attente.current.values()]);
+  }, [id]);
 
   // Un seul envoi à la fois : les notes tapées entre-temps partent ensemble au suivant.
-  const envoyer = useCallback((): Promise<boolean> => {
-    envoi.current ??= (async () => {
+  const envoyer = useCallback((): Promise<FinSaisie> => {
+    envoi.current ??= (async (): Promise<FinSaisie> => {
       try {
         while (attente.current.size > 0) {
           const lot = [...attente.current.values()];
           setEtat("envoi");
-          await enregistrerNotes(classeId, id, lot);
+          await enregistrerNotes(
+            classeId,
+            id,
+            lot.map(({ inscription_id, statut, valeur }): SaisieNote => ({ inscription_id, statut, valeur })),
+          );
           for (const note of lot) {
-            if (attente.current.get(note.inscription_id) === note) {
-              attente.current.delete(note.inscription_id);
-            }
+            const suivante = attente.current.get(note.inscription_id);
+            if (suivante === note) attente.current.delete(note.inscription_id);
+            // Le serveur a maintenant cette valeur : c'est elle que remplace la note suivante.
+            else if (suivante) suivante.avant = { statut: note.statut, valeur: note.valeur };
           }
+          garder();
           setErreur(null);
           setEtat("enregistre");
         }
-        return true;
+        return "ok";
       } catch (cause) {
+        const coupure = cause instanceof ErreurReseau;
         setErreur(cause instanceof Error ? cause.message : "Enregistrement impossible.");
-        setEtat("echec");
-        return false;
+        setEtat(coupure ? "hors-ligne" : "refus");
+        return coupure && gardees.current ? "attente" : "bloque";
       } finally {
         envoi.current = null;
       }
     })();
     return envoi.current;
-  }, [classeId, id]);
+  }, [classeId, garder, id]);
+
+  useEffect(() => {
+    let actif = true;
+    void (async () => {
+      try {
+        compte.current = await compteConnecte().catch(() => null);
+        let notes: NoteEleve[];
+        try {
+          notes = await fetchNotesEvaluation(classeId, id);
+          dejaLues.set(id, notes);
+        } catch (cause) {
+          const connues = dejaLues.get(id);
+          if (!(cause instanceof ErreurReseau) || !connues) throw cause;
+          notes = connues;
+        }
+        if (!actif) return;
+        const stockees = compte.current && !lectureSeule ? lireNotesEnAttente(compte.current, id) : [];
+        const { aEnvoyer, conflits } = rapprocher(notes, stockees);
+        const parEleve = new Map(aEnvoyer.map((n) => [n.inscription_id, n]));
+        const suivantes = notes.map((l) => {
+          const note = parEleve.get(l.inscription_id);
+          return note ? { ...l, statut: note.statut, valeur: note.valeur } : l;
+        });
+        setLignes(suivantes);
+        setTextes({
+          ...Object.fromEntries(suivantes.map((n) => [n.inscription_id, enTexte(n.valeur)])),
+          ...Object.fromEntries(
+            conflits.map((n) => [
+              n.inscription_id,
+              n.statut === "absent" ? "a" : n.statut === "dispense" ? "d" : enTexte(n.valeur),
+            ]),
+          ),
+        });
+        setErreurs(
+          Object.fromEntries(
+            conflits.map((n) => {
+              const ligne = notes.find((l) => l.inscription_id === n.inscription_id);
+              const autre =
+                ligne?.statut === "absent" || ligne?.statut === "dispense"
+                  ? LIBELLES[ligne.statut]
+                  : enTexte(ligne?.valeur ?? null) || "aucune note";
+              return [
+                n.inscription_id,
+                `saisie sans connexion, mais la note a changé depuis (${autre}). Touchez le champ et validez la bonne note.`,
+              ];
+            }),
+          ),
+        );
+        attente.current = parEleve;
+        if (conflits.length === 0) garder();
+        if (parEleve.size > 0) {
+          onSaisies(suivantes.filter((l) => l.statut !== null).length);
+          void envoyer();
+        }
+      } catch (cause) {
+        if (actif) setErreur(cause instanceof Error ? cause.message : "Chargement impossible.");
+      }
+    })();
+    return () => {
+      actif = false;
+    };
+    // onSaisies change à chaque rendu du parent : la liste ne se recharge que pour une autre évaluation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classeId, id, lectureSeule, relance]);
+
+  // Après une coupure : dès le retour du réseau, et à intervalle régulier.
+  useEffect(() => {
+    if (etat !== "hors-ligne") return;
+    const reprendre = () => void envoyer();
+    window.addEventListener("online", reprendre);
+    const minuterie = window.setInterval(reprendre, REPRISE_MS);
+    return () => {
+      window.removeEventListener("online", reprendre);
+      window.clearInterval(minuterie);
+    };
+  }, [envoyer, etat]);
 
   useEffect(() => {
     terminer.current = async () => {
       const invalide = Object.keys(erreurs)[0];
       if (invalide) {
         champs.current[lignes?.findIndex((l) => l.inscription_id === invalide) ?? -1]?.focus();
-        return false;
+        return "bloque";
       }
       return envoyer();
     };
@@ -117,8 +209,9 @@ export function GrilleNotes({
   }, [envoyer, erreurs, lignes, terminer]);
 
   useEffect(() => {
+    // Rien à craindre si l'appareil garde les notes : elles partiront à la prochaine ouverture.
     const prevenir = (event: BeforeUnloadEvent) => {
-      if (attente.current.size > 0) event.preventDefault();
+      if (attente.current.size > 0 && !gardees.current) event.preventDefault();
     };
     window.addEventListener("beforeunload", prevenir);
     return () => window.removeEventListener("beforeunload", prevenir);
@@ -142,11 +235,19 @@ export function GrilleNotes({
   function noter(ligne: NoteEleve, statut: StatutNote | null, valeur: number | null) {
     const cle = ligne.inscription_id;
     setErreurs((e) => sans(e, cle));
-    if (ligne.statut === statut && ligne.valeur === valeur) return;
+    if (ligne.statut === statut && ligne.valeur === valeur) {
+      // Conflit tranché en faveur de la note du serveur : la saisie gardée est oubliée.
+      if (erreurs[cle]) garder();
+      return;
+    }
     const suivantes = lignes!.map((l) => (l.inscription_id === cle ? { ...l, statut, valeur } : l));
     setLignes(suivantes);
     onSaisies(suivantes.filter((l) => l.statut !== null).length);
-    attente.current.set(cle, { inscription_id: cle, statut, valeur });
+    dejaLues.set(id, suivantes);
+    // « avant » reste ce que le serveur avait à la première saisie non envoyée.
+    const avant = attente.current.get(cle)?.avant ?? { statut: ligne.statut, valeur: ligne.valeur };
+    attente.current.set(cle, { inscription_id: cle, statut, valeur, avant });
+    garder();
     void envoyer();
   }
 
@@ -198,7 +299,8 @@ export function GrilleNotes({
     enregistre: aCorriger
       ? `Notes valides enregistrées. À corriger : ${aCorriger}.`
       : "Toutes les notes sont enregistrées.",
-    echec: "",
+    "hors-ligne": "",
+    refus: "",
   }[etat];
 
   return (
@@ -275,10 +377,27 @@ export function GrilleNotes({
         })}
       </ol>
       <p role="status" className="text-sm text-slate-700">{messageEtat}</p>
-      {etat === "echec" ? (
+      {etat === "hors-ligne" ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          <p className="flex-1">
+            Pas de connexion : {attente.current.size} note(s) en attente.{" "}
+            {gardees.current
+              ? "Elles sont gardées sur cet appareil et partiront dès le retour du réseau. Vous pouvez continuer."
+              : "Votre navigateur ne permet pas de les garder : ne fermez pas cette page."}
+          </p>
+          <button
+            type="button"
+            onClick={() => void envoyer()}
+            className="min-h-11 rounded-lg border border-amber-800 px-4 font-semibold"
+          >
+            Réessayer
+          </button>
+        </div>
+      ) : null}
+      {etat === "refus" ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
           <p className="flex-1">
-            {attente.current.size} note(s) non enregistrée(s) : {erreur} Gardez cette page ouverte.
+            {attente.current.size} note(s) non enregistrée(s) : {erreur}
           </p>
           <button
             type="button"
@@ -287,8 +406,23 @@ export function GrilleNotes({
           >
             Réessayer
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              attente.current.clear();
+              garder();
+              setErreur(null);
+              setErreurs({});
+              setEtat("repos");
+              setRelance((n) => n + 1);
+            }}
+            className="min-h-11 rounded-lg px-4 font-semibold underline"
+          >
+            Abandonner ces notes
+          </button>
         </div>
       ) : null}
+      <StatistiquesEvaluation lignes={lignes} bareme={bareme} />
     </div>
   );
 }

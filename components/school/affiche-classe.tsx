@@ -63,7 +63,7 @@ export function AfficheClasse({
         <dialog
           ref={dialogue}
           aria-labelledby="affiche-classe-titre"
-          className="affiche-classe modern-dialog m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-900 shadow-2xl"
+          className="imprimable affiche-classe modern-dialog m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-900 shadow-2xl"
         >
           <p className="text-sm font-medium text-slate-700">{etablissementNom}</p>
           <h2 id="affiche-classe-titre" className="text-2xl font-bold">

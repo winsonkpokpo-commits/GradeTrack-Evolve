@@ -83,22 +83,25 @@ dialog.modern-dialog::backdrop {
   }
 }
 
-/* Affiche du QR code d'une classe : seule sur la feuille. */
+/* Affiche du QR code et bulletins : seuls sur la feuille. */
 @media print {
-  body:has(> .affiche-classe[open]) > :not(.affiche-classe) {
+  body:has(> .imprimable[open]) > :not(.imprimable) {
     display: none !important;
   }
 
-  .affiche-classe[open],
-  .affiche-classe[open] * {
+  .imprimable[open],
+  .imprimable[open] * {
     visibility: visible !important;
   }
 
-  .affiche-classe[open] {
+  .imprimable[open] {
     position: static;
     width: 100%;
     max-width: none;
+    height: auto;
     max-height: none;
+    overflow: visible;
+    padding: 0;
     border: 0;
     box-shadow: none;
   }
@@ -107,8 +110,71 @@ dialog.modern-dialog::backdrop {
     max-width: 12cm;
   }
 
-  .affiche-classe .affiche-actions {
+  .imprimable .affiche-actions {
     display: none;
+  }
+}
+
+/* Bulletin : mêmes traits à l'écran et sur le papier. */
+.bulletin {
+  color: #0f172a;
+  background: #fff;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.bulletin-tableau {
+  overflow-x: auto;
+}
+
+.bulletin-tableau table {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+}
+
+.bulletin-tableau th,
+.bulletin-tableau td {
+  border: 1px solid #64748b;
+  padding: 0.25em 0.4em;
+  text-align: center;
+}
+
+.bulletin-tableau tbody th,
+.bulletin-tableau .texte {
+  text-align: left;
+}
+
+.bulletin-tableau thead th {
+  font-weight: 600;
+  background: #f1f5f9;
+  print-color-adjust: exact;
+}
+
+@media print {
+  /* Un bulletin par feuille A4. */
+  .bulletin {
+    break-after: page;
+    padding: 0;
+    border: 0;
+    font-size: 8pt;
+    line-height: 1.25;
+  }
+
+  .bulletin:last-child {
+    break-after: auto;
+  }
+
+  .bulletin > * + * {
+    margin-top: 6pt;
+  }
+
+  .bulletin-tableau {
+    overflow: visible;
+  }
+
+  .bulletin-tableau table {
+    min-width: 0;
   }
 }
 

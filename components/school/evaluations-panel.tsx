@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
-import { GrilleNotes } from "@/components/school/grille-notes";
+import { GrilleNotes, type FinSaisie } from "@/components/school/grille-notes";
 import {
   creerEvaluation,
   fetchEvaluations,
@@ -16,6 +16,8 @@ import {
   type ProfesseurMatiere,
   type TypeEvaluation,
 } from "@/lib/api/evaluations";
+import { compteConnecte } from "@/lib/api/client";
+import { lireNotesEnAttente } from "@/lib/classe/notes-en-attente";
 import type { TrimestreClasse } from "@/lib/api/ecole";
 
 const TYPES: { id: TypeEvaluation; label: string }[] = [
@@ -90,7 +92,8 @@ export function EvaluationsPanel({
   const [journal, setJournal] = useState<ChangementNote[] | null>(null);
   const dialogue = useRef<HTMLDialogElement>(null);
   const titreGrille = useRef<HTMLHeadingElement>(null);
-  const terminer = useRef<(() => Promise<boolean>) | null>(null);
+  const terminer = useRef<(() => Promise<FinSaisie>) | null>(null);
+  const [compte, setCompte] = useState<string | null>(null);
   const ouverte = evaluations?.find((e) => e.id === ouverteId) ?? null;
 
   const charger = useCallback(async () => {
@@ -100,6 +103,10 @@ export function EvaluationsPanel({
   useEffect(() => {
     charger().catch((cause: unknown) => setErreur(messageErreur(cause)));
   }, [charger]);
+
+  useEffect(() => {
+    compteConnecte().then(setCompte, () => undefined);
+  }, []);
 
   useEffect(() => {
     if (ouverteId) titreGrille.current?.focus();
@@ -155,10 +162,15 @@ export function EvaluationsPanel({
     dialogue.current?.showModal();
   }
 
-  /** Attend l'enregistrement des notes ; signale celles qui le bloquent. */
-  async function notesEnregistrees(): Promise<boolean> {
-    if (!terminer.current || (await terminer.current())) return true;
-    setErreur("Corrigez ou enregistrez d’abord les notes signalées.");
+  /** Attend l'enregistrement des notes ; signale celles qui le bloquent. Hors connexion, seule la sortie est permise. */
+  async function notesEnregistrees(sortie = false): Promise<boolean> {
+    const fin = terminer.current ? await terminer.current() : "ok";
+    if (fin === "ok" || (sortie && fin === "attente")) return true;
+    setErreur(
+      fin === "attente"
+        ? "Pas de connexion : la publication attend que toutes les notes soient envoyées."
+        : "Corrigez ou enregistrez d’abord les notes signalées.",
+    );
     return false;
   }
 
@@ -197,7 +209,7 @@ export function EvaluationsPanel({
   }
 
   async function fermer() {
-    if (!(await notesEnregistrees())) return;
+    if (!(await notesEnregistrees(true))) return;
     setErreur(null);
     setStatut(null);
     setFormulaire(null);
@@ -437,7 +449,9 @@ export function EvaluationsPanel({
             <p className="text-sm text-slate-700">Aucune évaluation pour cette classe.</p>
           ) : (
             <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
-              {evaluations.map((e) => (
+              {evaluations.map((e) => {
+                const enAttente = compte ? lireNotesEnAttente(compte, e.id).length : 0;
+                return (
                 <li key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <div className="min-w-48 flex-1">
                     <p className="font-semibold text-slate-900">{e.matiere_nom} — {e.titre}</p>
@@ -445,6 +459,11 @@ export function EvaluationsPanel({
                       {e.trimestre_nom} · {dateCourte(e.date_evaluation)} · {e.saisies}/{e.effectif} élèves saisis
                       {e.absents > 0 ? ` · ${e.absents} absent(s)` : ""}
                     </p>
+                    {enAttente > 0 ? (
+                      <p className="text-sm font-semibold text-amber-900">
+                        {enAttente} note(s) gardée(s) sur cet appareil : ouvrez l’évaluation pour les envoyer.
+                      </p>
+                    ) : null}
                   </div>
                   <span
                     className={`rounded-full px-3 py-1 text-sm font-medium ${
@@ -467,7 +486,8 @@ export function EvaluationsPanel({
                     Ouvrir
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
           <details

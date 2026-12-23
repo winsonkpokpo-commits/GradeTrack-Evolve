@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ParentFollowup } from "@/components/suivi/parent-followup";
 import { fetchEnfantsSuivis, fetchNotesEnfant, type NoteEnfant } from "@/lib/api/suivi";
 
+vi.mock("@/lib/api/bulletins", () => ({ fetchMesBulletins: vi.fn(async () => []) }));
 vi.mock("@/lib/api/suivi", () => ({
   fetchEnfantsSuivis: vi.fn(async () => []),
   fetchNotesEnfant: vi.fn(async () => []),

@@ -65,7 +65,8 @@ class AnomalieMoyenne(BaseModel):
     rang: int
     matiere_id: UUID
     matiere: str
-    manque: list[Literal["interrogation", "devoir", "composition"]]
+    # « note » : la conduite n'a besoin que d'une seule note (0045).
+    manque: list[Literal["interrogation", "devoir", "composition", "note"]]
     eleves_sans_saisie: int
 
 

@@ -57,6 +57,12 @@ def _traduire_erreur_supabase(
     not_found_msg: str,
     bad_request_msg: str = "Requête refusée par la validation scolaire.",
 ) -> NoReturn:
+    if (exc.details or {}).get("upstream_details") == "referentiel_verrouille":
+        raise HTTPException(
+            status_code=409,
+            detail="Une période de cette classe est close : ses matières et coefficients ne changent plus. "
+            "La direction peut rouvrir la période.",
+        ) from exc
     status_code = (exc.details or {}).get("status_code")
     if status_code == 403:
         raise ForbiddenError(forbidden_msg) from exc
@@ -734,10 +740,17 @@ def delete_class_maquette_item(
     )
     if item is None:
         raise NotFoundError(f"Entrée de maquette {item_id} introuvable.")
-    client.delete_rows(
-        "maquette_pedagogique",
-        filters={"id": str(item_id), "classe_id": str(classe_id)},
-    )
+    try:
+        client.delete_rows(
+            "maquette_pedagogique",
+            filters={"id": str(item_id), "classe_id": str(classe_id)},
+        )
+    except UpstreamError as exc:
+        _traduire_erreur_supabase(
+            exc,
+            forbidden_msg="Vous n'êtes pas autorisé à modifier le référentiel de cette classe.",
+            not_found_msg="Entrée de maquette introuvable.",
+        )
 
 
 @router.get(

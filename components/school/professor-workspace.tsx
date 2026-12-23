@@ -49,6 +49,7 @@ import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
 import { EvaluationsPanel } from "@/components/school/evaluations-panel";
 import { ProfesseursMatieresPanel } from "@/components/school/professeurs-matieres-panel";
 import { fetchProfesseursMatieres, type ProfesseurMatiere } from "@/lib/api/evaluations";
+import { BulletinsPanel } from "@/components/school/bulletins-panel";
 import { ClassOverview } from "@/components/school/class-overview";
 import { fonctionDe } from "@/lib/ecole/direction";
 
@@ -93,7 +94,7 @@ export function ProfessorWorkspace({
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[]>([]);
   const [catalogueMatieres, setCatalogueMatieres] = useState<MatiereOption[]>([]);
   const [classeId, setClasseId] = useState("");
-  const [onglet, setOnglet] = useState<"synthese" | "notes" | "referentiel" | "edt">("synthese");
+  const [onglet, setOnglet] = useState<"synthese" | "notes" | "bulletins" | "referentiel" | "edt">("synthese");
 
   const [eleves, setEleves] = useState<EleveClasse[]>([]);
   const [maquette, setMaquette] = useState<MaquetteItem[]>([]);
@@ -592,6 +593,7 @@ export function ProfessorWorkspace({
             {[
               { id: "synthese" as const, label: "Vue d’ensemble" },
               { id: "notes" as const, label: "Notes officielles & Élèves" },
+              { id: "bulletins" as const, label: "Bulletins" },
               { id: "referentiel" as const, label: "Référentiel & Équipe" },
               { id: "edt" as const, label: "Emploi du temps officiel" },
             ].map((tab) => (
@@ -635,6 +637,18 @@ export function ProfessorWorkspace({
             </div>
           ) : null}
 
+          {onglet === "bulletins" ? (
+            <div role="tabpanel" aria-labelledby="onglet-prof-bulletins">
+              <BulletinsPanel
+                classeId={classeId}
+                key={classeId}
+                lectureSeule={lectureSeule}
+                onSaisir={() => setOnglet("notes")}
+                trimestres={trimestres}
+              />
+            </div>
+          ) : null}
+
           {/* Onglet 1 : Notes officielles & Élèves */}
           {onglet === "notes" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-notes" className="space-y-6">
@@ -655,7 +669,7 @@ export function ProfessorWorkspace({
                   Notes saisies avant les évaluations
                 </h2>
                 <p className="mt-1 text-sm text-slate-700">
-                  Elles comptent toujours dans les moyennes. Pour les remplacer, le professeur de la matière crée l’évaluation, puis les supprime ici.
+                  Elles ne comptent pas dans les moyennes officielles. Pour les remplacer, le professeur de la matière crée l’évaluation, puis les supprime ici.
                 </p>
                   <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-xs">

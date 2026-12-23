@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { MesBulletins } from "@/components/school/mes-bulletins";
 import { RejoindreClasse } from "@/components/school/rejoindre-classe";
 import { SchoolConsentPanel } from "@/components/school/school-consent-panel";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
@@ -43,7 +44,12 @@ export default async function EcolePage({
       currentStudentPage={mode === "eleve" ? "school" : undefined}
     >
       <div className="space-y-6">
-        {mode === "eleve" ? <RejoindreClasse codeInitial={lireCodeClasse((await searchParams).classe)} /> : null}
+        {mode === "eleve" ? (
+          <>
+            <MesBulletins />
+            <RejoindreClasse codeInitial={lireCodeClasse((await searchParams).classe)} />
+          </>
+        ) : null}
         <SchoolConsentPanel mode={mode} />
       </div>
     </WorkspaceShell>
