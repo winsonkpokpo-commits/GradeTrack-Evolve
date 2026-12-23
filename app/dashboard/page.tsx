@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 
+import { FilNouveautes } from "@/components/suivi/fil-nouveautes";
 import { ProgressionDashboard } from "@/components/dashboard/progression-dashboard";
 import { RevisionsDuJourCard } from "@/components/revision/review-session";
+import { MonCahier } from "@/components/school/mon-cahier";
 import { MaitrisePanel } from "@/components/dashboard/maitrise-panel";
 import { RecommandationsPanel } from "@/components/dashboard/recommandations-panel";
 import { FamilyLinksPanel } from "@/components/dashboard/family-links-panel";
@@ -29,6 +31,8 @@ export default async function DashboardPage() {
     >
       <div className="space-y-6">
         <RevisionsDuJourCard />
+        <MonCahier />
+        <FilNouveautes lien={{ href: "/ecole", texte: "Voir mes bulletins et mes absences" }} />
         <MaitrisePanel />
         <ProgressionDashboard />
         <RecommandationsPanel />

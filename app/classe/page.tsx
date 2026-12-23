@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { AnnoncesPanel } from "@/components/school/annonces-panel";
 import { ProfessorWorkspace } from "@/components/school/professor-workspace";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
@@ -22,7 +23,10 @@ export default async function ClassePage() {
       quickActionHref="/ecole"
       quickActionLabel="Invitations scolaires"
     >
-      <ProfessorWorkspace />
+      <div className="space-y-6">
+        <AnnoncesPanel />
+        <ProfessorWorkspace />
+      </div>
     </WorkspaceShell>
   );
 }

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { FilNouveautes } from "@/components/suivi/fil-nouveautes";
 import { ParentFollowup } from "@/components/suivi/parent-followup";
 import { ParentInvitationClaim } from "@/components/auth/parent-invitation-claim";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
@@ -21,6 +22,7 @@ export default async function SuiviPage() {
     >
       <div className="space-y-6">
         <ParentInvitationClaim role="parent" />
+        <FilNouveautes />
         <ParentFollowup />
       </div>
     </WorkspaceShell>

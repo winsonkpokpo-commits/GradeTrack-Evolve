@@ -5,6 +5,7 @@ import { AlertTriangle, Minus, TrendingDown, TrendingUp } from "lucide-react";
 
 import { MesAbsences } from "@/components/school/mes-absences";
 import { MesBulletins } from "@/components/school/mes-bulletins";
+import { MonCahier } from "@/components/school/mon-cahier";
 import {
   fetchEnfantsSuivis,
   fetchNotesEnfant,
@@ -168,6 +169,7 @@ export function ParentFollowup() {
         ) : null}
       </div>
 
+      <MonCahier complet eleveId={selectedId} key={`cahier-${selectedId}`} />
       <MesBulletins eleveId={selectedId} key={`bulletins-${selectedId}`} />
       <MesAbsences eleveId={selectedId} key={`absences-${selectedId}`} />
 

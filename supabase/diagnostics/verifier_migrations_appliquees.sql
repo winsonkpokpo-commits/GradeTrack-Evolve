@@ -1,4 +1,4 @@
--- Diagnostic en lecture seule : indique, pour chaque migration 0001-0046,
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0048,
 -- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
 -- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
 -- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
@@ -67,6 +67,8 @@ from (values
     ('0043', to_regclass('public.professeur_matiere') is not null and to_regprocedure('public.attribuer_matieres(uuid, jsonb)') is not null, 'professeur de chaque matiere'),
     ('0044', to_regprocedure('public.moyennes_classe(uuid, integer)') is not null, 'moyennes officielles et rangs'),
     ('0045', to_regclass('public.bulletin') is not null and to_regprocedure('public.mes_bulletins(uuid)') is not null, 'bulletins et conseil de classe'),
-    ('0046', to_regclass('public.appel_absence') is not null and to_regprocedure('public.mes_absences(uuid)') is not null, 'appel et absences')
+    ('0046', to_regclass('public.appel_absence') is not null and to_regprocedure('public.mes_absences(uuid)') is not null, 'appel et absences'),
+    ('0047', to_regprocedure('public.mes_nouveautes()') is not null, 'fil de nouveautes'),
+    ('0048', to_regclass('public.annonce') is not null and to_regprocedure('public.mon_cahier(uuid)') is not null, 'cahier de texte, documents et annonces')
 ) as v(migration, present, verifie)
 order by migration;

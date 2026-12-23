@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { PlanificationPanel } from "@/components/dashboard/planification-panel";
+import { MonCahier } from "@/components/school/mon-cahier";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
@@ -19,7 +20,10 @@ export default async function PlanificationPage() {
       userEmail={user.email}
       currentStudentPage="planification"
     >
-      <PlanificationPanel />
+      <div className="space-y-6">
+        <MonCahier />
+        <PlanificationPanel />
+      </div>
     </WorkspaceShell>
   );
 }

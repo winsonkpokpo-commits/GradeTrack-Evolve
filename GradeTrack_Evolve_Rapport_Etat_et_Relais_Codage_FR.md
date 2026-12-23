@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0046` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0048` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -43,8 +43,14 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Pack établissement (E4, commencé)** : appel et absences (`0046`, `backend/app/routers/appel.py`, `components/school/appel-panel.tsx`, `absences-ecole.tsx`, `mes-absences.tsx`). L’appel n’enregistre que les absents et les retards ; un appel sans ligne veut dire « tous présents ». Il est fait par le professeur pour sa matière (7 jours en arrière au plus) ou par la vie scolaire (directeur, censeur, surveillant), qui seule justifie : c’est le seul droit d’écriture du surveillant. Le bulletin reprend les heures d’absence (retards exclus, arrondies à l’heure) sauf saisie du conseil ; une période close verrouille ses appels. L’élève et ses parents liés voient les absences dès l’appel. Limite : pas d’appel hors connexion ; la saisie reste à l’écran si l’envoi échoue.
 
+**Fil de nouveautés (E5, commencé)** : `0047`, `backend/app/routers/nouveaute.py`, `components/suivi/fil-nouveautes.tsx`, sur le tableau de bord de l’élève et le suivi parent. Notes publiées ou corrigées, absences groupées par jour et bulletins publiés des 60 derniers jours (40 au plus). Le fil est calculé à la lecture, rien n’est recopié : ce que l’école retire disparaît. Seule la date de dernière lecture est gardée (`nouveaute_lue`) ; afficher le fil le marque lu. Pas encore d’e-mail : service gratuit et accord du parent à décider.
+
+**Cahier de texte, documents et annonces (E4 terminé, E5 en cours)** : `0048`, `backend/app/routers/cahier.py`, `lib/classe/cahier.ts`, `components/school/cahier-panel.tsx` (professeur), `mon-cahier.tsx` (élève et parent), `annonces-panel.tsx` (direction, lecture par les professeurs), `pastille-matiere.tsx` (couleur et icône par matière). Une séance par matière et par jour, écrite par le seul professeur de la matière. L’élève peut cocher un travail ; si l’énoncé change, la coche tombe. Un document (lien ou texte) s’ajoute au carnet de la matière. Annonces du directeur et du censeur : école, niveau ou classe. Travail et annonces entrent dans le fil.
+
+**Portée décidée par l’utilisateur (23 décembre 2026)** : compléter toute la roadmap (E4 à E8) sur l’hébergement gratuit, avec des données fictives ; pas de pilote réel sans financement. Les écrans doivent être très visuels et intuitifs.
+
 **Reste à faire** :
-1. Déployer l'API sur Render, essayer un bulletin complet et un appel ; ensuite les nouveautés pour les parents, puis le cahier de texte.
+1. Déployer l'API sur Render ; ensuite élèves à surveiller, quiz de classe, exports et supervision.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

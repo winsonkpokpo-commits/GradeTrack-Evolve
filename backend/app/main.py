@@ -13,6 +13,7 @@ from app.routers import (
     annee_scolaire,
     appel,
     bulletin,
+    cahier,
     carnet,
     compte,
     etude,
@@ -27,6 +28,7 @@ from app.routers import (
     famille,
     matiere,
     note,
+    nouveaute,
     planification,
     recommandation,
     ressource,
@@ -74,6 +76,8 @@ def create_app() -> FastAPI:
     application.include_router(equipe_direction.router)
     application.include_router(evaluation.router)
     application.include_router(moyenne.router)
+    application.include_router(nouveaute.router)
+    application.include_router(cahier.router)
     application.include_router(appel.router)
     application.include_router(bulletin.router)
     application.include_router(bulletin.famille)

@@ -50,6 +50,7 @@ import { EvaluationsPanel } from "@/components/school/evaluations-panel";
 import { ProfesseursMatieresPanel } from "@/components/school/professeurs-matieres-panel";
 import { fetchProfesseursMatieres, type ProfesseurMatiere } from "@/lib/api/evaluations";
 import { AppelPanel } from "@/components/school/appel-panel";
+import { CahierPanel } from "@/components/school/cahier-panel";
 import { BulletinsPanel } from "@/components/school/bulletins-panel";
 import { ClassOverview } from "@/components/school/class-overview";
 import { fonctionDe } from "@/lib/ecole/direction";
@@ -95,7 +96,7 @@ export function ProfessorWorkspace({
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[]>([]);
   const [catalogueMatieres, setCatalogueMatieres] = useState<MatiereOption[]>([]);
   const [classeId, setClasseId] = useState("");
-  const [onglet, setOnglet] = useState<"synthese" | "appel" | "notes" | "bulletins" | "referentiel" | "edt">("synthese");
+  const [onglet, setOnglet] = useState<"synthese" | "appel" | "cahier" | "notes" | "bulletins" | "referentiel" | "edt">("synthese");
 
   const [eleves, setEleves] = useState<EleveClasse[]>([]);
   const [maquette, setMaquette] = useState<MaquetteItem[]>([]);
@@ -594,6 +595,7 @@ export function ProfessorWorkspace({
             {[
               { id: "synthese" as const, label: "Vue d’ensemble" },
               { id: "appel" as const, label: "Appel" },
+              { id: "cahier" as const, label: "Cahier de texte" },
               { id: "notes" as const, label: "Notes officielles & Élèves" },
               { id: "bulletins" as const, label: "Bulletins" },
               { id: "referentiel" as const, label: "Référentiel & Équipe" },
@@ -642,6 +644,12 @@ export function ProfessorWorkspace({
           {onglet === "appel" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-appel">
               <AppelPanel classeId={classeId} key={classeId} />
+            </div>
+          ) : null}
+
+          {onglet === "cahier" ? (
+            <div role="tabpanel" aria-labelledby="onglet-prof-cahier">
+              <CahierPanel classeId={classeId} key={classeId} />
             </div>
           ) : null}
 

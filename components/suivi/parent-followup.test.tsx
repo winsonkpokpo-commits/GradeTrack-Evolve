@@ -6,6 +6,9 @@ import { fetchEnfantsSuivis, fetchNotesEnfant, type NoteEnfant } from "@/lib/api
 
 vi.mock("@/lib/api/bulletins", () => ({ fetchMesBulletins: vi.fn(async () => []) }));
 vi.mock("@/lib/api/appel", () => ({ fetchMesAbsences: vi.fn(async () => []) }));
+vi.mock("@/lib/api/cahier", () => ({
+  fetchMonCahier: vi.fn(async () => ({ travaux: [], seances: [], documents: [] })),
+}));
 vi.mock("@/lib/api/suivi", () => ({
   fetchEnfantsSuivis: vi.fn(async () => []),
   fetchNotesEnfant: vi.fn(async () => []),
