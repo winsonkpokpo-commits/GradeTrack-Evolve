@@ -92,7 +92,7 @@ Objectif : produire les bulletins de la classe sans recopier une seule note.
 
 1. **Notifications au parent** : nouvelle note publiée, absence, bulletin disponible, travail à faire. Par e-mail d’abord (gratuit) ; SMS ou WhatsApp plus tard (payant, voir Décisions).
 2. **Annonces** de l’établissement à une classe, un niveau ou tout l’établissement.
-3. **Messagerie encadrée** professeur ↔ parent, liée à un élève, sans échange de numéros, avec l’historique visible par l’administration.
+3. **Messagerie encadrée** professeur ↔ parent, liée à un élève, sans échange de numéros. La direction ne lit que les messages signalés, avec les 3 qui les précèdent (règle validée par l’utilisateur).
 4. **Plusieurs parents par élève** et **un parent pour plusieurs enfants** dans des établissements différents, déjà en partie possible, à finaliser.
 
 ## E6 — Pédagogie augmentée par l’IA

@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0049` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0050` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -54,8 +54,13 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - Quiz : proposé par l’IA à partir du seul texte du cours (10 propositions par jour et par professeur), relu, puis envoyé par le professeur de la matière. Une seule copie par élève, corrigée en base ; les bonnes réponses ne sont transmises qu’après. Jamais compté dans la moyenne.
 - Résultats : questions les plus ratées d’abord. « À réexpliquer » sous 50 % de réussite, « Fragile » sous 75 %.
 
+**Messagerie professeur-parent (E5)** : `0050`, `backend/app/routers/messagerie.py`, `lib/api/messagerie.ts`, `components/messagerie/`, pages `/suivi/messages` et `/classe/messages`, `components/school/signalements.tsx` (direction).
+- Une conversation par élève, parent (lien actif) et professeur actuel de sa classe. Lien retiré ou professeur parti : lecture seule pour le professeur, et pour le parent tant que son lien est actif.
+- Le destinataire peut signaler un message : le directeur et le censeur le lisent avec les 3 précédents, rien d’autre. L’auteur n’est pas prévenu. Nul ne traite un signalement qui le concerne.
+- 30 messages par jour, par personne et par conversation. Actualisation toutes les 20 secondes quand la page est affichée. Supprimer son compte efface ses échanges.
+
 **Reste à faire** :
-1. Déployer l’API sur Render ; ensuite messagerie professeur-parent, exports et supervision.
+1. Déployer l’API sur Render ; ensuite exports et supervision.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

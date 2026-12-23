@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { LienMessages } from "@/components/messagerie/lien-messages";
 import { FilNouveautes } from "@/components/suivi/fil-nouveautes";
 import { ParentFollowup } from "@/components/suivi/parent-followup";
 import { ParentInvitationClaim } from "@/components/auth/parent-invitation-claim";
@@ -22,6 +23,7 @@ export default async function SuiviPage() {
     >
       <div className="space-y-6">
         <ParentInvitationClaim role="parent" />
+        <LienMessages href="/suivi/messages" texte="Écrire à un professeur" />
         <FilNouveautes />
         <ParentFollowup />
       </div>

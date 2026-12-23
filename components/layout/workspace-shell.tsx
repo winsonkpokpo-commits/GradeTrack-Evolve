@@ -10,6 +10,7 @@ import {
   GraduationCap,
   LogOut,
   Menu,
+  MessageCircle,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -29,6 +30,7 @@ import {
   StudentTabBar,
   type StudentPage,
 } from "@/components/dashboard/student-navigation";
+import { useNonLus } from "@/components/messagerie/non-lus";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { SchoolRealtimeListener } from "@/components/realtime/school-realtime-listener";
 
@@ -61,11 +63,15 @@ function getSecondaryNavLinks(role: UserRole): SecondaryNavLink[] {
   if (role === "professeur") {
     return [
       { href: "/classe", label: "Espace professeur", icon: Users },
+      { href: "/classe/messages", label: "Messages", icon: MessageCircle },
       { href: "/ecole", label: "Gestion scolaire", icon: GraduationCap },
     ];
   }
   if (role === "parent") {
-    return [{ href: "/suivi", label: "Suivi enfant", icon: Users }];
+    return [
+      { href: "/suivi", label: "Suivi enfant", icon: Users },
+      { href: "/suivi/messages", label: "Messages", icon: MessageCircle },
+    ];
   }
   if (role === "admin_systeme") {
     return [{ href: "/admin", label: "Supervision système", icon: ShieldCheck }];
@@ -124,6 +130,7 @@ export function WorkspaceShell({
     };
   }, [role, hideSidebarNav]);
 
+  const nonLus = useNonLus((role === "professeur" || role === "parent") && !hideSidebarNav);
   const secondaryLinks = getSecondaryNavLinks(role);
   const isSchoolMode = activeLinks.length > 0;
 
@@ -267,6 +274,12 @@ export function WorkspaceShell({
                             aria-hidden="true"
                           />
                           {!isCompact ? <span className="truncate">{label}</span> : null}
+                          {nonLus && href.endsWith("/messages") ? (
+                            <span className="ml-auto rounded-full bg-cyan-300 px-2 py-0.5 text-xs font-bold text-slate-950">
+                              {nonLus}{" "}
+                              <span className="sr-only">non lu{nonLus > 1 ? "s" : ""}</span>
+                            </span>
+                          ) : null}
                         </Link>
                       </li>
                     );
