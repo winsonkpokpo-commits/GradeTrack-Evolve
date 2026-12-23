@@ -20,16 +20,16 @@ const trimestres = [
   { id: "t1", classe_id: "c1", nom: "T1", date_debut: "2026-09-14", date_fin: "2026-12-20" },
   { id: "t2", classe_id: "c1", nom: "T2", date_debut: "2027-01-05", date_fin: "2027-03-31" },
 ];
-const maquette = [{
-  id: "q1", etablissement_id: "e1", classe_id: "c1", matiere_id: "m1", matiere_nom: "Maths",
-  coefficient: 2, objectifs: null, annee_scolaire: null,
-}];
+const matieres: api.ProfesseurMatiere[] = [
+  { matiere_id: "m1", matiere_nom: "Maths", professeur_id: "p1", professeur_nom: "Prof TEST", a_moi: true },
+  { matiere_id: "m2", matiere_nom: "SVT", professeur_id: "p2", professeur_nom: "Autre TEST", a_moi: false },
+];
 const onNotesPubliees = vi.fn();
 
-const afficher = (lectureSeule = false) =>
+const afficher = (lectureSeule = false, liste = matieres) =>
   render(
     <EvaluationsPanel
-      classeId="c1" lectureSeule={lectureSeule} maquette={maquette}
+      classeId="c1" lectureSeule={lectureSeule} matieres={liste}
       onNotesPubliees={onNotesPubliees} trimestres={trimestres}
     />,
   );
@@ -72,6 +72,7 @@ it("crée une évaluation puis ouvre la grille", async () => {
   vi.mocked(api.creerEvaluation).mockResolvedValue({ id: "ev-1" });
   afficher();
   fireEvent.click(await screen.findByRole("button", { name: "Nouvelle évaluation" }));
+  expect(screen.queryByRole("option", { name: "SVT" })).toBeNull();
   fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-10-01" } });
   fireEvent.change(screen.getByLabelText("Période"), { target: { value: "t1" } });
   fireEvent.submit(screen.getByRole("form", { name: "Nouvelle évaluation" }));
@@ -174,4 +175,13 @@ it("reste consultable en lecture seule, historique compris", async () => {
   expect(screen.queryByRole("button", { name: "Nouvelle évaluation" })).toBeNull();
   expect(await ouvrir()).toHaveAttribute("readonly");
   expect(screen.queryByRole("button", { name: "Publier les notes" })).toBeNull();
+});
+
+it("laisse la direction et les collègues consulter sans modifier", async () => {
+  afficher(false, matieres.map((m) => ({ ...m, a_moi: false })));
+  expect(await screen.findByText(/Aucune matière ne vous est attribuée/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Nouvelle évaluation" })).toBeNull();
+  expect(await ouvrir()).toHaveAttribute("readonly");
+  expect(screen.getByText(/seul le professeur de la matière \(Prof TEST\)/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Supprimer" })).toBeNull();
 });

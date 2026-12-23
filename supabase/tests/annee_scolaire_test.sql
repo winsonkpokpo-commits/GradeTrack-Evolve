@@ -28,6 +28,9 @@ insert into public.professeur_classe (professeur_id, classe_id, etablissement_id
 insert into public.maquette_pedagogique (etablissement_id, classe_id, matiere_id, coefficient)
 select 'd3810000-0000-4000-8000-000000000001', 'd3820000-0000-4000-8000-000000000001', m.id, 3
   from public.matiere m where m.code = 'MAT';
+insert into public.professeur_matiere (classe_id, matiere_id, professeur_id)
+select 'd3820000-0000-4000-8000-000000000001', m.id, 'd3830000-0000-4000-8000-000000000002'
+  from public.matiere m where m.code = 'MAT';
 insert into public.liaison_eleve_etablissement (id, eleve_id, etablissement_id, statut)
 select ('d3840000-0000-4000-8000-00000000000' || right(e.utilisateur_id::text, 1))::uuid, e.id,
        'd3810000-0000-4000-8000-000000000001', 'actif'
@@ -127,6 +130,7 @@ begin
         and (select count(*) = 3 from public.lister_classes_scolaires_gerees() c where c.annee_close));
     perform pg_temp.verifier('4 matieres', (select m.coefficient = 3 from public.maquette_pedagogique m where m.classe_id = v_nouvelle_6));
     perform pg_temp.verifier('4 principal', (select l.est_principal from public.lister_professeurs_classe(v_nouvelle_6) l));
+    perform pg_temp.verifier('4 prof de la matiere', (select l.professeur_id = 'd3830000-0000-4000-8000-000000000002' from public.lister_professeurs_matieres(v_nouvelle_6) l));
     perform pg_temp.verifier('4 periodes', (select count(*) = 2 from public.trimestre t where t.classe_id = v_nouvelle_6 and t.date_debut >= '2027-09-13'));
     perform pg_temp.verifier('4 S en 5e', (select array_agg(l.inscription_id is not null and l.email = 't38-3@test.local') = '{t}' from public.lister_eleves_classe_scolaire(v_nouvelle_5) l));
     perform pg_temp.verifier('4 R en 6e', (select array_agg(l.email) = '{t38-4@test.local}' from public.lister_eleves_classe_scolaire(v_nouvelle_6) l));

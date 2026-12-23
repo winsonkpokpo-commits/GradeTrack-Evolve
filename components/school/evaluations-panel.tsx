@@ -13,9 +13,10 @@ import {
   type ChangementNote,
   type Evaluation,
   type EvaluationSaisie,
+  type ProfesseurMatiere,
   type TypeEvaluation,
 } from "@/lib/api/evaluations";
-import type { MaquetteItem, TrimestreClasse } from "@/lib/api/ecole";
+import type { TrimestreClasse } from "@/lib/api/ecole";
 
 const TYPES: { id: TypeEvaluation; label: string }[] = [
   { id: "interrogation", label: "Interrogation" },
@@ -64,7 +65,8 @@ export function periodeDuJour(trimestres: TrimestreClasse[], jour: string): stri
 
 type EvaluationsPanelProps = {
   classeId: string;
-  maquette: MaquetteItem[];
+  /** Matières de la classe et leur professeur, seul à modifier les notes. */
+  matieres: ProfesseurMatiere[];
   trimestres: TrimestreClasse[];
   lectureSeule: boolean;
   /** Les notes visibles des élèves ont changé. */
@@ -73,7 +75,7 @@ type EvaluationsPanelProps = {
 
 export function EvaluationsPanel({
   classeId,
-  maquette,
+  matieres,
   trimestres,
   lectureSeule,
   onNotesPubliees,
@@ -204,7 +206,10 @@ export function EvaluationsPanel({
   }
 
   const manquantes = ouverte ? ouverte.effectif - ouverte.saisies : 0;
-  const pretes = maquette.length > 0 && trimestres.length > 0;
+  const miennes = matieres.filter((m) => m.a_moi);
+  const pretes = miennes.length > 0 && trimestres.length > 0;
+  const matiereOuverte = matieres.find((m) => m.matiere_id === ouverte?.matiere_id);
+  const consultation = lectureSeule || !matiereOuverte?.a_moi;
 
   function champsEvaluation(valeurs: Evaluation | null) {
     const jour = valeurs?.date_evaluation ?? aujourdHui();
@@ -236,8 +241,8 @@ export function EvaluationsPanel({
             <div>
               <label htmlFor="eval-matiere" className={libelle}>Matière</label>
               <select id="eval-matiere" name="matiere_id" required className={champ}>
-                {maquette.map((m) => (
-                  <option key={m.id} value={m.matiere_id}>{m.matiere_nom ?? "Matière"}</option>
+                {miennes.map((m) => (
+                  <option key={m.matiere_id} value={m.matiere_id}>{m.matiere_nom}</option>
                 ))}
               </select>
             </div>
@@ -341,8 +346,10 @@ export function EvaluationsPanel({
 
       {!pretes && !lectureSeule ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-          {maquette.length === 0
+          {matieres.length === 0
             ? "Ajoutez d’abord une matière dans l’onglet Référentiel & Équipe."
+            : miennes.length === 0
+            ? "Seul le professeur d’une matière saisit et corrige ses notes. Aucune matière ne vous est attribuée dans cette classe : l’administration les attribue dans l’onglet Référentiel & Équipe."
             : "Ajoutez d’abord une période (trimestre ou semestre) dans l’onglet Référentiel & Équipe."}
         </p>
       ) : null}
@@ -364,7 +371,14 @@ export function EvaluationsPanel({
               Retour aux évaluations
             </button>
           </div>
-          {ouverte.publiee_le && !lectureSeule ? (
+          {consultation && !lectureSeule ? (
+            <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">
+              Consultation : seul le professeur de la matière
+              {matiereOuverte?.professeur_nom ? ` (${matiereOuverte.professeur_nom})` : ""} peut modifier ces notes.
+              En cas d’erreur, prévenez-le.
+            </p>
+          ) : null}
+          {ouverte.publiee_le && !consultation ? (
             <p className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
               Les notes sont publiées : une correction est visible tout de suite par l’élève et reste dans l’historique.
             </p>
@@ -374,7 +388,7 @@ export function EvaluationsPanel({
             key={`${ouverte.id}-${ouverte.publiee_le}`}
             classeId={classeId}
             evaluation={ouverte}
-            lectureSeule={lectureSeule}
+            lectureSeule={consultation}
             terminer={terminer}
             onSaisies={(saisies) =>
               setEvaluations((liste) =>
@@ -382,7 +396,7 @@ export function EvaluationsPanel({
               )
             }
           />
-          {lectureSeule ? null : (
+          {consultation ? null : (
             <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
               {ouverte.publiee_le ? (
                 <button type="button" disabled={envoi} onClick={() => demander("retirer")} className={secondaire}>

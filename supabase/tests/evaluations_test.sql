@@ -1,5 +1,5 @@
 -- Regression 0042 : evaluations, saisie, publication et journal.
--- A executer apres 0042 avec le role par defaut (postgres), sans « Run as ».
+-- A executer apres 0043 avec le role par defaut (postgres), sans « Run as ».
 -- Donnees fictives, rollback final. Succes : le script se termine sans erreur.
 begin;
 
@@ -27,6 +27,8 @@ insert into public.matiere (id, nom, code) values
     ('d4240000-0000-4000-8000-000000000002', 'Hors T42', 'T42H');
 insert into public.maquette_pedagogique (etablissement_id, classe_id, matiere_id, coefficient) values
     ('d4210000-0000-4000-8000-000000000001', 'd4220000-0000-4000-8000-000000000001', 'd4240000-0000-4000-8000-000000000001', 2);
+insert into public.professeur_matiere (classe_id, matiere_id, professeur_id) values
+    ('d4220000-0000-4000-8000-000000000001', 'd4240000-0000-4000-8000-000000000001', 'd4230000-0000-4000-8000-000000000001');
 insert into public.trimestre (id, classe_id, nom, date_debut, date_fin) values
     ('d4250000-0000-4000-8000-000000000001', 'd4220000-0000-4000-8000-000000000001', 'T1', '2026-09-14', '2026-12-20');
 insert into public.liaison_eleve_etablissement (id, eleve_id, etablissement_id, statut)
@@ -159,7 +161,7 @@ begin
     end loop;
 
     -- 9 : retrait puis correction : les notes disparaissent, la trace continue.
-    perform pg_temp.compte(1);
+    perform pg_temp.compte(4);
     perform public.publier_evaluation(v, false);
     perform public.enregistrer_notes_evaluation(v, format('[{"inscription_id":"%s","statut":"note","valeur":9}]', i5)::jsonb);
     select count(*) into n from public.lister_journal_notes(k) j where j.action = 'note';

@@ -94,3 +94,24 @@ export const publierEvaluation = (
 
 export const fetchJournalNotes = (classeId: string): Promise<ChangementNote[]> =>
   appelApi(`${classe(classeId)}/journal-notes`);
+
+export type ProfesseurMatiere = {
+  matiere_id: string;
+  matiere_nom: string;
+  professeur_id: string | null;
+  professeur_nom: string | null;
+  /** Le compte connecté est ce professeur : lui seul modifie les notes. */
+  a_moi: boolean;
+};
+
+export const fetchProfesseursMatieres = (classeId: string): Promise<ProfesseurMatiere[]> =>
+  appelApi(`${classe(classeId)}/professeurs-matieres`);
+
+export const attribuerMatieres = (
+  classeId: string,
+  attributions: Pick<ProfesseurMatiere, "matiere_id" | "professeur_id">[],
+): Promise<void> =>
+  appelApi(`${classe(classeId)}/professeurs-matieres`, {
+    method: "PUT",
+    body: JSON.stringify({ attributions }),
+  });

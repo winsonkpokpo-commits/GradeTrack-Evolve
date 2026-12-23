@@ -80,3 +80,42 @@ def test_refus_expliques(client_admin: TestClient) -> None:
     _installer(client_admin, rpc_overrides={"publier_evaluation": refus})
     reponse = client_admin.put(f"{URL}/{EVAL}/publication", json={"publier": True})
     assert reponse.status_code == 409 and "Il manque des notes" in reponse.json()["detail"]
+
+
+def test_professeur_de_chaque_matiere(client_admin: TestClient) -> None:
+    ligne = {"matiere_id": MATIERE, "matiere_nom": "SVT", "professeur_id": None, "professeur_nom": None, "a_moi": False}
+    fake = _installer(
+        client_admin,
+        rpc_overrides={"lister_professeurs_matieres": [ligne], "attribuer_matieres": None},
+    )
+    url = f"/classes/{CLASSE_A}/professeurs-matieres"
+    assert client_admin.get(url).json() == [ligne]
+    attribution = {"matiere_id": MATIERE, "professeur_id": EVAL}
+    assert client_admin.put(url, json={"attributions": [attribution]}).status_code == 204
+    assert fake.rpc_calls[-1][1] == {"p_classe_id": CLASSE_A, "p_attributions": [attribution]}
+
+
+@pytest.mark.parametrize("invite", [True, False])
+def test_ajout_d_un_professeur_avec_ses_matieres(client_admin: TestClient, invite: bool) -> None:
+    fake = _installer(
+        client_admin,
+        rpc_overrides={
+            "ajouter_professeur_classe": [{
+                "resultat": "invite" if invite else "affecte",
+                "professeur_id": None if invite else PERIODE,
+                "invitation_id": EVAL if invite else None,
+            }],
+            "choisir_matieres_invitation": None,
+            "attribuer_matieres": None,
+        },
+    )
+    corps = {"email": "prof@ecole.bj", "matieres": [MATIERE]}
+    assert client_admin.post(f"/classes/{CLASSE_A}/professeurs", json=corps).status_code == 201
+    assert fake.rpc_calls[-1] == (
+        ("choisir_matieres_invitation", {"p_invitation_id": EVAL, "p_matieres": [MATIERE]})
+        if invite
+        else (
+            "attribuer_matieres",
+            {"p_classe_id": CLASSE_A, "p_attributions": [{"matiere_id": MATIERE, "professeur_id": PERIODE}]},
+        )
+    )

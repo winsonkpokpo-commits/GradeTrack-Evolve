@@ -35,10 +35,19 @@ from app.schemas.ecole import (
 from app.schemas.note import NoteOfficielleRead
 from app.schemas.trimestre import TrimestreRead
 from app.services.modeles_referentiel import preremplir_referentiel
+from app.services.rpc_ecole import appeler
 
 router = APIRouter(prefix="/classes", tags=["classes"])
 
 _CLASSE_COLUMNS = "id,etablissement_id,nom,niveau,annee_scolaire"
+
+
+_MESSAGES_MATIERES = {
+    "attribution_reservee": "Professeur ajouté, mais seule l'administration attribue les matières.",
+    "annee_close": "L'année de cette classe est close.",
+    "matiere_hors_referentiel": "Professeur ajouté, mais une matière choisie n'est plus dans le référentiel.",
+    "professeur_hors_classe": "Ce professeur n'enseigne pas dans cette classe.",
+}
 
 
 def _traduire_erreur_supabase(
@@ -536,7 +545,30 @@ def assign_professor_to_class(
         )
     if not isinstance(resultat, list) or len(resultat) != 1:
         raise UpstreamError("La RPC d'ajout de professeur a renvoyé un résultat inattendu.")
-    return AffectationProfesseurRead.model_validate(resultat[0])
+    ajout = AffectationProfesseurRead.model_validate(resultat[0])
+    if donnees.matieres:
+        matieres = [str(m) for m in donnees.matieres]
+        if ajout.professeur_id is not None:
+            professeur = str(ajout.professeur_id)
+            appeler(
+                client,
+                "attribuer_matieres",
+                {
+                    "p_classe_id": str(classe_id),
+                    "p_attributions": [
+                        {"matiere_id": m, "professeur_id": professeur} for m in matieres
+                    ],
+                },
+                _MESSAGES_MATIERES,
+            )
+        else:
+            appeler(
+                client,
+                "choisir_matieres_invitation",
+                {"p_invitation_id": str(ajout.invitation_id), "p_matieres": matieres},
+                _MESSAGES_MATIERES,
+            )
+    return ajout
 
 
 @router.get(

@@ -238,7 +238,7 @@ export type ResultatAjoutProfesseur = {
 
 export async function affecterProfesseurClasse(
   classeId: string,
-  payload: { email: string; specialite?: string | null },
+  payload: { email: string; matieres: string[] },
 ): Promise<ResultatAjoutProfesseur> {
   return appelApi<ResultatAjoutProfesseur>(
     `/classes/${encodeURIComponent(classeId)}/professeurs`,

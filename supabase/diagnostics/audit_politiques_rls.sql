@@ -1,5 +1,5 @@
 -- Diagnostic en lecture seule : compare les politiques RLS de la base en ligne
--- a celles creees par les migrations 0001-0042. Fichier genere par
+-- a celles creees par les migrations 0001-0043. Fichier genere par
 -- « npm run sql:audit » (ne pas modifier a la main) ; la CI verifie qu'il est a jour.
 -- Resultat attendu : aucune ligne. Chaque ligne est un ecart :
 --   EN TROP        politique absente des migrations (souvent a retirer)
@@ -144,6 +144,7 @@ tables_attendues (table_nom) as (values
     ('plan_etude'),
     ('professeur'),
     ('professeur_classe'),
+    ('professeur_matiere'),
     ('question_quiz'),
     ('recommandation_ia'),
     ('ressource'),

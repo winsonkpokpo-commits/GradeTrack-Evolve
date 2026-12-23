@@ -102,7 +102,7 @@ begin
         raise exception 'A : la creation d''etablissement n''a pas promu le compte.';
     end if;
 
-    -- H : le professeur saisit une note officielle de coefficient 12.5.
+    -- H : note officielle de coefficient 12.5 (ecriture directe reservee a postgres depuis 0043).
     perform set_config('request.jwt.claims',
         '{"sub":"d2400000-0000-4000-8000-000000000006","role":"authenticated"}', true);
     select e.eleve_id into v_eleve_s from public.lister_eleves_classe_scolaire(
@@ -110,9 +110,11 @@ begin
     if v_eleve_s is null then
         raise exception 'B : le professeur ne voit pas l''eleve de sa classe.';
     end if;
+    execute 'reset role';
     insert into public.note (eleve_id, matiere_id, valeur, coefficient, inscription_id)
     values (v_eleve_s, 'd2430000-0000-4000-8000-000000000001', 14, 12.5,
             'd2470000-0000-4000-8000-000000000001');
+    execute 'set local role authenticated';
 
     -- B : l'admin lit la liste avec nom et prenom du profil.
     perform set_config('request.jwt.claims',

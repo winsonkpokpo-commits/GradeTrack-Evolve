@@ -147,6 +147,8 @@ class AffectationProfesseurCreate(BaseModel):
 
     email: str = Field(min_length=3, max_length=320)
     specialite: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+    # Matières de la classe dont il saisira les notes, dès l'acceptation s'il est invité.
+    matieres: list[UUID] = Field(default_factory=list, max_length=60)
 
     @field_validator("email")
     @classmethod

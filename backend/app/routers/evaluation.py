@@ -1,4 +1,4 @@
-"""Évaluations d'une classe et saisie des notes (0042). Règles d'accès dans les fonctions SQL."""
+"""Évaluations d'une classe, saisie des notes (0042) et professeur de chaque matière (0043). Règles d'accès dans les fonctions SQL."""
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -15,6 +15,9 @@ router = APIRouter(prefix="/classes/{classe_id}", tags=["evaluations"])
 
 _MESSAGES = {
     "classe_non_geree": "Vous n'êtes pas autorisé à saisir des notes dans cette classe.",
+    "matiere_non_attribuee": "Seul le professeur de cette matière peut modifier ses notes.",
+    "attribution_reservee": "Seule l'administration attribue les matières aux professeurs.",
+    "professeur_hors_classe": "Ce professeur n'enseigne pas dans cette classe.",
     "annee_close": "L'année de cette classe est close : elle se consulte, mais ne se modifie plus.",
     "evaluation_introuvable": "Cette évaluation n'existe plus. Actualisez la page.",
     "evaluation_invalide": "Évaluation invalide. Vérifiez le type, la date et le barème (1 à 100).",
@@ -107,6 +110,28 @@ class ChangementNote(BaseModel):
     eleve: str | None = None
     avant: str | None = None
     apres: str | None = None
+
+
+class ProfesseurMatiereRead(BaseModel):
+    matiere_id: UUID
+    matiere_nom: str
+    professeur_id: UUID | None = None
+    professeur_nom: str | None = None
+    # Vrai si le compte connecté est ce professeur : lui seul modifie les notes.
+    a_moi: bool
+
+
+class Attribution(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    matiere_id: UUID
+    professeur_id: UUID | None
+
+
+class AttributionsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    attributions: list[Attribution] = Field(min_length=1, max_length=60)
 
 
 def _enregistrer(
@@ -247,3 +272,36 @@ def journal(
 ) -> list[ChangementNote]:
     lignes = appeler_liste(client, "lister_journal_notes", {"p_classe_id": str(classe_id)}, _MESSAGES)
     return [ChangementNote.model_validate(l) for l in lignes]
+
+
+@router.get(
+    "/professeurs-matieres",
+    response_model=list[ProfesseurMatiereRead],
+    summary="Lister le professeur de chaque matière",
+)
+def professeurs_matieres(
+    classe_id: UUID, client: DataClient, current_user_id: CurrentUserId
+) -> list[ProfesseurMatiereRead]:
+    lignes = appeler_liste(
+        client, "lister_professeurs_matieres", {"p_classe_id": str(classe_id)}, _MESSAGES
+    )
+    return [ProfesseurMatiereRead.model_validate(l) for l in lignes]
+
+
+@router.put(
+    "/professeurs-matieres",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Attribuer des matières aux professeurs de la classe",
+)
+def attribuer(
+    classe_id: UUID, donnees: AttributionsUpdate, client: DataClient, current_user_id: CurrentUserId
+) -> None:
+    appeler(
+        client,
+        "attribuer_matieres",
+        {
+            "p_classe_id": str(classe_id),
+            "p_attributions": [a.model_dump(mode="json") for a in donnees.attributions],
+        },
+        _MESSAGES,
+    )

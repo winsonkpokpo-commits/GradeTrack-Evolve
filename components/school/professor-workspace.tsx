@@ -47,6 +47,8 @@ import {
 } from "@/lib/api/ecole";
 import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
 import { EvaluationsPanel } from "@/components/school/evaluations-panel";
+import { ProfesseursMatieresPanel } from "@/components/school/professeurs-matieres-panel";
+import { fetchProfesseursMatieres, type ProfesseurMatiere } from "@/lib/api/evaluations";
 import { ClassOverview } from "@/components/school/class-overview";
 import { fonctionDe } from "@/lib/ecole/direction";
 
@@ -98,6 +100,7 @@ export function ProfessorWorkspace({
   const [trimestres, setTrimestres] = useState<TrimestreClasse[]>([]);
   const [edt, setEdt] = useState<EmploiDuTempsCreneau[]>([]);
   const [notes, setNotes] = useState<NoteOfficielle[]>([]);
+  const [profsMatieres, setProfsMatieres] = useState<ProfesseurMatiere[]>([]);
 
   const [chargement, setChargement] = useState(true);
   const [chargementClasse, setChargementClasse] = useState(false);
@@ -111,7 +114,6 @@ export function ProfessorWorkspace({
   const [newClassNom, setNewClassNom] = useState("");
 
   const [profEmail, setProfEmail] = useState("");
-  const [profSpecialite, setProfSpecialite] = useState("");
   const [invitationsProf, setInvitationsProf] = useState<InvitationProfesseurClasse[]>([]);
 
   const [maqMatiereId, setMaqMatiereId] = useState("");
@@ -159,19 +161,21 @@ export function ProfessorWorkspace({
     setChargementClasse(true);
     setErreur(null);
     try {
-      const [elevesData, maqData, triData, edtData, notesData] =
+      const [elevesData, maqData, triData, edtData, notesData, profsData] =
         await Promise.all([
           fetchElevesClasse(id),
           fetchMaquetteClasse(id),
           fetchTrimestresClasse(id),
           fetchEmploiDuTempsClasse(id),
           fetchNotesOfficiellesClasse(id),
+          fetchProfesseursMatieres(id),
         ]);
       setEleves(elevesData);
       setMaquette(maqData);
       setTrimestres(triData);
       setEdt(edtData);
       setNotes(notesData);
+      setProfsMatieres(profsData);
 
       setEdtMatiereId((prev) =>
         maqData.some((m) => m.matiere_id === prev)
@@ -260,18 +264,21 @@ export function ProfessorWorkspace({
   async function soumettreAffectationProf(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!classeId) return;
+    const formulaire = event.currentTarget;
+    const matieres = new FormData(formulaire).getAll("matieres").map(String);
     await executer(async () => {
       const email = profEmail.trim();
       const resultat = await affecterProfesseurClasse(classeId, {
         email,
-        specialite: profSpecialite.trim() || null,
+        matieres,
       });
       setProfEmail("");
-      setProfSpecialite("");
+      formulaire.reset();
       if (resultat.resultat === "invite") {
         await chargerInvitationsProf(classeId);
         return `Invitation créée pour ${email}. GradeTrack n’envoie pas d’e-mail : prévenez cette personne. Elle se connecte, ou crée un compte, avec cette adresse, puis accepte sur son tableau de bord.`;
       }
+      await chargerDetailsClasse(classeId);
       return "Professeur affecté à la classe.";
     }, "Professeur affecté à la classe.");
   }
@@ -634,7 +641,7 @@ export function ProfessorWorkspace({
                 key={classeId}
                 classeId={classeId}
                 lectureSeule={lectureSeule}
-                maquette={maquette}
+                matieres={profsMatieres}
                 onNotesPubliees={() => {
                   void chargerDetailsClasse(classeId);
                   onModification?.();
@@ -647,7 +654,7 @@ export function ProfessorWorkspace({
                   Notes saisies avant les évaluations
                 </h2>
                 <p className="mt-1 text-sm text-slate-700">
-                  Elles comptent toujours dans les moyennes. Pour les remplacer, créez l’évaluation, puis supprimez-les ici.
+                  Elles comptent toujours dans les moyennes. Pour les remplacer, le professeur de la matière crée l’évaluation, puis les supprime ici.
                 </p>
                   <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-xs">
@@ -680,9 +687,12 @@ export function ProfessorWorkspace({
                               {n.date_evaluation}
                             </td>
                             <td className="px-3.5 py-2.5">
+                              {lectureSeule || !profsMatieres.some((m) => m.a_moi && m.matiere_id === n.matiere_id) ? (
+                                <span className="text-slate-600">Consultation</span>
+                              ) : (
                               <button
                                 type="button"
-                                disabled={envoi || lectureSeule}
+                                disabled={envoi}
                                 onClick={() =>
                                   void executer(async () => {
                                     await supprimerNoteOfficielleClasse(
@@ -697,6 +707,7 @@ export function ProfessorWorkspace({
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 Supprimer
                               </button>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -944,6 +955,15 @@ export function ProfessorWorkspace({
                 </section>
 
                 {isAdmin ? (
+                  <ProfesseursMatieresPanel
+                    classeId={classeId}
+                    lectureSeule={lectureSeule}
+                    matieres={profsMatieres}
+                    onChange={() => chargerDetailsClasse(classeId)}
+                  />
+                ) : null}
+
+                {isAdmin ? (
                   <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card space-y-3">
                     <div className="flex items-center gap-2">
                       <UserPlus className="h-4 w-4 text-indigo-600" aria-hidden="true" />
@@ -960,7 +980,7 @@ export function ProfessorWorkspace({
                     </p>
                     <form
                       onSubmit={soumettreAffectationProf}
-                      className="grid gap-3 sm:grid-cols-3"
+                      className="grid gap-3"
                     >
                       <input
                         aria-label="Adresse e-mail du professeur"
@@ -971,13 +991,22 @@ export function ProfessorWorkspace({
                         placeholder="professeur@ecole.fr"
                         className={inputClass}
                       />
-                      <input
-                        aria-label="Spécialité"
-                        value={profSpecialite}
-                        onChange={(e) => setProfSpecialite(e.target.value)}
-                        placeholder="Spécialité (optionnelle)"
-                        className={inputClass}
-                      />
+                      {profsMatieres.length > 0 ? (
+                        <fieldset>
+                          <legend className="text-sm font-medium text-slate-800">
+                            Ses matières dans cette classe
+                          </legend>
+                          <div className="flex flex-wrap gap-x-5">
+                            {profsMatieres.map((m) => (
+                              <label key={m.matiere_id} className="inline-flex min-h-11 items-center gap-2 text-sm text-slate-900">
+                                <input type="checkbox" name="matieres" value={m.matiere_id} className="h-5 w-5" />
+                                {m.matiere_nom}
+                                {m.professeur_nom ? ` (${m.professeur_nom})` : ""}
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      ) : null}
                       <button
                         type="submit"
                         disabled={envoi}

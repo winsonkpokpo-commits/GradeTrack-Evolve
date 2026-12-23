@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfessorWorkspace } from "@/components/school/professor-workspace";
 import * as ecoleApi from "@/lib/api/ecole";
+import * as evaluationsApi from "@/lib/api/evaluations";
 import * as notesApi from "@/lib/api/notes";
 
 vi.mock("@/lib/api/ecole", async () => {
@@ -32,6 +33,11 @@ vi.mock("@/lib/api/ecole", async () => {
     preremplirReferentiel: vi.fn(),
   };
 });
+
+vi.mock("@/lib/api/evaluations");
+
+// Testé à part dans professeurs-matieres.test.tsx.
+vi.mock("@/components/school/professeurs-matieres-panel", () => ({ ProfesseursMatieresPanel: () => null }));
 
 // Testé à part dans evaluations.test.tsx.
 vi.mock("@/components/school/evaluations-panel", () => ({
@@ -113,6 +119,9 @@ describe("ProfessorWorkspace", () => {
     vi.mocked(ecoleApi.fetchEmploiDuTempsClasse).mockResolvedValue([]);
     vi.mocked(ecoleApi.fetchNotesOfficiellesClasse).mockResolvedValue([]);
     vi.mocked(ecoleApi.fetchInvitationsProfesseurClasse).mockResolvedValue([]);
+    vi.mocked(evaluationsApi.fetchProfesseursMatieres).mockResolvedValue([
+      { matiere_id: "m1", matiere_nom: "Mathématiques", professeur_id: "p1", professeur_nom: null, a_moi: true },
+    ]);
   });
 
   it("ne liste à part que les notes saisies hors évaluation", async () => {
@@ -193,12 +202,13 @@ describe("ProfessorWorkspace", () => {
         created_at: "2026-12-21T00:00:00Z",
       },
     ]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Mathématiques" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter le professeur" }));
 
     await waitFor(() =>
       expect(ecoleApi.affecterProfesseurClasse).toHaveBeenCalledWith("c1", {
         email: "nouveau@ecole.fr",
-        specialite: null,
+        matieres: ["m1"],
       }),
     );
     expect(await screen.findByRole("status")).toHaveTextContent(

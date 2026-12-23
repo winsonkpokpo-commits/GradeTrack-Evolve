@@ -1,4 +1,4 @@
--- Diagnostic en lecture seule : indique, pour chaque migration 0001-0042,
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0043,
 -- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
 -- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
 -- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
@@ -63,6 +63,7 @@ from (values
     ('0039', to_regprocedure('public.importer_liste_classe(uuid, jsonb)') is not null, 'liste d''eleves d''une classe'),
     ('0040', to_regprocedure('public.lister_equipe_direction(uuid)') is not null, 'fonctions de l''equipe de direction'),
     ('0041', to_regprocedure('public.tableau_bord_etablissement(uuid, integer)') is not null, 'tableau de bord de l''etablissement'),
-    ('0042', to_regclass('public.journal_note') is not null and to_regprocedure('public.publier_evaluation(uuid, boolean, boolean)') is not null, 'evaluations et journal des notes')
+    ('0042', to_regclass('public.journal_note') is not null and to_regprocedure('public.publier_evaluation(uuid, boolean, boolean)') is not null, 'evaluations et journal des notes'),
+    ('0043', to_regclass('public.professeur_matiere') is not null and to_regprocedure('public.attribuer_matieres(uuid, jsonb)') is not null, 'professeur de chaque matiere')
 ) as v(migration, present, verifie)
 order by migration;
