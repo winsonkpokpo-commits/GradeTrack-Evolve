@@ -64,12 +64,12 @@ export function DemanderPanel({
 
   return (
     <div className="space-y-4">
-      <section aria-labelledby="titre-demander" className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900" id="titre-demander">
+      <section aria-labelledby="titre-demander" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+        <h2 className="flex items-center gap-2 text-2xl font-bold" id="titre-demander">
           <MessageCircleQuestion className="h-5 w-5 text-indigo-600" aria-hidden="true" />
           Demander à mon cours
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-sm text-slate-700">
           L’IA répond uniquement à partir de vos sources et cite les passages utilisés. Seuls le texte du cours et
           votre question lui sont envoyés.
         </p>
@@ -78,7 +78,7 @@ export function DemanderPanel({
           <div className="mt-4 flex flex-wrap gap-2">
             {EXEMPLES.map((exemple) => (
               <button
-                className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+                className="min-h-11 rounded-2xl bg-white px-4 py-2 text-left font-semibold hover:bg-indigo-100"
                 key={exemple}
                 onClick={() => setQuestion(exemple)}
                 type="button"
@@ -91,7 +91,7 @@ export function DemanderPanel({
           <ol aria-label="Questions et réponses" className="mt-4 space-y-4">
             {echanges.map((echange) => (
               <li className="space-y-2" key={echange.id}>
-                <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-indigo-600 px-3 py-2 text-sm text-white">
+                <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-indigo-900 px-4 py-2 text-white">
                   {echange.question}
                 </p>
                 {echange.reponse ? (
@@ -99,7 +99,7 @@ export function DemanderPanel({
                 ) : echange.erreur ? (
                   <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{echange.erreur}</p>
                 ) : (
-                  <p className="text-sm text-slate-500">L’IA lit vos sources…</p>
+                  <p className="text-sm text-slate-700">L’IA lit vos sources…</p>
                 )}
               </li>
             ))}
@@ -111,7 +111,7 @@ export function DemanderPanel({
             Votre question
           </label>
           <textarea
-            className="min-h-[2.75rem] max-h-[10lh] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 [field-sizing:content] focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            className="min-h-[2.75rem] max-h-[10lh] w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 [field-sizing:content] focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
             id="question-carnet"
             maxLength={500}
             onChange={(event) => setQuestion(event.target.value)}
@@ -121,7 +121,7 @@ export function DemanderPanel({
             value={question}
           />
           <button
-            className="inline-flex min-h-[2.75rem] shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="inline-flex min-h-[2.75rem] shrink-0 items-center gap-1.5 rounded-xl bg-indigo-900 px-4 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             disabled={envoi}
             type="submit"
           >
@@ -130,7 +130,7 @@ export function DemanderPanel({
           </button>
         </form>
         {restantes != null ? (
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-sm text-slate-700">
             Il vous reste {restantes} utilisation{restantes > 1 ? "s" : ""} de l’IA aujourd’hui.
           </p>
         ) : null}

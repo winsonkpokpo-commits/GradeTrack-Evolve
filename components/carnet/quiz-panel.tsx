@@ -25,7 +25,7 @@ import {
 } from "@/lib/api/etude";
 
 const champ =
-  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  "w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 const LIBELLES_TYPE: Record<TypeQuestion, string> = {
   qcm: "QCM",
@@ -35,7 +35,7 @@ const LIBELLES_TYPE: Record<TypeQuestion, string> = {
 
 function BadgeIa() {
   return (
-    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-indigo-700" title="Créée par l’IA à partir de vos sources">
+    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-xs font-semibold text-indigo-700" title="Créée par l’IA à partir de vos sources">
       IA
     </span>
   );
@@ -116,10 +116,10 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
   return (
     <form
       aria-labelledby="titre-nouvelle-question"
-      className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      className="rounded-3xl bg-indigo-50 p-5 sm:p-7"
       onSubmit={(event) => void envoyer(event)}
     >
-      <h2 className="text-base font-semibold text-slate-900" id="titre-nouvelle-question">
+      <h2 className="text-2xl font-bold" id="titre-nouvelle-question">
         Nouvelle question
       </h2>
       <fieldset className="mt-3 flex flex-wrap gap-2">
@@ -127,7 +127,7 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
         {(Object.keys(LIBELLES_TYPE) as TypeQuestion[]).map((valeur) => (
           <label
             className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-              type === valeur ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-slate-200 text-slate-600"
+              type === valeur ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-slate-200 text-slate-700"
             }`}
             key={valeur}
           >
@@ -143,7 +143,7 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
           </label>
         ))}
       </fieldset>
-      <label className="mt-3 grid gap-1.5 text-xs font-semibold text-slate-700">
+      <label className="mt-3 grid gap-1.5 text-sm font-semibold text-slate-700">
         <span>Énoncé</span>
         <textarea
           className={`${champ} min-h-20`}
@@ -156,7 +156,7 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
 
       {type === "qcm" ? (
         <fieldset className="mt-3 grid gap-2">
-          <legend className="text-xs font-semibold text-slate-700">Choix (cochez la bonne réponse)</legend>
+          <legend className="text-sm font-semibold text-slate-700">Choix (cochez la bonne réponse)</legend>
           {choix.map((valeur, index) => (
             <div className="flex items-center gap-2" key={index}>
               <input
@@ -180,7 +180,7 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
         </fieldset>
       ) : type === "vrai_faux" ? (
         <fieldset className="mt-3 flex gap-4 text-sm text-slate-700">
-          <legend className="mb-1 text-xs font-semibold text-slate-700">Bonne réponse</legend>
+          <legend className="mb-1 text-sm font-semibold text-slate-700">Bonne réponse</legend>
           {(["vrai", "faux"] as const).map((valeur) => (
             <label className="flex items-center gap-1.5" key={valeur}>
               <input
@@ -194,18 +194,18 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
           ))}
         </fieldset>
       ) : (
-        <label className="mt-3 grid gap-1.5 text-xs font-semibold text-slate-700">
+        <label className="mt-3 grid gap-1.5 text-sm font-semibold text-slate-700">
           <span>Réponses acceptées (une par ligne)</span>
           <textarea
             className={`${champ} min-h-16`}
             onChange={(event) => setReponses(event.target.value)}
             value={reponses}
           />
-          <span className="font-normal text-slate-500">Les majuscules et les accents ne comptent pas.</span>
+          <span className="font-normal text-slate-700">Les majuscules et les accents ne comptent pas.</span>
         </label>
       )}
 
-      <label className="mt-3 grid gap-1.5 text-xs font-semibold text-slate-700">
+      <label className="mt-3 grid gap-1.5 text-sm font-semibold text-slate-700">
         <span>Explication (facultative, montrée après la réponse)</span>
         <textarea
           className={`${champ} min-h-16`}
@@ -220,7 +220,7 @@ function NouvelleQuestion({ carnetId, onAjout }: { carnetId: string; onAjout: (q
         </p>
       ) : null}
       <button
-        className="mt-3 min-h-11 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
+        className="mt-3 min-h-11 rounded-xl bg-indigo-900 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
         disabled={envoi || !enonce.trim()}
         type="submit"
       >
@@ -330,7 +330,7 @@ function SessionQuiz({
     );
   }
   if (!questions) {
-    return <p className="text-sm text-slate-500" role="status">Préparation du quiz…</p>;
+    return <p className="text-sm text-slate-700" role="status">Préparation du quiz…</p>;
   }
 
   const corrections = new Map(resultat?.corrections.map((c) => [c.question_id, c]) ?? []);
@@ -339,22 +339,22 @@ function SessionQuiz({
   return (
     <form
       aria-label={titre ?? "Quiz"}
-      className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      className="space-y-4 rounded-3xl bg-indigo-50 p-5 sm:p-7"
       onSubmit={(event) => void valider(event)}
     >
       {titre ? (
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+          <h2 className="flex items-center gap-2 text-2xl font-bold">
             <Target className="h-5 w-5 text-indigo-600" aria-hidden="true" />
             {titre}
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-sm text-slate-700">
             De nouvelles questions de l’IA sur les notions que vous ratez, tirées de vos sources.
           </p>
         </div>
       ) : null}
       {resultat ? (
-        <div className="rounded-xl bg-indigo-50 p-4 text-sm text-indigo-900">
+        <div className="rounded-2xl bg-sauge p-4 text-indigo-900">
           <p className="font-semibold">
             Score : {resultat.nb_correctes}/{resultat.nb_questions}
             {resultat.fiches_creees ? (
@@ -364,7 +364,7 @@ function SessionQuiz({
           {ratees.length > 0 && onEntrainement ? (
             <div className="mt-3">
               <button
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                 disabled={entrainement.enCours}
                 onClick={() => void sEntrainer(ratees)}
                 type="button"
@@ -394,7 +394,7 @@ function SessionQuiz({
                   ]
                 : null;
           return (
-            <li className="rounded-xl border border-slate-100 p-4" key={question.id}>
+            <li className="rounded-2xl bg-white p-4" key={question.id}>
               <fieldset disabled={resultat !== null}>
                 <legend className="text-sm font-semibold text-slate-900">
                   {index + 1}. {question.enonce}
@@ -427,7 +427,7 @@ function SessionQuiz({
               {correction ? (
                 <div
                   className={`mt-3 rounded-lg p-3 text-sm ${
-                    correction.correcte ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-900"
+                    correction.correcte ? "bg-sauge text-indigo-900" : "bg-terre text-indigo-900"
                   }`}
                 >
                   <p className="flex items-center gap-1.5 font-semibold">
@@ -458,7 +458,7 @@ function SessionQuiz({
                           {explication?.etat === "erreur" ? "Réessayer l’explication" : "Comprendre mon erreur"}
                         </button>
                         {explication?.etat === "erreur" ? (
-                          <p className="mt-1 text-xs">{explication.message}</p>
+                          <p className="mt-1 text-sm">{explication.message}</p>
                         ) : null}
                       </div>
                     )
@@ -477,7 +477,7 @@ function SessionQuiz({
       <div className="flex flex-wrap gap-2">
         {resultat ? null : (
           <button
-            className="min-h-10 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="min-h-11 rounded-xl bg-indigo-900 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             disabled={envoi}
             type="submit"
           >
@@ -485,7 +485,7 @@ function SessionQuiz({
           </button>
         )}
         <button
-          className="min-h-10 rounded-xl border border-slate-200 px-5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="min-h-10 rounded-xl border border-slate-200 px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           onClick={onFin}
           type="button"
         >
@@ -581,13 +581,13 @@ export function QuizPanel({
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="titre-questions" className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
+      <section aria-labelledby="titre-questions" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900" id="titre-questions">
+          <h2 className="text-2xl font-bold" id="titre-questions">
             Questions ({questions.length})
           </h2>
           <button
-            className="min-h-9 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="min-h-11 rounded-xl bg-indigo-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             disabled={questions.length === 0}
             onClick={() => setSession({ cle: Date.now() })}
             type="button"
@@ -596,12 +596,12 @@ export function QuizPanel({
           </button>
         </div>
         {tentatives.length > 0 ? (
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-sm text-slate-700">
             Derniers scores :{" "}
             {tentatives
               .slice(0, 5)
               .map((t) => `${t.nb_correctes}/${t.nb_questions}`)
-              .join(" · ")}
+              .join(", ")}
           </p>
         ) : null}
         {erreur ? (
@@ -610,22 +610,22 @@ export function QuizPanel({
           </p>
         ) : null}
         {chargement ? (
-          <p className="mt-2 text-sm text-slate-500" role="status">Chargement des questions…</p>
+          <p className="mt-2 text-sm text-slate-700" role="status">Chargement des questions…</p>
         ) : questions.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-600">Pas encore de question. Écrivez-en une ci-dessous.</p>
+          <p className="mt-2 text-sm text-slate-700">Pas encore de question. Écrivez-en une ci-dessous.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-100">
+          <ul className="mt-4 space-y-2">
             {questions.map((question) => (
-              <li className="flex items-start justify-between gap-3 py-3" key={question.id}>
+              <li className="flex items-start justify-between gap-3 rounded-2xl bg-white p-4" key={question.id}>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-slate-500">
+                  <p className="text-xs font-semibold text-slate-700">
                     {LIBELLES_TYPE[question.type]}
                     {question.origine === "ia" ? <BadgeIa /> : null}
                   </p>
                   <p className="text-sm text-slate-900">{question.enonce}</p>
                 </div>
                 {aSupprimer === question.id ? (
-                  <span className="flex shrink-0 items-center gap-2 text-xs">
+                  <span className="flex shrink-0 items-center gap-2 text-sm">
                     <button className={petitDanger} onClick={() => void retirer(question.id)} type="button">
                       Confirmer
                     </button>
@@ -636,7 +636,7 @@ export function QuizPanel({
                 ) : (
                   <button
                     aria-label={`Supprimer la question ${question.enonce}`}
-                    className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-700 hover:bg-indigo-50 hover:text-red-800"
                     onClick={() => setASupprimer(question.id)}
                     type="button"
                   >

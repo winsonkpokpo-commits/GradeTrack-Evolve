@@ -13,7 +13,7 @@ export default async function RevisionsPage() {
   return (
     <WorkspaceShell
       title="Révisions du jour"
-      subtitle="Les fiches de tous vos carnets à revoir aujourd’hui, en répétition espacée"
+      subtitle="Lisez la question, cherchez la réponse, puis vérifiez."
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}

@@ -97,10 +97,11 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - Professeur : `professor-workspace.tsx`, un bouton par classe, `appel-du-jour.tsx` ; code, liste et photos dans l’onglet « Élèves » (le nombre de demandes d’entrée s’affiche dessus), matières et périodes dans « Réglages ».
 - Direction : `administration-ecole.tsx`, cinq rubriques (Aujourd’hui, Classes, Annonces, Équipe, École), chargées seulement quand on les ouvre.
 - Supervision : `components/admin/supervision.tsx` ; une école sans classe ou sans professeur passe en jaune.
+- Autres pages, même style : Notes, Planning (plans d’abord, formulaires repliés), Ressources, Carnets et un carnet, Révisions, École, Compte, Messages, « Inviter des élèves », et les rubriques Quiz, Télécharger et Annonces.
 - Ne pas écrire « Bénin » dans les textes de l’interface.
 
 **Reste à faire** :
-1. Lenteur des pages : corrections écrites et testées (contrôle local du jeton, connexions gardées ouvertes vers Supabase, fonctions Vercel à Francfort, lectures simultanées partagées, écrans d’attente, réveil de l’API dès la page de connexion). Sur `main` (`505cb82`) ; reste à déployer Render, puis à mesurer en ligne. Facultatif : `supabase/ops/garder_api_eveillee.sql` empêche l’API gratuite de s’endormir en journée ; ce script n’a pas été testé.
+1. Lenteur des pages : corrections écrites et testées (contrôle local du jeton, connexions gardées ouvertes vers Supabase, fonctions Vercel à Francfort, lectures simultanées partagées, écrans d’attente, réveil de l’API dès la page de connexion). Sur `main` (`505cb82`) ; Render déployé. Mesuré en ligne le 24 décembre 2026 : API réveillée environ 0,65 s, premier réveil 5,5 s, accueil 0,65 à 1,3 s, connexion 0,6 à 1,2 s. Facultatif : `supabase/ops/garder_api_eveillee.sql` empêche l’API gratuite de s’endormir en journée ; ce script n’a pas été testé.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

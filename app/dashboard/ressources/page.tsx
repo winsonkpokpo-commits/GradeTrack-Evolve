@@ -12,8 +12,8 @@ export default async function RessourcesPage() {
 
   return (
     <WorkspaceShell
-      title="Ressources extrascolaires"
-      subtitle="Bibliothèque de cours, exercices et supports triés par thème"
+      title="Ressources"
+      subtitle="Des cours et des exercices choisis pour vous aider."
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}

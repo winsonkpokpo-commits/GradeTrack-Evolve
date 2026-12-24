@@ -83,9 +83,9 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
   }
 
   const ligne = (a: AnnoncesEcole["annonces"][number]) => (
-    <li className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm" key={a.id}>
+    <li className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-white p-4" key={a.id}>
       <div className="min-w-0 flex-1 basis-60">
-        <p className="font-semibold text-slate-900">{a.titre}</p>
+        <p className="text-lg font-bold">{a.titre}</p>
         <p className="whitespace-pre-line break-words text-slate-700">{a.message}</p>
         <p className="mt-1 text-slate-600">
           {a.classe ?? (a.niveau ? `Toutes les ${a.niveau}` : "Toute l’école")}, {quand(a.le)}
@@ -110,7 +110,7 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
   );
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+    <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
       <h2 className="flex items-center gap-2 text-2xl font-bold">
         <Megaphone aria-hidden="true" className="shrink-0 h-5 w-5 text-indigo-600" />
         Annonces, {ecole.etablissement}
@@ -124,7 +124,7 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
         </p>
       ) : null}
       {ecole.annonces.length ? (
-        <ul className="mt-1 divide-y divide-slate-100">{ecole.annonces.slice(0, VISIBLES).map(ligne)}</ul>
+        <ul className="mt-4 space-y-2">{ecole.annonces.slice(0, VISIBLES).map(ligne)}</ul>
       ) : (
         <p className="mt-1 text-sm text-slate-700">Aucune annonce pour l’instant.</p>
       )}
@@ -133,12 +133,12 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
           <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900">
             Voir les {ecole.annonces.length - VISIBLES} plus anciennes
           </summary>
-          <ul className="divide-y divide-slate-100">{ecole.annonces.slice(VISIBLES).map(ligne)}</ul>
+          <ul className="space-y-2">{ecole.annonces.slice(VISIBLES).map(ligne)}</ul>
         </details>
       ) : null}
       {ecole.peut_publier ? (
-        <details className="mt-3 rounded-xl border border-slate-200 p-4">
-          <summary className="cursor-pointer text-sm font-semibold text-slate-900">Écrire une annonce</summary>
+        <details className="mt-3 rounded-2xl bg-white p-4">
+          <summary className="cursor-pointer font-bold">Écrire une annonce</summary>
           <form className="mt-3 grid gap-4 sm:grid-cols-2" onSubmit={(event) => void publier(event)}>
             <div>
               <label className={etiquette} htmlFor={`${id}-cible`}>

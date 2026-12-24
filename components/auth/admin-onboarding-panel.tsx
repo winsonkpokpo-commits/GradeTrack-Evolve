@@ -27,7 +27,7 @@ function messageErreur(erreur: unknown): string {
 }
 
 const inputClass =
-  "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 export function AdminOnboardingPanel() {
   const router = useRouter();
@@ -140,7 +140,7 @@ export function AdminOnboardingPanel() {
               <Building2 className="h-4 w-4 text-indigo-600" aria-hidden="true" />
               Créer une école
             </span>
-            <span className="mt-1 block text-xs leading-5 text-slate-600">
+            <span className="mt-1 block text-sm leading-5 text-slate-700">
               Vous devenez son administrateur et créez sa première classe.
             </span>
           </span>
@@ -166,7 +166,7 @@ export function AdminOnboardingPanel() {
               <UserPlus className="h-4 w-4 text-cyan-600" aria-hidden="true" />
               Demander l’accès à une école existante
             </span>
-            <span className="mt-1 block text-xs leading-5 text-slate-600">
+            <span className="mt-1 block text-sm leading-5 text-slate-700">
               Un administrateur actuel devra approuver votre demande.
             </span>
           </span>
@@ -360,7 +360,7 @@ export function AdminOnboardingPanel() {
               </label>
               <div className="relative min-w-0 flex-1">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"
                   aria-hidden="true"
                 />
                 <input
@@ -470,7 +470,7 @@ export function AdminOnboardingPanel() {
       {message ? (
         <p
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700"
+          className="rounded-xl bg-sauge p-3.5 text-sm text-indigo-900"
         >
           {message}
         </p>

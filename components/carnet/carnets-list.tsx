@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NotebookPen, Plus } from "lucide-react";
+import Image from "next/image";
+import { Plus } from "lucide-react";
+
+import { styleMatiere } from "@/components/school/pastille-matiere";
 
 import { boutonErreur } from "@/components/ui/boutons";
 import { creerCarnet, fetchCarnets, type Carnet } from "@/lib/api/carnets";
@@ -10,6 +13,32 @@ import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
 
 function messageErreur(erreur: unknown): string {
   return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+}
+
+/** Couverture à la photo (ou à la couleur) de la matière, comme les cahiers de l'accueil. */
+function CarteCarnet({ carnet, matiere }: { carnet: Carnet; matiere: string }) {
+  const { icone: Icone, plein, photo } = styleMatiere(matiere);
+  return (
+    <Link
+      className="group block h-full overflow-hidden rounded-3xl bg-indigo-50 transition-colors hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      href={`/dashboard/carnets/${carnet.id}`}
+    >
+      <span className={`relative grid h-32 place-items-center ${plein}`}>
+        {photo ? (
+          <Image alt="" className="object-cover" fill sizes="(min-width: 1280px) 25rem, (min-width: 768px) 50vw, 100vw" src={`/photos/${photo}.webp`} />
+        ) : (
+          <Icone aria-hidden="true" className="h-12 w-12 text-white" />
+        )}
+      </span>
+      <span className="block p-5">
+        <span className="block break-words font-titre text-xl font-bold">{carnet.titre}</span>
+        <span className="mt-1 block text-slate-700">
+          {matiere ? `${matiere}, ` : ""}
+          {carnet.nb_sources} source{carnet.nb_sources > 1 ? "s" : ""}
+        </span>
+      </span>
+    </Link>
+  );
 }
 
 export function CarnetsList() {
@@ -70,23 +99,49 @@ export function CarnetsList() {
 
   return (
     <div className="space-y-6">
+      {erreur ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
+          <p>{erreur}</p>
+          <button className={`mt-3 ${boutonErreur}`} onClick={() => void charger()} type="button">
+            Réessayer
+          </button>
+        </div>
+      ) : null}
+
+      {chargement ? (
+        <p className="text-sm font-medium text-slate-700" role="status">
+          Chargement des carnets…
+        </p>
+      ) : carnets.length === 0 && !erreur ? (
+        <p className="rounded-3xl bg-sauge p-6 text-lg font-semibold">
+          Vous n’avez pas encore de carnet. Créez-en un pour y déposer votre premier cours.
+        </p>
+      ) : (
+        <ul aria-label="Mes carnets" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {carnets.map((carnet) => (
+            <li key={carnet.id}>
+              <CarteCarnet carnet={carnet} matiere={nomsMatieres.get(carnet.matiere_id ?? "") ?? ""} />
+            </li>
+          ))}
+        </ul>
+      )}
+
       <form
         aria-labelledby="titre-nouveau-carnet"
-        className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+        className="rounded-3xl bg-indigo-50 p-5 sm:p-7"
         onSubmit={(event) => void creer(event)}
       >
-        <h2 className="text-base font-semibold text-slate-900" id="titre-nouveau-carnet">
+        <h2 className="text-2xl font-bold" id="titre-nouveau-carnet">
           Nouveau carnet
         </h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Un carnet par chapitre ou par matière : vous y rangez vos cours, liens et PDF,
-          puis vous cherchez dedans.
+        <p className="mt-0.5 text-sm text-slate-700">
+          Un carnet par chapitre. Déposez-y votre cours : les fiches et le quiz se préparent tout seuls.
         </p>
         <div className="mt-4 grid gap-3.5 sm:grid-cols-[1fr_14rem_auto]">
-          <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-slate-700">
+          <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-slate-700">
             <span>Titre du carnet</span>
             <input
-              className="min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+              className="min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               maxLength={120}
               aria-describedby={titreManquant ? "titre-carnet-manquant" : undefined}
               aria-invalid={titreManquant}
@@ -95,7 +150,7 @@ export function CarnetsList() {
                 setTitre(event.target.value);
                 if (event.target.value.trim()) setTitreManquant(false);
               }}
-              placeholder="Exemple : PCT — électricité"
+              placeholder="Exemple : l’électricité"
               value={titre}
             />
             {titreManquant ? (
@@ -104,7 +159,7 @@ export function CarnetsList() {
               </span>
             ) : null}
           </label>
-          <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-slate-700">
+          <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-slate-700">
             <span>Matière (facultatif)</span>
             <select
               className="min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
@@ -121,7 +176,7 @@ export function CarnetsList() {
           </label>
           <div className="flex items-end">
             <button
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-60"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
               disabled={envoi}
               type="submit"
             >
@@ -131,47 +186,6 @@ export function CarnetsList() {
           </div>
         </div>
       </form>
-
-      {erreur ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
-          <p>{erreur}</p>
-          <button className={`mt-3 ${boutonErreur}`} onClick={() => void charger()} type="button">
-            Réessayer
-          </button>
-        </div>
-      ) : null}
-
-      {chargement ? (
-        <p className="text-sm font-medium text-slate-500" role="status">
-          Chargement des carnets…
-        </p>
-      ) : carnets.length === 0 && !erreur ? (
-        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
-          Vous n’avez pas encore de carnet. Créez-en un pour y déposer votre premier cours.
-        </p>
-      ) : (
-        <ul aria-label="Mes carnets" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {carnets.map((carnet) => (
-            <li key={carnet.id}>
-              <Link
-                className="flex h-full flex-col gap-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card transition hover:border-indigo-200 hover:shadow-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
-                href={`/dashboard/carnets/${carnet.id}`}
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
-                  <NotebookPen className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span className="text-base font-bold text-slate-900">{carnet.titre}</span>
-                <span className="text-xs text-slate-500">
-                  {carnet.nb_sources} source{carnet.nb_sources > 1 ? "s" : ""}
-                  {carnet.matiere_id && nomsMatieres.get(carnet.matiere_id)
-                    ? ` · ${nomsMatieres.get(carnet.matiere_id)}`
-                    : ""}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

@@ -68,7 +68,7 @@ describe("RessourcesPanel", () => {
     render(<RessourcesPanel />);
 
     await screen.findByRole("heading", { name: /^Mathématiques/ });
-    expect(screen.getByText("Mathématiques — 6e–3e")).toBeTruthy();
+    expect(screen.getByText("Mathématiques, 6e–3e")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Matière"), {
       target: { value: "PHC" },
     });

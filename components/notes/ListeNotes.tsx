@@ -41,10 +41,10 @@ const formatNombre = new Intl.NumberFormat("fr-FR", {
 type TriNotes = "date_desc" | "note_desc" | "note_asc" | "matiere_asc";
 
 function badgeNoteColor(valeur: number): string {
-  if (valeur >= 16) return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200";
-  if (valeur >= 12) return "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200";
+  if (valeur >= 16) return "bg-sauge text-sauge-fonce";
+  if (valeur >= 12) return "bg-indigo-100 text-indigo-900";
   if (valeur >= 10) return "bg-slate-100 text-slate-700 ring-1 ring-slate-200";
-  return "bg-amber-50 text-amber-800 ring-1 ring-amber-200";
+  return "bg-sable text-indigo-900";
 }
 
 /**
@@ -275,7 +275,7 @@ export function ListeNotes() {
     <section className="space-y-4">
       {/* Header + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-slate-900">Mes notes</h2>
+        <h2 className="text-2xl font-bold">Toutes mes notes</h2>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
@@ -286,7 +286,7 @@ export function ListeNotes() {
               className={`inline-flex items-center gap-1.5 rounded-lg min-h-10 px-3 text-sm font-semibold transition ${
                 vue === "tableau"
                   ? "bg-white text-indigo-700 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-700 hover:text-slate-900"
               }`}
             >
               <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -299,7 +299,7 @@ export function ListeNotes() {
               className={`inline-flex items-center gap-1.5 rounded-lg min-h-10 px-3 text-sm font-semibold transition ${
                 vue === "matieres"
                   ? "bg-white text-indigo-700 shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-700 hover:text-slate-900"
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -321,7 +321,7 @@ export function ListeNotes() {
             onClick={() => window.print()}
             disabled={exportDesactive}
             aria-label="Imprimer ou enregistrer les notes en PDF"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-700 px-3 min-h-11 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-900 px-3 min-h-11 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             Imprimer / PDF
@@ -330,13 +330,13 @@ export function ListeNotes() {
       </div>
 
       {/* Filters & Search Toolbar */}
-      <div className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 grid-cols-2">
-        <div className="relative col-span-2">
+      <div className="grid grid-cols-2 gap-3 rounded-3xl bg-indigo-50 p-4 sm:p-5 lg:grid-cols-[2fr_1fr_1fr_1fr] lg:items-end">
+        <div className="relative col-span-2 lg:col-span-1">
           <label htmlFor="recherche-notes" className="sr-only">
             Rechercher dans les notes
           </label>
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600"
             aria-hidden="true"
           />
           <input
@@ -393,7 +393,7 @@ export function ListeNotes() {
           </select>
         </div>
 
-        <div className="col-span-2">
+        <div className="col-span-2 lg:col-span-1">
           <label
             htmlFor="tri-notes"
             className="mb-1 block text-sm font-medium text-slate-700"
@@ -416,24 +416,24 @@ export function ListeNotes() {
 
       {/* Live filtered KPI strip */}
       {!chargement && !erreur && notesAffichees.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2.5 rounded-xl bg-indigo-50 px-4 py-3 text-slate-900">
+        <div className="flex flex-wrap items-end gap-x-12 gap-y-4 rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
           <div>
-            <p className="text-sm text-slate-700">Moyenne sélection</p>
-            <p className="text-sm font-bold tabular-nums text-slate-900">
+            <p className="font-semibold">Moyenne de ces notes</p>
+            <p className="font-titre text-5xl font-bold tabular-nums">
               {stats.moyenne === null
                 ? "—"
                 : `${formatNombre.format(stats.moyenne)} / 20`}
             </p>
           </div>
           <div>
-            <p className="text-sm text-slate-700">Évaluations</p>
-            <p className="text-sm font-bold tabular-nums">
+            <p className="text-indigo-100">Évaluations</p>
+            <p className="text-2xl font-bold tabular-nums">
               {notesAffichees.length}
             </p>
           </div>
           <div>
-            <p className="text-sm text-slate-700">Min / Max</p>
-            <p className="text-sm font-bold tabular-nums">
+            <p className="text-indigo-100">De la plus basse à la plus haute</p>
+            <p className="text-2xl font-bold tabular-nums">
               {stats.min !== null && stats.max !== null
                 ? `${formatNombre.format(stats.min)} – ${formatNombre.format(stats.max)}`
                 : "—"}
@@ -442,7 +442,7 @@ export function ListeNotes() {
         </div>
       ) : null}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-sm text-slate-700">
         Le bouton PDF ouvre la boîte d’impression du navigateur, où vous pouvez
         choisir « Enregistrer au format PDF ».
       </p>
@@ -471,34 +471,34 @@ export function ListeNotes() {
 
       {chargement ? (
         <div className="space-y-2">
-          <p className="text-sm text-slate-500">Chargement des notes…</p>
+          <p className="text-sm text-slate-700">Chargement des notes…</p>
           <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
           <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
         </div>
       ) : erreur !== null ? null : notesAffichees.length === 0 ? (
-        <p className="rounded-xl border border-slate-200/80 bg-slate-50 p-6 text-center text-sm text-slate-500">
+        <p className="rounded-xl border border-slate-200/80 bg-slate-50 p-6 text-center text-sm text-slate-700">
           Aucune note pour le moment avec ces filtres.
         </p>
       ) : vue === "matieres" ? (
-        <div className="space-y-3">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           {notesGroupees.map(({ matiereId, nom, list, avg }) => (
             <div
               key={matiereId}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+              className="overflow-hidden rounded-3xl bg-indigo-50 p-4"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
+              <div className="flex items-center justify-between pb-3">
                 <div className="flex min-w-0 items-center gap-2">
-                  <PastilleMatiere nom={nom} petite />
-                  <h3 className="text-sm font-semibold text-slate-900">{nom}</h3>
-                  <span className="text-xs text-slate-500">
+                  <PastilleMatiere nom={nom} />
+                  <h3 className="text-lg font-bold">{nom}</h3>
+                  <span className="text-sm text-slate-700">
                     ({list.length})
                   </span>
                 </div>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold tabular-nums text-indigo-700">
+                <span className="whitespace-nowrap font-titre text-2xl font-bold tabular-nums">
                   {avg === null ? "—" : `${formatNombre.format(avg)} / 20`}
                 </span>
               </div>
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-slate-200 rounded-2xl bg-white">
                 {list.map((note) => (
                   <li
                     key={note.id}
@@ -510,24 +510,23 @@ export function ListeNotes() {
                           {note.typeEvaluation}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                             provenances[note.id]
-                              ? "bg-cyan-50 text-cyan-800 ring-1 ring-cyan-200"
-                              : "bg-slate-100 text-slate-600"
+                              ? "bg-sauge text-sauge-fonce"
+                              : "bg-slate-100 text-slate-700"
                           }`}
                         >
                           {provenances[note.id] ? "Officielle" : "Personnelle"}
                         </span>
                       </div>
-                      <span className="text-xs text-slate-500">
-                        {formatDate.format(new Date(note.dateEvaluation))} ·
-                        Coef. {note.coefficient.toLocaleString("fr-FR")}
+                      <span className="text-sm text-slate-700">
+                        {formatDate.format(new Date(note.dateEvaluation))}, coef. {note.coefficient.toLocaleString("fr-FR")}
                         {nomTrimestre(note.trimestreId)
-                          ? ` · ${nomTrimestre(note.trimestreId)}`
+                          ? `, ${nomTrimestre(note.trimestreId)}`
                           : ""}
                       </span>
                       {note.commentaire ? (
-                        <p className="text-xs text-slate-500">
+                        <p className="text-sm text-slate-700">
                           {note.commentaire}
                         </p>
                       ) : null}
@@ -573,7 +572,7 @@ export function ListeNotes() {
             </p>
           </header>
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
+            <thead className="bg-slate-50 text-sm text-slate-700">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">Matière</th>
                 <th className="px-4 py-2.5 font-semibold">Trimestre</th>
@@ -602,7 +601,7 @@ export function ListeNotes() {
                     </span>
                   </td>
                   <td
-                    className="px-4 py-2.5 text-slate-600"
+                    className="px-4 py-2.5 text-slate-700"
                     data-vide={nomTrimestre(note.trimestreId) ? undefined : ""}
                   >
                     {nomTrimestre(note.trimestreId) ?? "—"}
@@ -617,28 +616,28 @@ export function ListeNotes() {
                       / 20
                     </span>
                   </td>
-                  <td className="case-coefficient px-4 py-2.5 tabular-nums text-slate-600">
+                  <td className="case-coefficient px-4 py-2.5 tabular-nums text-slate-700">
                     {note.coefficient.toLocaleString("fr-FR")}
                   </td>
-                  <td className="case-type px-4 py-2.5 capitalize text-slate-600">
+                  <td className="case-type px-4 py-2.5 capitalize text-slate-700">
                     {note.typeEvaluation}
                   </td>
                   <td className="px-4 py-2.5">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
                         provenances[note.id]
-                          ? "bg-cyan-50 text-cyan-800 ring-1 ring-cyan-200"
-                          : "bg-slate-100 text-slate-600"
+                          ? "bg-sauge text-sauge-fonce"
+                          : "bg-slate-100 text-slate-700"
                       }`}
                     >
                       {provenances[note.id] ? "Officielle" : "Personnelle"}
                     </span>
                   </td>
-                  <td className="case-date px-4 py-2.5 tabular-nums text-slate-600">
+                  <td className="case-date px-4 py-2.5 tabular-nums text-slate-700">
                     {formatDate.format(new Date(note.dateEvaluation))}
                   </td>
                   <td
-                    className="case-commentaire px-4 py-2.5 text-slate-600"
+                    className="case-commentaire px-4 py-2.5 text-slate-700"
                     data-vide={note.commentaire ? undefined : ""}
                   >
                     {note.commentaire ?? "—"}
@@ -656,7 +655,7 @@ export function ListeNotes() {
                           <span>Supprimer</span>
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-400">Verrouillée</span>
+                        <span className="text-xs text-slate-600">Verrouillée</span>
                       )}
                     </td>
                   ) : null}
@@ -690,7 +689,7 @@ export function ListeNotes() {
         >
           Supprimer cette note ?
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-700">
           {noteASupprimer
             ? `La note de ${nomMatiere(noteASupprimer.matiereId)} sera supprimée définitivement.`
             : "Cette note sera supprimée définitivement."}
@@ -718,7 +717,7 @@ export function ListeNotes() {
             aria-describedby={
               erreurSuppression ? "erreur-suppression-note" : undefined
             }
-            className="min-h-10 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={suppressionEnCours}
             onClick={() => void confirmerSuppression()}
             type="button"

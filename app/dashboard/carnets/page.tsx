@@ -13,7 +13,7 @@ export default async function CarnetsPage() {
   return (
     <WorkspaceShell
       title="Mes carnets"
-      subtitle="Vos cours, liens et PDF rangés par chapitre, avec recherche dans le texte"
+      subtitle="Déposez un cours, GradeTrack en fait des fiches et un quiz."
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}

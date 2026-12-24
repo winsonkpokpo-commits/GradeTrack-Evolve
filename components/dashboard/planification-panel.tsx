@@ -8,19 +8,10 @@ import {
   useMemo,
   useState,
 } from "react";
-import {
-  AlertTriangle,
-  Calendar,
-  CalendarClock,
-  CheckCircle2,
-  Clock,
-  GraduationCap,
-  Layers,
-  Lock,
-  Plus,
-  Trash2,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, Check, Plus, Trash2 } from "lucide-react";
+
+import { PastilleMatiere } from "@/components/school/pastille-matiere";
+import { boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
 
 import {
   fetchEmploiDuTempsScolaireEleve,
@@ -68,9 +59,9 @@ const LIBELLES_STATUT: Record<StatutSeance, string> = {
 };
 
 const STYLES_STATUT: Record<StatutSeance, string> = {
-  prevue: "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200",
-  terminee: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
-  annulee: "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
+  prevue: "bg-indigo-100 text-indigo-900",
+  terminee: "bg-sauge text-sauge-fonce",
+  annulee: "bg-slate-100 text-slate-700 ring-1 ring-slate-200",
 };
 
 function messageErreur(erreur: unknown): string {
@@ -87,7 +78,7 @@ function Champ({
   children: ReactNode;
 }) {
   return (
-    <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+    <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
       <span>{label}</span>
       {children}
     </label>
@@ -95,7 +86,54 @@ function Champ({
 }
 
 const classeChamp =
-  "min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+
+const moisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
+
+/** Petite page de calendrier : le jour se lit d'un coup d'œil. */
+function DateTuile({ jour }: { jour: string }) {
+  const date = new Date(`${jour}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return null;
+  return (
+    <time
+      className="w-12 shrink-0 overflow-hidden rounded-xl border-2 border-indigo-900 text-center leading-tight"
+      dateTime={jour}
+    >
+      <span className="block bg-indigo-900 pb-0.5 text-xs font-semibold text-white">{moisCourt.format(date)}</span>
+      <span className="block bg-white py-0.5 text-lg font-bold">{date.getUTCDate()}</span>
+    </time>
+  );
+}
+
+function Creneau({
+  creneau,
+  nom,
+  envoi,
+  onSupprimer,
+}: {
+  creneau: Disponibilite;
+  nom: string;
+  envoi: boolean;
+  onSupprimer: (id: string) => Promise<void>;
+}) {
+  const debut = creneau.heure_debut.slice(0, 5);
+  return (
+    <div className="flex items-center justify-between gap-1 font-semibold tabular-nums">
+      <span>
+        {debut} à {creneau.heure_fin.slice(0, 5)}
+      </span>
+      <button
+        aria-label={`Supprimer le créneau ${nom} ${debut}`}
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+        disabled={envoi}
+        onClick={() => void onSupprimer(creneau.id)}
+        type="button"
+      >
+        <Trash2 aria-hidden="true" className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
 
 export function PlanificationPanel() {
   const [disponibilites, setDisponibilites] = useState<Disponibilite[]>([]);
@@ -291,7 +329,7 @@ export function PlanificationPanel() {
   if (chargement) {
     return (
       <div className="space-y-4">
-        <p role="status" className="text-sm font-medium text-slate-500">
+        <p role="status" className="text-sm font-medium text-slate-700">
           Chargement de votre planification…
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
@@ -318,7 +356,7 @@ export function PlanificationPanel() {
       ) : null}
       {message ? (
         <p
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-medium text-emerald-800"
+          className="rounded-xl bg-sauge p-3.5 text-sm font-medium text-indigo-900"
           role="status"
         >
           {message}
@@ -329,7 +367,7 @@ export function PlanificationPanel() {
         <section
           role="alert"
           aria-labelledby="titre-conflits-horaires"
-          className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950"
+          className="rounded-2xl bg-sable p-5 text-amber-950"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle
@@ -343,12 +381,12 @@ export function PlanificationPanel() {
               >
                 Conflits détectés avec l’emploi du temps officiel
               </h2>
-              <p className="text-xs leading-5 text-amber-900">
+              <p className="text-sm leading-5 text-amber-900">
                 L’emploi du temps officiel de votre établissement reste
                 prioritaire et non modifiable. Ajustez vos créneaux ou séances
                 personnelles ci-dessous :
               </p>
-              <ul className="list-disc space-y-1 pl-5 text-xs">
+              <ul className="list-disc space-y-1 pl-5 text-sm">
                 {conflitsHoraires.map((conflit) => (
                   <li key={conflit.id}>
                     <strong>{conflit.sourceLabel}</strong> chevauche{" "}
@@ -364,52 +402,46 @@ export function PlanificationPanel() {
       {emploiDuTempsOfficiel.length > 0 ? (
         <section
           aria-labelledby="titre-edt-officiel-eleve"
-          className="rounded-2xl border border-cyan-200/80 bg-white p-5 shadow-card sm:p-6"
+          className="rounded-3xl bg-indigo-50 p-5 sm:p-7"
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200/80">
-                <GraduationCap className="h-4 w-4" aria-hidden="true" />
-              </span>
               <div>
                 <h2
                   id="titre-edt-officiel-eleve"
-                  className="text-base font-semibold text-slate-900"
+                  className="text-2xl font-bold"
                 >
-                  Emploi du temps officiel de vos établissements
+                  Mes cours de la semaine
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Prioritaire et verrouillé (lecture seule).
+                <p className="text-sm text-slate-700">
+                  Rempli par votre école.
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-              <Lock className="h-3 w-3" aria-hidden="true" />
-              Lecture seule
-            </span>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {emploiDuTempsOfficiel.map((slot) => (
               <li
                 key={slot.id}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+                className="rounded-2xl bg-white p-4 text-sm"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-900">
-                    {JOURS[slot.jour_semaine - 1] ?? `Jour ${slot.jour_semaine}`} ·{" "}
+                    {JOURS[slot.jour_semaine - 1] ?? `Jour ${slot.jour_semaine}`}, 
                     {slot.heure_debut.slice(0, 5)}–{slot.heure_fin.slice(0, 5)}
                   </span>
                   {slot.salle ? (
-                    <span className="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">
+                    <span className="rounded bg-white px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
                       Salle {slot.salle}
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 font-semibold text-indigo-700">
+                <p className="mt-2 flex items-center gap-2 text-base font-bold">
+                  <PastilleMatiere nom={slot.matiere_nom ?? "Cours"} petite />
                   {slot.matiere_nom ?? "Cours"}
                 </p>
-                <p className="mt-0.5 text-slate-500">
-                  {slot.etablissement_nom} — {slot.classe_nom}
+                <p className="mt-0.5 text-slate-700">
+                  {slot.classe_nom}, {slot.etablissement_nom}
                 </p>
               </li>
             ))}
@@ -417,80 +449,249 @@ export function PlanificationPanel() {
         </section>
       ) : null}
 
-      {/* Summary KPI Bar */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Créneaux libres</span>
-            <Clock className="h-4 w-4 text-cyan-600" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-            {disponibilites.length}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Disponibilités hebdo & ponctuelles
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Plans d’étude</span>
-            <Layers className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-            {plans.length}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Programmes configurés
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-indigo-50 p-4 text-slate-900">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-            <span>Avancement du plan</span>
-            <span className="tabular-nums text-indigo-800">
-              {seancesStats.pct}%
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums">
-            {seancesStats.terminees} / {seances.length}
-          </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-indigo-200">
-            <div
-              className="h-full rounded-full bg-indigo-700 transition-all"
-              style={{ width: `${seancesStats.pct}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Section 1: Disponibilités + Grille hebdo */}
-      <section
-        aria-labelledby="titre-disponibilites"
-        className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6"
-      >
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200/80">
-              <CalendarClock className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h2
-                id="titre-disponibilites"
-                className="text-base font-semibold text-slate-900"
+      <section aria-labelledby="titre-plans" className="space-y-4 rounded-3xl bg-indigo-50 p-5 sm:p-7">
+        <h2 className="text-2xl font-bold" id="titre-plans">
+          Mes plans d’étude
+        </h2>
+        {plans.length > 0 ? (
+          <div aria-label="Plan affiché" className="flex flex-wrap gap-2" role="group">
+            {plans.map((plan) => (
+              <button
+                aria-pressed={plan.id === planSelectionne}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 font-semibold transition-colors hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-pressed:bg-indigo-900 aria-pressed:text-white"
+                key={plan.id}
+                onClick={() => setPlanSelectionne(plan.id)}
+                type="button"
               >
-                Mes disponibilités
-              </h2>
-              <p className="text-xs text-slate-500">
-                Les heures sont saisies selon votre heure locale.
-              </p>
-            </div>
+                {plan.id === planSelectionne ? <Check aria-hidden="true" className="h-4 w-4" /> : null}
+                {plan.titre}
+              </button>
+            ))}
           </div>
-        </div>
+        ) : (
+          <p className="text-slate-700">Aucun plan pour le moment. Créez-en un pour organiser vos séances.</p>
+        )}
 
-        <div className="grid gap-6 lg:grid-cols-12">
+        {planSelectionne ? (
+          <>
+            <h3 className="sr-only">Séances du plan</h3>
+            {seances.length === 0 ? (
+              <p className="text-slate-700">Aucune séance prévue dans ce plan.</p>
+            ) : (
+              <>
+                <label className="block font-semibold">
+                  {seancesStats.terminees} séance{seancesStats.terminees > 1 ? "s" : ""} terminée
+                  {seancesStats.terminees > 1 ? "s" : ""} sur {seances.length}
+                  <progress className="mt-2 block w-full" max={seances.length} value={seancesStats.terminees} />
+                </label>
+                <ul className="grid gap-3 lg:grid-cols-2">
+                  {seances.map((seance) => (
+                    <li className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4" key={seance.id}>
+                      <DateTuile jour={seance.date_session} />
+                      <div className="min-w-0 flex-1 basis-40">
+                        <p className="break-words font-bold">{seance.titre}</p>
+                        <p className="text-sm tabular-nums text-slate-700">
+                          {seance.heure_debut.slice(0, 5)} à {seance.heure_fin.slice(0, 5)}
+                        </p>
+                        {seance.objectif ? <p className="break-words text-sm text-slate-700">{seance.objectif}</p> : null}
+                      </div>
+                      {seance.statut === "prevue" ? (
+                        <div className="flex gap-2">
+                          <button
+                            aria-label={`Marquer terminée : ${seance.titre}`}
+                            className={boutonPrincipal}
+                            disabled={envoi}
+                            onClick={() => void changerStatut(seance, "terminee")}
+                            type="button"
+                          >
+                            <Check aria-hidden="true" className="h-4 w-4" />
+                            Terminée
+                          </button>
+                          <button
+                            aria-label={`Annuler la séance : ${seance.titre}`}
+                            className={boutonNeutre}
+                            disabled={envoi}
+                            onClick={() => void changerStatut(seance, "annulee")}
+                            type="button"
+                          >
+                            Annuler
+                          </button>
+                        </div>
+                      ) : (
+                        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${STYLES_STATUT[seance.statut]}`}>
+                          {LIBELLES_STATUT[seance.statut]}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <details className="rounded-2xl bg-white p-4" open={seances.length === 0}>
+          <summary className="min-h-6 cursor-pointer font-bold">Nouvelle séance</summary>
           <form
-            className="grid gap-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-2 lg:col-span-5"
+                  className="mt-4 grid gap-4 sm:grid-cols-2"
+                  onSubmit={soumettreSeance}
+                >
+                  <Champ label="Titre de la séance">
+                    <input
+                      className={classeChamp}
+                      maxLength={120}
+                      name="titre"
+                      placeholder="ex. Annales Maths"
+                      required
+                    />
+                  </Champ>
+                  <Champ label="Date">
+                    <input
+                      className={classeChamp}
+                      name="date_session"
+                      required
+                      type="date"
+                    />
+                  </Champ>
+                  <Champ label="De">
+                    <input
+                      className={classeChamp}
+                      name="heure_debut"
+                      required
+                      type="time"
+                    />
+                  </Champ>
+                  <Champ label="À">
+                    <input
+                      className={classeChamp}
+                      name="heure_fin"
+                      required
+                      type="time"
+                    />
+                  </Champ>
+                  <div className="sm:col-span-2">
+                    <button
+                      className={boutonPrincipal}
+                      disabled={envoi || disponibilites.length === 0}
+                      type="submit"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      Ajouter une séance
+                    </button>
+                    {disponibilites.length === 0 ? (
+                      <p className="mt-2 text-sm text-slate-700">
+                        Ajoutez d’abord un créneau de disponibilité.
+                      </p>
+                    ) : null}
+                  </div>
+                </form>
+        </details>
+          </>
+        ) : null}
+        <details className="rounded-2xl bg-white p-4" open={plans.length === 0}>
+          <summary className="min-h-6 cursor-pointer font-bold">Nouveau plan</summary>
+          <form
+            className="mt-4 grid gap-4 sm:grid-cols-2"
+            onSubmit={soumettrePlan}
+          >
+            <div className="sm:col-span-2">
+              <Champ label="Titre du plan">
+                <input
+                  className={classeChamp}
+                  maxLength={120}
+                  name="titre"
+                  placeholder="ex. Révisions Bac Blanc"
+                  required
+                />
+              </Champ>
+            </div>
+            <Champ label="Période">
+              <select className={classeChamp} name="type_periode" required>
+                {TYPES_PERIODE.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+            </Champ>
+            <Champ label="Date de début">
+              <input
+                className={classeChamp}
+                name="date_debut"
+                required
+                type="date"
+              />
+            </Champ>
+            <div className="sm:col-span-2">
+              <Champ label="Date de fin (facultative)">
+                <input className={classeChamp} name="date_fin" type="date" />
+              </Champ>
+            </div>
+            <div className="sm:col-span-2">
+              <Champ label="Objectifs ou contenu (facultatif)">
+                <textarea
+                  className={`${classeChamp} min-h-20`}
+                  maxLength={5000}
+                  name="contenu"
+                  rows={2}
+                />
+              </Champ>
+            </div>
+            <div className="sm:col-span-2">
+              <button
+                className={boutonPrincipal}
+                disabled={envoi}
+                type="submit"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Créer le plan
+              </button>
+            </div>
+          </form>
+        </details>
+      </section>
+
+      <section aria-labelledby="titre-disponibilites" className="space-y-4 rounded-3xl bg-sauge p-5 sm:p-7">
+        <div>
+          <h2 className="text-2xl font-bold" id="titre-disponibilites">
+            Quand je suis libre
+          </h2>
+          <p className="mt-1 text-slate-800">Vos séances se placent dans ces créneaux.</p>
+        </div>
+        {disponibilites.length > 0 ? (
+          <ul className="grid gap-2 sm:grid-cols-4 xl:grid-cols-7">
+            {creneauxParJour.hebdo.map(({ nom, items }) => (
+              <li
+                className={`flex items-start gap-3 rounded-2xl p-3 sm:block ${items.length ? "bg-white" : "hidden bg-white/40 sm:block"}`}
+                key={nom}
+              >
+                <p className="w-24 py-2 font-bold sm:w-auto sm:py-0">{nom}</p>
+                <div className="flex-1 space-y-1.5 sm:mt-2">
+                  {items.length === 0 ? (
+                    <p className="text-sm text-slate-700">Rien</p>
+                  ) : (
+                    items.map((creneau) => (
+                      <Creneau creneau={creneau} envoi={envoi} key={creneau.id} nom={nom} onSupprimer={supprimerDisponibilite} />
+                    ))
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-slate-800">Aucun créneau pour l’instant. Ajoutez-en un pour pouvoir placer vos séances.</p>
+        )}
+        {creneauxParJour.ponctuels.length > 0 ? (
+          <ul aria-label="Dates précises" className="flex flex-wrap gap-2">
+            {creneauxParJour.ponctuels.map((creneau) => (
+              <li className="flex items-center gap-3 rounded-2xl bg-white p-3" key={creneau.id}>
+                <DateTuile jour={creneau.date_disponible ?? ""} />
+                <Creneau creneau={creneau} envoi={envoi} nom={creneau.date_disponible ?? ""} onSupprimer={supprimerDisponibilite} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <details className="rounded-2xl bg-white p-4" open={disponibilites.length === 0}>
+          <summary className="min-h-6 cursor-pointer font-bold">Nouveau créneau</summary>
+          <form
+            className="mt-4 grid gap-4 sm:grid-cols-2"
             onSubmit={soumettreDisponibilite}
           >
             <Champ label="Répétition">
@@ -552,7 +753,7 @@ export function PlanificationPanel() {
             </Champ>
             <div className="sm:col-span-2">
               <button
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+                className={boutonPrincipal}
                 disabled={envoi}
                 type="submit"
               >
@@ -561,353 +762,7 @@ export function PlanificationPanel() {
               </button>
             </div>
           </form>
-
-          {/* Grille Hebdomadaire */}
-          <div className="space-y-4 lg:col-span-7">
-            {disponibilites.length === 0 ? (
-              <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center">
-                <p className="text-sm text-slate-500">
-                  Aucun créneau défini. Ajoutez-en pour pouvoir planifier vos
-                  séances.
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
-                  {creneauxParJour.hebdo.map(({ nom, items }) => (
-                    <div
-                      key={nom}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-2.5"
-                    >
-                      <p className="text-xs font-semibold text-slate-700">
-                        {nom.slice(0, 3)}.
-                      </p>
-                      <div className="mt-2 space-y-1.5">
-                        {items.length === 0 ? (
-                          <p className="text-[11px] text-slate-700">—</p>
-                        ) : (
-                          items.map((creneau) => (
-                            <div
-                              key={creneau.id}
-                              className="group flex items-center justify-between gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-semibold tabular-nums text-indigo-800 ring-1 ring-indigo-200/70"
-                            >
-                              <span>
-                                {creneau.heure_debut.slice(0, 5)}–
-                                {creneau.heure_fin.slice(0, 5)}
-                              </span>
-                              <button
-                                type="button"
-                                aria-label={`Supprimer le créneau ${nom} ${creneau.heure_debut.slice(0, 5)}`}
-                                disabled={envoi}
-                                onClick={() =>
-                                  void supprimerDisponibilite(creneau.id)
-                                }
-                                className="rounded p-0.5 text-indigo-500 hover:bg-indigo-100 hover:text-red-700"
-                              >
-                                <Trash2 className="h-3 w-3" aria-hidden="true" />
-                              </button>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Liste complète accessible avec bouton "Supprimer" explicite */}
-                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                  {disponibilites.map((creneau) => (
-                    <li
-                      className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
-                      key={creneau.id}
-                    >
-                      <span className="font-medium text-slate-800">
-                        {creneau.type_recurrence === "hebdomadaire"
-                          ? `Chaque ${JOURS[(creneau.jour_semaine ?? 1) - 1]}`
-                          : `Le ${creneau.date_disponible}`}
-                        <span className="ml-2 font-normal tabular-nums text-slate-500">
-                          {creneau.heure_debut.slice(0, 5)}–
-                          {creneau.heure_fin.slice(0, 5)}
-                        </span>
-                      </span>
-                      <button
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
-                        disabled={envoi}
-                        onClick={() => void supprimerDisponibilite(creneau.id)}
-                        type="button"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Supprimer
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Section 2: Plans d'étude & Séances */}
-      <section
-        aria-labelledby="titre-plans"
-        className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6"
-      >
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200/80">
-              <Calendar className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <div>
-              <h2
-                id="titre-plans"
-                className="text-base font-semibold text-slate-900"
-              >
-                Mes plans d’étude
-              </h2>
-              <p className="text-xs text-slate-500">
-                Créez un plan et ajoutez-y vos séances manuellement.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Création de plan */}
-          <form
-            className="grid gap-3.5 self-start rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-2 lg:col-span-5"
-            onSubmit={soumettrePlan}
-          >
-            <div className="sm:col-span-2">
-              <Champ label="Titre du plan">
-                <input
-                  className={classeChamp}
-                  maxLength={120}
-                  name="titre"
-                  placeholder="ex. Révisions Bac Blanc"
-                  required
-                />
-              </Champ>
-            </div>
-            <Champ label="Période">
-              <select className={classeChamp} name="type_periode" required>
-                {TYPES_PERIODE.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
-            </Champ>
-            <Champ label="Date de début">
-              <input
-                className={classeChamp}
-                name="date_debut"
-                required
-                type="date"
-              />
-            </Champ>
-            <div className="sm:col-span-2">
-              <Champ label="Date de fin (facultative)">
-                <input className={classeChamp} name="date_fin" type="date" />
-              </Champ>
-            </div>
-            <div className="sm:col-span-2">
-              <Champ label="Objectifs ou contenu (facultatif)">
-                <textarea
-                  className={`${classeChamp} min-h-20`}
-                  maxLength={5000}
-                  name="contenu"
-                  rows={2}
-                />
-              </Champ>
-            </div>
-            <div className="sm:col-span-2">
-              <button
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-60"
-                disabled={envoi}
-                type="submit"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Créer le plan
-              </button>
-            </div>
-          </form>
-
-          {/* Plans existants + Séances */}
-          <div className="space-y-5 lg:col-span-7">
-            {plans.length > 0 ? (
-              <div className="space-y-3">
-                <Champ label="Plan sélectionné">
-                  <select
-                    className={classeChamp}
-                    value={planSelectionne}
-                    onChange={(event) => setPlanSelectionne(event.target.value)}
-                  >
-                    {plans.map((plan) => (
-                      <option key={plan.id} value={plan.id}>
-                        {plan.titre} · {plan.date_debut}
-                      </option>
-                    ))}
-                  </select>
-                </Champ>
-
-                <div className="flex flex-wrap gap-2">
-                  {plans.map((plan) => {
-                    const actif = plan.id === planSelectionne;
-                    return (
-                      <button
-                        key={plan.id}
-                        type="button"
-                        onClick={() => setPlanSelectionne(plan.id)}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                          actif
-                            ? "border-indigo-600 bg-indigo-50 text-indigo-800"
-                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                        }`}
-                      >
-                        {plan.titre}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-5 text-center text-sm text-slate-500">
-                Aucun plan pour le moment. Créez-en un pour organiser vos
-                séances.
-              </p>
-            )}
-
-            {planSelectionne ? (
-              <div className="space-y-4 rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Séances du plan
-                </h3>
-                <form
-                  className="grid gap-3 sm:grid-cols-2"
-                  onSubmit={soumettreSeance}
-                >
-                  <Champ label="Titre de la séance">
-                    <input
-                      className={classeChamp}
-                      maxLength={120}
-                      name="titre"
-                      placeholder="ex. Annales Maths"
-                      required
-                    />
-                  </Champ>
-                  <Champ label="Date">
-                    <input
-                      className={classeChamp}
-                      name="date_session"
-                      required
-                      type="date"
-                    />
-                  </Champ>
-                  <Champ label="De">
-                    <input
-                      className={classeChamp}
-                      name="heure_debut"
-                      required
-                      type="time"
-                    />
-                  </Champ>
-                  <Champ label="À">
-                    <input
-                      className={classeChamp}
-                      name="heure_fin"
-                      required
-                      type="time"
-                    />
-                  </Champ>
-                  <div className="sm:col-span-2">
-                    <button
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:opacity-60"
-                      disabled={envoi || disponibilites.length === 0}
-                      type="submit"
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      Ajouter une séance
-                    </button>
-                    {disponibilites.length === 0 ? (
-                      <p className="mt-2 text-xs text-slate-500">
-                        Ajoutez d’abord un créneau de disponibilité.
-                      </p>
-                    ) : null}
-                  </div>
-                </form>
-
-                {seances.length === 0 ? (
-                  <p className="text-sm text-slate-500">
-                    Aucune séance planifiée pour ce plan.
-                  </p>
-                ) : (
-                  <ul className="space-y-2.5">
-                    {seances.map((seance) => (
-                      <li
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5"
-                        key={seance.id}
-                      >
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <strong className="text-sm font-semibold text-slate-900">
-                              {seance.titre}
-                            </strong>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                                STYLES_STATUT[seance.statut]
-                              }`}
-                            >
-                              {LIBELLES_STATUT[seance.statut]}
-                            </span>
-                          </div>
-                          <p className="text-xs tabular-nums text-slate-500">
-                            {seance.date_session} ·{" "}
-                            {seance.heure_debut.slice(0, 5)}–
-                            {seance.heure_fin.slice(0, 5)}
-                          </p>
-                        </div>
-
-                        {seance.statut === "prevue" ? (
-                          <div className="flex gap-2">
-                            <button
-                              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
-                              disabled={envoi}
-                              onClick={() =>
-                                void changerStatut(seance, "terminee")
-                              }
-                              type="button"
-                            >
-                              <CheckCircle2
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                              Terminée
-                            </button>
-                            <button
-                              className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
-                              disabled={envoi}
-                              onClick={() =>
-                                void changerStatut(seance, "annulee")
-                              }
-                              type="button"
-                            >
-                              <XCircle
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                              Annuler
-                            </button>
-                          </div>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ) : null}
-          </div>
-        </div>
+        </details>
       </section>
     </div>
   );

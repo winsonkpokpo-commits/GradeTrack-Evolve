@@ -45,7 +45,7 @@ describe("DemanderPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Source 3 : Résistances, passage 2" }));
     expect(onCitation).toHaveBeenCalledWith(C3);
-    fireEvent.click(screen.getByRole("button", { name: "[1] Électricité · passage 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "[1] Électricité, passage 1" }));
     expect(onCitation).toHaveBeenLastCalledWith(C1);
 
     expect(screen.getByText("Il vous reste 18 utilisations de l’IA aujourd’hui.")).toBeTruthy();

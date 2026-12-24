@@ -81,7 +81,7 @@ describe("SchoolConsentPanel", () => {
 
     render(<SchoolConsentPanel mode="eleve" />);
 
-    expect(await screen.findByText("Collège A — 3ème A")).toBeTruthy();
+    expect(await screen.findByText("3ème A, Collège A")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accepter l’invitation" }));
 
     await waitFor(() => {
@@ -95,7 +95,7 @@ describe("SchoolConsentPanel", () => {
     render(<SchoolConsentPanel mode="personnel" />);
 
     await screen.findByRole("option", {
-      name: "Collège A — 3ème A (3ème, 2025-2026)",
+      name: "3ème A, Collège A (3ème, 2025-2026)",
     });
     fireEvent.change(screen.getByLabelText("Classe"), {
       target: { value: "classe-1" },
@@ -187,8 +187,8 @@ describe("SchoolConsentPanel", () => {
 
     render(<SchoolConsentPanel mode="eleve" />);
 
-    expect(await screen.findByText("Mes liaisons scolaires actives")).toBeTruthy();
-    expect(await screen.findByText("Collège A — 3ème A")).toBeTruthy();
+    expect(await screen.findByText("Mes écoles")).toBeTruthy();
+    expect(await screen.findByText("3ème A, Collège A")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Révoquer la liaison/ })).toBeNull();
   });
 

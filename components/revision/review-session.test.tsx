@@ -35,7 +35,8 @@ describe("ReviewSession", () => {
 
     expect(await screen.findByText("Loi d’Ohm ?")).toBeTruthy();
     expect(screen.queryByText("U = R × I")).toBeNull();
-    expect(screen.getByText("2 fiches restantes · boîte 1/5")).toBeTruthy();
+    expect(screen.getByText("2 fiches restantes")).toBeTruthy();
+    expect(screen.getByText("Niveau 1 sur 5")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Voir la réponse" }));
     expect(screen.getByText("U = R × I")).toBeTruthy();

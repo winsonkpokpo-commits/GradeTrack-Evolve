@@ -121,7 +121,7 @@ describe("CarnetWorkspace", () => {
 
     const resultats = await screen.findByRole("region", { name: "Résultats de la recherche" });
     expect(within(resultats).getByText("résistances").tagName).toBe("MARK");
-    expect(within(resultats).getByText("Cours du 12 novembre · passage 2")).toBeTruthy();
+    expect(within(resultats).getByText("Cours du 12 novembre, passage 2")).toBeTruthy();
 
     fireEvent.click(within(resultats).getByRole("button", { name: "Voir le passage dans sa source" }));
     const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
@@ -129,6 +129,25 @@ describe("CarnetWorkspace", () => {
     expect(passages[1]).toHaveAttribute("aria-current", "true");
     expect(passages[0]).not.toHaveAttribute("aria-current");
     expect(rechercherCarnet).toHaveBeenCalledWith("c1", "resistance");
+  });
+
+  it("descend jusqu'au texte quand on ouvre une source depuis la liste", async () => {
+    const defiler = vi.fn();
+    const origine = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = defiler;
+    try {
+      vi.mocked(fetchSource).mockResolvedValue({
+        ...SOURCE,
+        passages: [{ id: "p1", ordre: 1, texte: "La loi d'Ohm : U = R × I." }],
+      });
+      render(<CarnetWorkspace carnetId="c1" />);
+      await screen.findByRole("heading", { name: "PCT — électricité" });
+      fireEvent.click(screen.getByRole("button", { name: /^Cours du 12 novembre/ }));
+      const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
+      expect(defiler.mock.instances).toContain(lecture);
+    } finally {
+      Element.prototype.scrollIntoView = origine;
+    }
   });
 
   it("dit clairement quand la recherche ne trouve rien", async () => {
@@ -292,7 +311,7 @@ describe("CarnetWorkspace", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Demander" }));
     fireEvent.change(screen.getByLabelText("Votre question"), { target: { value: "Loi d'Ohm ?" } });
     fireEvent.click(screen.getByRole("button", { name: "Demander" }));
-    fireEvent.click(await screen.findByRole("button", { name: "[1] Cours du 12 novembre · passage 1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "[1] Cours du 12 novembre, passage 1" }));
 
     expect(screen.getByRole("tab", { name: "Sources" })).toHaveAttribute("aria-selected", "true");
     const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });

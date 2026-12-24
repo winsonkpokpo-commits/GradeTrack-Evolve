@@ -18,20 +18,20 @@ export default async function ComptePage() {
       userEmail={user.email}
     >
       <div className="max-w-2xl space-y-6">
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-          <h2 className="text-base font-semibold text-slate-900">Compte</h2>
+        <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+          <h2 className="text-2xl font-bold">Compte</h2>
           <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
-            <dt className="text-slate-500">Adresse e-mail</dt>
+            <dt className="text-slate-700">Adresse e-mail</dt>
             <dd className="break-all text-slate-900">{user.email ?? "—"}</dd>
-            <dt className="text-slate-500">Rôle</dt>
+            <dt className="text-slate-700">Rôle</dt>
             <dd className="text-slate-900">{ROLE_LABELS[user.role]}</dd>
           </dl>
         </section>
         {user.role === "eleve" || user.role === "parent" ? (
           <SuppressionCompte role={user.role} />
         ) : (
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-5 text-sm text-slate-700 shadow-card">
-            <h2 className="text-base font-semibold text-slate-900">Supprimer mon compte</h2>
+          <section className="rounded-3xl bg-indigo-50 p-5 text-sm text-slate-700 sm:p-7">
+            <h2 className="text-2xl font-bold">Supprimer mon compte</h2>
             <p className="mt-2">
               Un compte professeur ou administrateur est rattaché à un établissement : sa suppression passe par
               l’administrateur de votre école.

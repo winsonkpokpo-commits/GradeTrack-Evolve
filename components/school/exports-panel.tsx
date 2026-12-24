@@ -12,9 +12,9 @@ const bouton =
 
 function Carte({ icone: Icone, titre, contenu, children }: { icone: typeof Users; titre: string; contenu: string; children: ReactNode }) {
   return (
-    <li className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+    <li className="space-y-3 rounded-2xl bg-white p-4">
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-700 text-white">
+        <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-900 text-white">
           <Icone className="h-5 w-5" />
         </span>
         <div>
@@ -74,7 +74,7 @@ export function ExportsPanel({ classeId, classe }: { classeId: string; classe: s
   const fleche = <Download aria-hidden="true" className="h-4 w-4" />;
 
   return (
-    <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+    <section className="space-y-4 rounded-3xl bg-indigo-50 p-5 sm:p-7">
       <div>
         <h2 className="text-2xl font-bold">Télécharger pour Excel</h2>
         <p className="mt-1 flex items-start gap-2 text-sm text-slate-700">

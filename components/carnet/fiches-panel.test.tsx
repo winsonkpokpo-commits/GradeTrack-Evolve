@@ -67,7 +67,7 @@ describe("FichesPanel", () => {
     vi.mocked(creerFiche).mockResolvedValue({ ...FICHE, id: "f2", recto: "Unité ?", verso: "L’ohm", boite: 1 });
     render(<FichesPanel carnetId="c1" />);
 
-    expect(await screen.findByText("Boîte 2/5 · prochaine révision le 15/01/2099")).toBeTruthy();
+    expect(await screen.findByText("Boîte 2 sur 5, prochaine révision le 15/01/2099")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Réviser ce carnet (0)" }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Question (recto)"), { target: { value: " Unité ? " } });
@@ -111,7 +111,7 @@ describe("FichesPanel", () => {
     vi.mocked(supprimerFiche).mockResolvedValue(undefined);
     render(<FichesPanel carnetId="c1" />);
 
-    expect(await screen.findByText("Boîte 2/5 · à réviser aujourd’hui")).toBeTruthy();
+    expect(await screen.findByText("Boîte 2 sur 5, à réviser aujourd’hui")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Réviser ce carnet (1)" }) as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la fiche Loi d’Ohm ?" }));

@@ -14,7 +14,7 @@ export default async function PlanificationPage() {
   return (
     <WorkspaceShell
       title="Ma planification"
-      subtitle="Grille hebdomadaire des disponibilités, plans d’étude et suivi des séances"
+      subtitle="Le travail à rendre, vos séances et vos moments libres."
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}

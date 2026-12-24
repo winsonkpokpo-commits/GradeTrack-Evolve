@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Layers, NotebookPen, RotateCcw } from "lucide-react";
 
-import { petitNeutre } from "@/components/ui/boutons";
+import { boutonAction, boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
 import { fetchRevisions, reviserFiche, type FicheAReviser, type ResultatRevision } from "@/lib/api/etude";
 
 function messageErreur(erreur: unknown): string {
@@ -69,7 +69,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
 
   if (chargement) {
     return (
-      <p className="text-sm font-medium text-slate-500" role="status">
+      <p className="text-sm font-medium text-slate-700" role="status">
         Chargement des fiches à réviser…
       </p>
     );
@@ -87,18 +87,18 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
 
       {!fiche ? (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center" role="status">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" aria-hidden="true" />
-          <p className="mt-2 text-base font-semibold text-emerald-900">
+          <CheckCircle2 className="mx-auto h-8 w-8 text-sauge-fonce" aria-hidden="true" />
+          <p className="mt-2 font-titre text-2xl font-bold">
             {total === 0 ? "Aucune fiche à réviser aujourd’hui." : "Séance terminée !"}
           </p>
-          <p className="mt-1 text-sm text-emerald-800">
+          <p className="mt-1 text-slate-800">
             {total === 0
               ? "Les fiches reviennent ici le jour où il faut les revoir."
               : `${sues} réponse${sues > 1 ? "s" : ""} sue${sues > 1 ? "s" : ""} sur ${faites} révision${faites > 1 ? "s" : ""}.`}
           </p>
           {total > 0 ? (
             <button
-              className={`mt-3 ${petitNeutre}`}
+              className={`mt-3 ${boutonNeutre}`}
               onClick={() => void charger()}
               type="button"
             >
@@ -108,50 +108,48 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
           ) : null}
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>
-              {carnetId ? null : (
-                <Link className={petitNeutre} href={`/dashboard/carnets/${fiche.carnet_id}`}>
-                  {fiche.carnet_titre}
-                </Link>
-              )}
-            </span>
-            <span role="status">
-              {file.length} fiche{file.length > 1 ? "s" : ""} restante{file.length > 1 ? "s" : ""} · boîte {fiche.boite}/5
-            </span>
+        <div className="mx-auto max-w-3xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-lg font-bold" role="status">
+              {file.length} fiche{file.length > 1 ? "s" : ""} restante{file.length > 1 ? "s" : ""}
+            </p>
+            {carnetId ? null : (
+              <Link className={boutonAction} href={`/dashboard/carnets/${fiche.carnet_id}`}>
+                <NotebookPen aria-hidden="true" className="h-4 w-4" />
+                {fiche.carnet_titre}
+              </Link>
+            )}
           </div>
-          <p className="mt-4 whitespace-pre-line text-lg font-semibold text-slate-900">{fiche.recto}</p>
+          <div className="grid min-h-64 content-between gap-8 rounded-3xl bg-indigo-900 p-6 text-white sm:p-10">
+            <p className="whitespace-pre-line break-words font-titre text-2xl font-bold sm:text-4xl">{fiche.recto}</p>
+            <div>
+              {/* Plus la fiche est sue, plus elle monte et plus elle revient tard. */}
+              <div aria-hidden="true" className="flex gap-1.5">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <span className={`h-2 w-8 rounded-full ${n <= fiche.boite ? "bg-sauge-clair" : "bg-indigo-700"}`} key={n} />
+                ))}
+              </div>
+              <p className="mt-2 text-sm text-indigo-100">Niveau {fiche.boite} sur 5</p>
+            </div>
+          </div>
           {reponseVisible ? (
             <>
-              <div className="mt-4 whitespace-pre-line rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700" aria-label="Réponse">
+              <div aria-label="Réponse" className="whitespace-pre-line break-words rounded-3xl bg-sauge p-6 text-lg leading-8 sm:px-10" role="group">
                 {fiche.verso}
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  className="min-h-10 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                  disabled={envoi}
-                  onClick={() => void noter("su")}
-                  type="button"
-                >
-                  Je savais
-                </button>
-                <button
-                  className="min-h-10 rounded-xl bg-amber-500 px-5 py-2 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
-                  disabled={envoi}
-                  onClick={() => void noter("rate")}
-                  type="button"
-                >
+              <div className="grid grid-cols-2 gap-3">
+                <button className={`${boutonNeutre} min-h-14 !text-base`} disabled={envoi} onClick={() => void noter("rate")} type="button">
+                  <RotateCcw aria-hidden="true" className="h-5 w-5" />
                   À revoir
+                </button>
+                <button className={`${boutonPrincipal} min-h-14 !text-base`} disabled={envoi} onClick={() => void noter("su")} type="button">
+                  <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
+                  Je savais
                 </button>
               </div>
             </>
           ) : (
-            <button
-              className="mt-4 min-h-11 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800"
-              onClick={() => setReponseVisible(true)}
-              type="button"
-            >
+            <button className={`${boutonPrincipal} min-h-14 w-full !text-base`} onClick={() => setReponseVisible(true)} type="button">
               Voir la réponse
             </button>
           )}

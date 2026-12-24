@@ -20,7 +20,7 @@ import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
 const SUGGESTIONS_TYPES = ["devoir", "controle", "examen", "tp", "oral", "autre"];
 
 const inputClass =
-  "min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 function badgeAppreciation(valeurStr: string): {
   label: string;
@@ -32,19 +32,19 @@ function badgeAppreciation(valeurStr: string): {
   if (val >= 16) {
     return {
       label: "Très bien",
-      className: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+      className: "bg-sauge text-sauge-fonce",
     };
   }
   if (val >= 14) {
     return {
       label: "Bien",
-      className: "bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200",
+      className: "bg-sauge text-sauge-fonce",
     };
   }
   if (val >= 12) {
     return {
       label: "Assez bien",
-      className: "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200",
+      className: "bg-indigo-100 text-indigo-900",
     };
   }
   if (val >= 10) {
@@ -55,7 +55,7 @@ function badgeAppreciation(valeurStr: string): {
   }
   return {
     label: "À renforcer",
-    className: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+    className: "bg-sable text-indigo-900",
   };
 }
 
@@ -229,7 +229,7 @@ export function FormulaireSaisieNote() {
   if (chargement) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-slate-500">Chargement des menus…</p>
+        <p className="text-sm text-slate-700">Chargement des menus…</p>
         <div className="h-10 animate-pulse rounded-xl bg-slate-100" />
         <div className="h-10 animate-pulse rounded-xl bg-slate-100" />
       </div>
@@ -258,9 +258,10 @@ export function FormulaireSaisieNote() {
     return (
       <div
         role="status"
-        className="flex items-start gap-3 rounded-xl border border-cyan-200 bg-cyan-50/70 p-4"
+        className="flex items-start gap-3 rounded-3xl bg-sauge p-5"
+        data-verrou
       >
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-600 text-white">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sauge-fonce text-white">
           <Lock className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>
@@ -296,7 +297,7 @@ export function FormulaireSaisieNote() {
             required
             className={inputClass}
           >
-            <option value="">— Choisir une matière —</option>
+            <option value="">Choisir une matière</option>
             {matieres.map((matiere) => (
               <option key={matiere.id} value={matiere.id}>
                 {matiere.nom}
@@ -325,7 +326,7 @@ export function FormulaireSaisieNote() {
             hidden={!ajoutMatiereOuvert}
             className="mt-3 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
           >
-            <legend className="px-1 text-xs font-semibold text-slate-600">
+            <legend className="px-1 text-xs font-semibold text-slate-700">
               Nouvelle matière
             </legend>
             <label
@@ -362,7 +363,7 @@ export function FormulaireSaisieNote() {
             />
             <p
               id="note-nouvelle-matiere-aide"
-              className="text-xs text-slate-500"
+              className="text-sm text-slate-700"
             >
               Elle sera privée à votre compte et réutilisable pour vos notes.
             </p>
@@ -397,7 +398,7 @@ export function FormulaireSaisieNote() {
             className="mb-1.5 block text-sm font-medium text-slate-700"
           >
             Trimestre{" "}
-            <span className="font-normal text-slate-400">(optionnel)</span>
+            <span className="font-normal text-slate-600">(optionnel)</span>
           </label>
           <select
             id="note-trimestre"
@@ -405,7 +406,7 @@ export function FormulaireSaisieNote() {
             onChange={(event) => setTrimestreId(event.target.value)}
             className={inputClass}
           >
-            <option value="">— Aucun trimestre —</option>
+            <option value="">Aucun trimestre</option>
             {trimestres.map((trimestre) => (
               <option key={trimestre.id} value={trimestre.id}>
                 {trimestre.nom}
@@ -433,7 +434,7 @@ export function FormulaireSaisieNote() {
             hidden={!ajoutTrimestreOuvert}
             className="mt-3 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
           >
-            <legend className="px-1 text-xs font-semibold text-slate-600">
+            <legend className="px-1 text-xs font-semibold text-slate-700">
               Nouvelle période
             </legend>
             <label
@@ -464,7 +465,7 @@ export function FormulaireSaisieNote() {
             />
             <p
               id="note-nouveau-trimestre-aide"
-              className="text-xs text-slate-500"
+              className="text-sm text-slate-700"
             >
               Facultatif : ajoutez des dates pour mieux organiser vos notes.
             </p>
@@ -562,8 +563,8 @@ export function FormulaireSaisieNote() {
             required
             className={`${inputClass} tabular-nums font-semibold`}
           />
-          <p className="mt-1 text-xs text-slate-400">
-            Les contrôles métier (échelle, droits) sont appliqués par le serveur.
+          <p className="mt-1 text-xs text-slate-600">
+            Sur 20. Exemple : 14,5.
           </p>
         </div>
 
@@ -615,7 +616,7 @@ export function FormulaireSaisieNote() {
               className={`rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition ${
                 typeEvaluation.toLowerCase() === suggestion
                   ? "bg-indigo-700 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
               {suggestion}
@@ -631,7 +632,7 @@ export function FormulaireSaisieNote() {
         </datalist>
         <p
           id="note-type-evaluation-aide"
-          className="mt-1 text-xs text-slate-500"
+          className="mt-1 text-sm text-slate-700"
         >
           Choisissez une suggestion ou saisissez un autre type (50 caractères
           maximum).
@@ -644,7 +645,7 @@ export function FormulaireSaisieNote() {
           className="mb-1.5 block text-sm font-medium text-slate-700"
         >
           Commentaire{" "}
-          <span className="font-normal text-slate-400">(optionnel)</span>
+          <span className="font-normal text-slate-600">(optionnel)</span>
         </label>
         <textarea
           id="note-commentaire"
@@ -665,7 +666,7 @@ export function FormulaireSaisieNote() {
         </p>
       ) : null}
       {succes ? (
-        <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <p className="flex items-center gap-2 rounded-xl bg-sauge p-3 text-sm text-indigo-900">
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           Note enregistrée : elle apparaît dans la liste ci-dessous.
         </p>
@@ -674,7 +675,7 @@ export function FormulaireSaisieNote() {
       <button
         type="submit"
         disabled={envoi}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Sparkles className="h-4 w-4" aria-hidden="true" />
         {envoi ? "Enregistrement…" : "Enregistrer la note"}

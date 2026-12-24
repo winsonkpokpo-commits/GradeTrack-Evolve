@@ -35,11 +35,11 @@ export default async function EcolePage({
 
   return (
     <WorkspaceShell
-      title={mode === "eleve" ? "Mon espace scolaire" : "Inviter des élèves"}
+      title={mode === "eleve" ? "Mon école" : "Inviter des élèves"}
       subtitle={
         mode === "eleve"
-          ? "Invitations reçues, consentement explicite et liaisons actives"
-          : "Invitations d’élèves, suivi du consentement et liaisons par classe"
+          ? "Le travail à faire, les quiz, les bulletins et les absences."
+          : "Par e-mail, un élève à la fois. Pour toute la classe, utilisez le code de la classe."
       }
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}

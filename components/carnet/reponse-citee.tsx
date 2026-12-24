@@ -36,7 +36,7 @@ export function ReponseCitee({
         )}
       </p>
       {reponse.citations.length > 0 ? (
-        <ol className="mt-3 space-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">
+        <ol className="mt-3 space-y-1 border-t border-slate-200 pt-2 text-sm text-slate-700">
           {reponse.citations.map((citation) => (
             <li key={citation.numero}>
               {onCitation ? (
@@ -45,11 +45,11 @@ export function ReponseCitee({
                   onClick={() => onCitation(citation)}
                   type="button"
                 >
-                  [{citation.numero}] {citation.source_titre} · passage {citation.ordre}
+                  [{citation.numero}] {citation.source_titre}, passage {citation.ordre}
                 </button>
               ) : (
                 <span>
-                  [{citation.numero}] {citation.source_titre} · passage {citation.ordre}
+                  [{citation.numero}] {citation.source_titre}, passage {citation.ordre}
                 </span>
               )}
             </li>

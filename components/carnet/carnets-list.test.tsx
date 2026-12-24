@@ -38,7 +38,7 @@ describe("CarnetsList", () => {
 
     const lien = await screen.findByRole("link", { name: /PCT — électricité/ });
     expect(lien).toHaveAttribute("href", "/dashboard/carnets/c1");
-    expect(await screen.findByText("2 sources · Physique-Chimie")).toBeTruthy();
+    expect(await screen.findByText("Physique-Chimie, 2 sources")).toBeTruthy();
   });
 
   it("crée un carnet et l'ajoute à la liste", async () => {
@@ -59,12 +59,12 @@ describe("CarnetsList", () => {
     render(<CarnetsList />);
     await screen.findByText(/pas encore de carnet/);
 
-    expect(screen.getByPlaceholderText("Exemple : PCT — électricité")).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getByPlaceholderText("Exemple : l’électricité")).toHaveAttribute("aria-invalid", "false");
     const bouton = screen.getByRole("button", { name: "Créer le carnet" }) as HTMLButtonElement;
     expect(bouton.disabled).toBe(false);
     fireEvent.click(bouton);
 
-    const champ = screen.getByPlaceholderText("Exemple : PCT — électricité");
+    const champ = screen.getByPlaceholderText("Exemple : l’électricité");
     expect(champ).toHaveAttribute("aria-invalid", "true");
     expect(document.activeElement).toBe(champ);
     // L'erreur est liée au champ : elle est lue quand le focus y arrive.

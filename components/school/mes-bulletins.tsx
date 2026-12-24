@@ -55,12 +55,12 @@ export function MesBulletins({ eleveId }: { eleveId?: string }) {
             <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={bulletin.id}>
               <div>
                 <p className="text-sm font-semibold text-slate-900">
-                  {c.periode.nom} · {c.classe.nom}
-                  {c.annee ? <span className="font-normal text-slate-600"> · {c.annee}</span> : null}
+                  {c.periode.nom}, {c.classe.nom}
+                  {c.annee ? <span className="font-normal text-slate-600">, {c.annee}</span> : null}
                 </p>
                 <p className="text-sm tabular-nums text-slate-700">
-                  Moyenne {afficherMoyenne(c.moyenne)}/20 · {afficherRang(c.rang, c.ex_aequo)} sur {c.classe.classes}
-                  {c.distinction ? ` · ${DISTINCTIONS[c.distinction]}` : ""}
+                  Moyenne {afficherMoyenne(c.moyenne)}/20, {afficherRang(c.rang, c.ex_aequo)} sur {c.classe.classes}
+                  {c.distinction ? `, ${DISTINCTIONS[c.distinction]}` : ""}
                 </p>
               </div>
               <button

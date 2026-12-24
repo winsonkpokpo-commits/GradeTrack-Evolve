@@ -18,7 +18,7 @@ export default async function CarnetPage({
   return (
     <WorkspaceShell
       title="Carnet"
-      subtitle="Sources du carnet et recherche dans le texte"
+      sansEntete
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}

@@ -87,7 +87,7 @@ export function SuppressionCompte({
         <h1 className="text-lg font-bold" id="titre-suppression-compte">
           Supprimer définitivement votre compte ?
         </h1>
-        <p className="mt-2 text-sm text-slate-600">Cette action ne peut pas être annulée.</p>
+        <p className="mt-2 text-sm text-slate-700">Cette action ne peut pas être annulée.</p>
         <form className="mt-4 space-y-3" noValidate onSubmit={(event) => void confirmer(event)}>
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium text-slate-700" htmlFor="confirmation-suppression">
@@ -132,7 +132,7 @@ export function SuppressionCompte({
               Annuler
             </button>
             <button
-              className="min-h-10 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
               disabled={envoi}
               type="submit"
             >

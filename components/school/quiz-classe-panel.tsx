@@ -208,7 +208,7 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {quiz.map((q) => (
-            <li className={`flex flex-col gap-3 rounded-xl border-l-4 p-3 ${styleMatiere(q.matiere).doux}`} key={q.id}>
+            <li className={`flex flex-col gap-3 rounded-2xl p-4 ${styleMatiere(q.matiere).doux}`} key={q.id}>
               <div className="flex items-start gap-3">
                 <PastilleMatiere nom={q.matiere} />
                 <p className="min-w-0 break-words text-sm">

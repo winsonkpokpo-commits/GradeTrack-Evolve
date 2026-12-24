@@ -17,13 +17,13 @@ import {
 } from "@/lib/api/etude";
 
 const champ =
-  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  "w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 export type BrouillonFiche = { recto: string; verso: string; passage_id: string | null };
 
 function BadgeIa() {
   return (
-    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-indigo-700" title="Créée par l’IA à partir de vos sources">
+    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-xs font-semibold text-indigo-700" title="Créée par l’IA à partir de vos sources">
       IA
     </span>
   );
@@ -179,11 +179,11 @@ export function FichesPanel({
   return (
     <div className="space-y-6">
       {pointsFaibles.length > 0 ? (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <h2 className="text-base font-semibold text-amber-950" id="titre-points-faibles">
+        <section className="rounded-3xl bg-sable p-5 sm:p-7">
+          <h2 className="text-2xl font-bold" id="titre-points-faibles">
             Points faibles
           </h2>
-          <p className="mt-1 text-sm text-amber-900">
+          <p className="mt-1 text-sm text-slate-800">
             Les fiches que vous ratez le plus souvent. Relire le passage du cours aide à les retenir.
           </p>
           <ul className="mt-3 space-y-2">
@@ -192,7 +192,7 @@ export function FichesPanel({
                 <p className="font-medium" id={`point-faible-${point.fiche_id}`}>
                   {point.recto}
                 </p>
-                <p className="mt-1 text-xs text-slate-600">
+                <p className="mt-1 text-sm text-slate-700">
                   Ratée {point.nb_echecs} fois sur {point.nb_revisions} révision{point.nb_revisions > 1 ? "s" : ""}
                 </p>
                 {point.source_id && point.passage_id && onRelire ? (
@@ -213,7 +213,7 @@ export function FichesPanel({
           {onEntrainement ? (
             <div className="mt-4">
               <button
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-950 disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                 disabled={entrainement.enCours}
                 onClick={() => void sEntrainer()}
                 type="button"
@@ -232,17 +232,17 @@ export function FichesPanel({
       ) : null}
       <form
         aria-labelledby="titre-nouvelle-fiche"
-        className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+        className="rounded-3xl bg-indigo-50 p-5 sm:p-7"
         onSubmit={(event) => void creer(event)}
       >
-        <h2 className="text-base font-semibold text-slate-900" id="titre-nouvelle-fiche">
+        <h2 className="text-2xl font-bold" id="titre-nouvelle-fiche">
           Nouvelle fiche
         </h2>
         {passageId ? (
           <p className="mt-1 text-xs text-indigo-700">Fiche liée au passage choisi dans vos sources.</p>
         ) : null}
         <div className="mt-3 grid gap-3 md:grid-cols-2">
-          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+          <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
             <span>Question (recto)</span>
             <textarea
               className={`${champ} min-h-24`}
@@ -253,7 +253,7 @@ export function FichesPanel({
               value={recto}
             />
           </label>
-          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+          <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
             <span>Réponse (verso)</span>
             <textarea
               className={`${champ} min-h-24`}
@@ -271,7 +271,7 @@ export function FichesPanel({
           </p>
         ) : null}
         <button
-          className="mt-3 min-h-11 rounded-xl bg-indigo-700 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
+          className="mt-3 min-h-11 rounded-xl bg-indigo-900 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
           disabled={envoi || !recto.trim() || !verso.trim()}
           type="submit"
         >
@@ -279,13 +279,13 @@ export function FichesPanel({
         </button>
       </form>
 
-      <section aria-labelledby="titre-fiches" className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
+      <section aria-labelledby="titre-fiches" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900" id="titre-fiches">
+          <h2 className="text-2xl font-bold" id="titre-fiches">
             Fiches ({fiches.length})
           </h2>
           <button
-            className="min-h-9 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="min-h-11 rounded-xl bg-indigo-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             disabled={aReviser === 0}
             onClick={() => setRevision(true)}
             type="button"
@@ -294,27 +294,27 @@ export function FichesPanel({
           </button>
         </div>
         {chargement ? (
-          <p className="mt-2 text-sm text-slate-500" role="status">Chargement des fiches…</p>
+          <p className="mt-2 text-sm text-slate-700" role="status">Chargement des fiches…</p>
         ) : fiches.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-slate-700">
             Pas encore de fiche. Écrivez une question et sa réponse, ou créez-en une depuis un passage de vos sources.
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-100">
+          <ul className="mt-4 space-y-2">
             {fiches.map((fiche) => (
-              <li className="flex items-start justify-between gap-3 py-3" key={fiche.id}>
+              <li className="flex items-start justify-between gap-3 rounded-2xl bg-white p-4" key={fiche.id}>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900">
                     {fiche.recto}
                     {fiche.origine === "ia" ? <BadgeIa /> : null}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{fiche.verso}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Boîte {fiche.boite}/5 · {libelleProchaine(fiche.prochaine_revision)}
+                  <p className="mt-0.5 line-clamp-2 text-sm text-slate-700">{fiche.verso}</p>
+                  <p className="mt-1 text-sm text-slate-700">
+                    Boîte {fiche.boite} sur 5, {libelleProchaine(fiche.prochaine_revision)}
                   </p>
                 </div>
                 {aSupprimer === fiche.id ? (
-                  <span className="flex shrink-0 items-center gap-2 text-xs">
+                  <span className="flex shrink-0 items-center gap-2 text-sm">
                     <button className={petitDanger} onClick={() => void retirer(fiche.id)} type="button">
                       Confirmer
                     </button>
@@ -325,7 +325,7 @@ export function FichesPanel({
                 ) : (
                   <button
                     aria-label={`Supprimer la fiche ${fiche.recto}`}
-                    className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-700 hover:bg-indigo-50 hover:text-red-800"
                     onClick={() => setASupprimer(fiche.id)}
                     type="button"
                   >
