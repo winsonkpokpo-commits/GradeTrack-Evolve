@@ -74,6 +74,8 @@ from (values
     ('0050', to_regclass('public.message_ecole') is not null and to_regprocedure('public.mes_conversations()') is not null, 'messagerie professeur-parent'),
     ('0051', to_regclass('public.journal_export') is not null and to_regprocedure('public.lister_exports(uuid)') is not null, 'exports et journal des telechargements'),
     ('0052', to_regprocedure('public.supervision_systeme()') is not null, 'supervision du systeme'),
-    ('0053', to_regclass('public.photo_eleve') is not null and to_regprocedure('public.lire_fiches_classe(uuid)') is not null, 'logo, photos, matricules et groupes des bulletins')
+    ('0053', to_regclass('public.photo_eleve') is not null and to_regprocedure('public.lire_fiches_classe(uuid)') is not null, 'logo, photos, matricules et groupes des bulletins'),
+    ('0054', to_regclass('public.carnet_guide') is not null, 'essentiel d''un cours prepare par l''IA'),
+    ('0055', to_regprocedure('public.nom_et_prenom_inverses(text, text)') is not null, 'nom et prenom dans le bon ordre')
 ) as v(migration, present, verifie)
 order by migration;

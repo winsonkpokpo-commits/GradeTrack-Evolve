@@ -218,6 +218,37 @@ class GenerationRead(BaseModel):
     generations_restantes: int
 
 
+class PointGuide(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    texte: str = Field(min_length=1, max_length=500)
+    passage_id: UUID | None = None
+
+
+class TermeGuide(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    terme: str = Field(min_length=1, max_length=120)
+    definition: str = Field(min_length=1, max_length=500)
+    passage_id: UUID | None = None
+
+
+class GuideContenu(BaseModel):
+    """L'essentiel d'une source, tel qu'enregistré dans ``carnet_guide`` (0054)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    resume: str = Field(min_length=1, max_length=2000)
+    points: list[PointGuide]
+    termes: list[TermeGuide]
+    questions: list[str]
+    partiel: bool = False
+
+
+class GuideRead(GuideContenu):
+    source_id: UUID
+
+
 class QuestionCarnetCreate(BaseModel):
     """Question libre posée à son carnet."""
 

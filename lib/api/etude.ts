@@ -164,6 +164,26 @@ export function genererDepuisSource(carnetId: string, sourceId: string): Promise
   return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/generer`, { method: "POST" });
 }
 
+export type GuideCours = {
+  source_id: string;
+  resume: string;
+  points: { texte: string; passage_id: string | null }[];
+  termes: { terme: string; definition: string; passage_id: string | null }[];
+  questions: string[];
+  /** Cours trop long : l'IA en a lu des extraits répartis du début à la fin. */
+  partiel: boolean;
+};
+
+/** L'essentiel déjà préparé des sources du carnet (aucun appel à l'IA). */
+export function fetchGuides(carnetId: string): Promise<GuideCours[]> {
+  return appelApi(`${carnet(carnetId)}/guides`);
+}
+
+/** Résumé, points clés, mots et questions d'une source, préparés par l'IA puis enregistrés. */
+export function genererGuide(carnetId: string, sourceId: string): Promise<GuideCours> {
+  return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/guide`, { method: "POST" });
+}
+
 export type Citation = {
   numero: number;
   passage_id: string;

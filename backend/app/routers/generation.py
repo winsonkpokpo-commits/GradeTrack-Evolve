@@ -23,6 +23,7 @@ from app.schemas.etude import (
     EntrainementRead,
     ExplicationErreurCreate,
     GenerationRead,
+    GuideRead,
     QuestionCarnetCreate,
     QuestionQuizRead,
     QuestionRead,
@@ -41,6 +42,7 @@ from app.services.ia import (
     expliquer_erreur,
     generer,
     generer_entrainement,
+    preparer_guide,
     repondre,
     requete_recherche,
 )
@@ -73,22 +75,10 @@ def _rendre(client: SupabaseRestClient) -> None:
     client.rpc("annuler_generation_ia", {})
 
 
-@router.post(
-    "/carnets/{carnet_id}/sources/{source_id}/generer",
-    response_model=GenerationRead,
-    status_code=status.HTTP_201_CREATED,
-    summary="Générer fiches et questions depuis une source (IA)",
-)
-def generer_depuis_source(
-    carnet_id: UUID,
-    source_id: UUID,
-    client: DataClient,
-    current_user_id: CurrentUserId,
-    client_ia: ClientIaDep,
-) -> GenerationRead:
-    if client_ia is None:
-        raise IaIndisponibleError("La génération automatique n'est pas encore activée sur ce serveur.")
-    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+def _source_et_passages(
+    client: SupabaseRestClient, carnet_id: UUID, source_id: UUID, eleve_id: str
+) -> tuple[str, list[tuple[str, str]]]:
+    """Titre et passages ``(id, texte)`` d'une source de l'élève ; 404 ou 422 sinon."""
     carnet_ou_404(client, carnet_id, eleve_id)
     source = client.select_one(
         "carnet_source",
@@ -108,12 +98,30 @@ def generer_depuis_source(
             status_code=422,
             detail="Cette source n'a pas de texte. Ajoutez une note au lien, ou un cours en texte ou en PDF.",
         )
+    return str(source["titre"]), [(str(p["id"]), str(p["texte"])) for p in passages]
+
+
+@router.post(
+    "/carnets/{carnet_id}/sources/{source_id}/generer",
+    response_model=GenerationRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Générer fiches et questions depuis une source (IA)",
+)
+def generer_depuis_source(
+    carnet_id: UUID,
+    source_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    client_ia: ClientIaDep,
+) -> GenerationRead:
+    if client_ia is None:
+        raise IaIndisponibleError("La génération automatique n'est pas encore activée sur ce serveur.")
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    titre, passages = _source_et_passages(client, carnet_id, source_id, eleve_id)
 
     restantes = _reserver(client)
     try:
-        generation = generer(
-            client_ia, str(source["titre"]), [(str(p["id"]), str(p["texte"])) for p in passages]
-        )
+        generation = generer(client_ia, titre, passages)
     except AppError:
         _rendre(client)
         raise
@@ -138,6 +146,83 @@ def generer_depuis_source(
         nb_questions=len(generation.questions),
         generations_restantes=restantes,
     )
+
+
+# ------------------------------------------------- L'essentiel d'un cours (0054)
+
+_COLONNES_GUIDE = "source_id,resume,points,termes,questions,partiel"
+
+
+@router.get(
+    "/carnets/{carnet_id}/guides",
+    response_model=list[GuideRead],
+    summary="L'essentiel déjà préparé des sources d'un carnet",
+)
+def lister_guides(carnet_id: UUID, client: DataClient, current_user_id: CurrentUserId) -> list[GuideRead]:
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    sources = client.select_many(
+        "carnet_source",
+        columns="id,created_at",
+        order="created_at.asc",
+        filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id},
+    )
+    guides = {
+        str(g["source_id"]): g
+        for g in client.select_in(
+            "carnet_guide",
+            "source_id",
+            [str(s["id"]) for s in sources],
+            columns=_COLONNES_GUIDE,
+            filters={"eleve_id": eleve_id},
+        )
+    }
+    return [GuideRead.model_validate(guides[str(s["id"])]) for s in sources if str(s["id"]) in guides]
+
+
+@router.post(
+    "/carnets/{carnet_id}/sources/{source_id}/guide",
+    response_model=GuideRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Préparer l'essentiel d'une source : résumé, points clés, mots, questions (IA)",
+)
+def creer_guide(
+    carnet_id: UUID,
+    source_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    client_ia: ClientIaDep,
+) -> GuideRead:
+    if client_ia is None:
+        raise IaIndisponibleError("La préparation automatique n'est pas encore activée sur ce serveur.")
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    titre, passages = _source_et_passages(client, carnet_id, source_id, eleve_id)
+    cle = {"source_id": str(source_id), "eleve_id": eleve_id}
+    # Lu avant l'appel : si la table manque, l'échec ne coûte pas d'IA.
+    existe = client.select_one("carnet_guide", columns="source_id", filters=cle) is not None
+
+    _reserver(client)
+    try:
+        guide = preparer_guide(client_ia, titre, passages)
+    except AppError:
+        _rendre(client)
+        raise
+    if guide is None:
+        _rendre(client)
+        raise IaIndisponibleError(
+            "L'IA n'a pas su résumer cette source. Réessayez, ou ajoutez plus de texte."
+        )
+    contenu = guide.model_dump(mode="json")
+    try:
+        if existe:
+            client.update_rows("carnet_guide", contenu, filters=cle)
+        else:
+            client.insert_one("carnet_guide", cle | contenu)
+    except UpstreamError as exc:
+        _rendre(client)
+        if (exc.details or {}).get("upstream_code") == "23503":
+            raise HTTPException(status_code=404, detail="Cette source vient d'être supprimée.") from exc
+        raise
+    return GuideRead(source_id=source_id, **contenu)
 
 
 # ------------------------------------------------------- Demander au carnet

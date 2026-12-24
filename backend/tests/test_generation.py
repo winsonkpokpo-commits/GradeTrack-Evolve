@@ -201,9 +201,17 @@ def test_analyse_tolere_les_blocs_de_code_et_limite_le_nombre() -> None:
     assert analyser_generation("pas de json", []).fiches == []
 
 
-def test_le_cours_est_tronque_par_passages_entiers() -> None:
-    message = ia.construire_message("T", ["a" * 8000, "b" * 8000, "c" * 10])
-    assert "[P1]" in message and "[P2]" not in message
+def test_un_cours_long_est_lu_du_debut_a_la_fin() -> None:
+    court = [("1", "a" * 1000), ("2", "b" * 1000)]
+    assert ia.choisir_passages(court) == court
+
+    long = [(str(i), "x" * 1000) for i in range(100)]
+    choisis = ia.choisir_passages(long)
+    numeros = [int(i) for i, _ in choisis]
+    assert sum(len(t) for _, t in choisis) <= ia.LECTURE_MAX
+    assert len(choisis) >= 38
+    assert numeros[0] == 0 and numeros[-1] >= 97
+    assert max(b - a for a, b in zip(numeros, numeros[1:])) <= 4
 
 
 class _Reponse:
@@ -224,11 +232,12 @@ def test_client_cloudflare(monkeypatch: pytest.MonkeyPatch) -> None:
         return _Reponse(200, {"success": True, "result": {"response": "{\"fiches\": []}"}})
 
     monkeypatch.setattr(httpx, "post", post)
-    client = CloudflareIa(account_id="acc", jeton="secret")
+    client = CloudflareIa(account_id="acc", jeton="secret", modele=ia.MODELE_SECOURS)
     assert client.completer("sys", "cours", max_tokens=100) == "{\"fiches\": []}"
     assert appels[0]["url"].endswith("/accounts/acc/ai/run/@cf/mistralai/mistral-small-3.1-24b-instruct")
     assert appels[0]["headers"] == {"Authorization": "Bearer secret"}
     assert appels[0]["json"]["messages"][1] == {"role": "user", "content": "cours"}
+    assert "chat_template_kwargs" not in appels[0]["json"]
 
     # Réponse déjà décodée en objet par le modèle.
     monkeypatch.setattr(httpx, "post", lambda url, **kw: _Reponse(200, {"success": True, "result": {"response": {"fiches": []}}}))
@@ -236,6 +245,10 @@ def test_client_cloudflare(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(httpx, "post", lambda url, **kw: _Reponse(429, {"success": False}))
     with pytest.raises(QuotaIaError):
+        client.completer("s", "c", max_tokens=1)
+    # Modèle saturé : 429 aussi, mais le quota n'est pas épuisé.
+    monkeypatch.setattr(httpx, "post", lambda url, **kw: _Reponse(429, {"success": False, "errors": [{"code": 3040}]}))
+    with pytest.raises(IaIndisponibleError):
         client.completer("s", "c", max_tokens=1)
     monkeypatch.setattr(httpx, "post", lambda url, **kw: _Reponse(500, {"success": False, "errors": [{"code": 1}]}))
     with pytest.raises(IaIndisponibleError):
@@ -256,4 +269,32 @@ def test_configuration_par_environnement(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acc")
     monkeypatch.setenv("CLOUDFLARE_AI_TOKEN", "tok")
     client = ia.client_ia_depuis_env()
-    assert isinstance(client, CloudflareIa) and client.modele == ia.MODELE_PAR_DEFAUT
+    assert isinstance(client, ia.IaAvecSecours)
+    assert client.principal.modele == ia.MODELE_PAR_DEFAUT and client.secours.modele == ia.MODELE_SECOURS
+    monkeypatch.setenv("CLOUDFLARE_AI_MODEL", ia.MODELE_SECOURS)
+    seul = ia.client_ia_depuis_env()
+    assert isinstance(seul, CloudflareIa) and seul.modele == ia.MODELE_SECOURS
+
+
+def test_gemma_repond_au_format_openai_sans_reflechir(monkeypatch: pytest.MonkeyPatch) -> None:
+    envoye: dict[str, Any] = {}
+
+    def post(url: str, **kwargs: Any) -> _Reponse:
+        envoye.update(kwargs["json"])
+        return _Reponse(200, {"success": True, "result": {"choices": [{"message": {"content": "{\"a\": 1}"}}]}})
+
+    monkeypatch.setattr(httpx, "post", post)
+    assert CloudflareIa(account_id="a", jeton="j").completer("s", "c", max_tokens=5) == '{"a": 1}'
+    assert envoye["chat_template_kwargs"] == {"enable_thinking": False}
+
+
+def test_le_modele_de_secours_prend_le_relais() -> None:
+    secours = FausseIa('{"ok": 1}')
+    for principal in (FausseIa(IaIndisponibleError("panne")), FausseIa("pas de json"), FausseIa('{"tronqué": ')):
+        assert ia.IaAvecSecours(principal, secours).completer("s", "c", max_tokens=1) == '{"ok": 1}'
+    assert len(secours.messages) == 3
+    assert ia.IaAvecSecours(FausseIa('{"bon": 1}'), secours).completer("s", "c", max_tokens=1) == '{"bon": 1}'
+    # Quota du compte épuisé : inutile d'essayer l'autre modèle.
+    with pytest.raises(QuotaIaError):
+        ia.IaAvecSecours(FausseIa(QuotaIaError("fini")), secours).completer("s", "c", max_tokens=1)
+    assert len(secours.messages) == 3

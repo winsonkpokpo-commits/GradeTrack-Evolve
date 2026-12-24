@@ -7,12 +7,12 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0053` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0055` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
 - Fiches en révision espacée (boîtes 1 à 5, date du Bénin) et quiz corrigé côté serveur (`0029`).
-- Génération IA des fiches et du quiz depuis une source, et « Demander à mon cours » : réponses tirées des seules sources, avec citations vers les passages (`0030`). Fournisseur : Cloudflare Workers AI, modèle `@cf/mistralai/mistral-small-3.1-24b-instruct`, offre gratuite. Variables Render `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_AI_TOKEN`. Quota partagé de 20 utilisations IA par élève et par jour. Seuls le texte du cours et la question sont envoyés, jamais nom, e-mail ou notes.
+- Génération IA des fiches et du quiz depuis une source, et « Demander à mon cours » : réponses tirées des seules sources, avec citations vers les passages (`0030`). Fournisseur : Cloudflare Workers AI, modèle `@cf/google/gemma-4-26b-a4b-it` (environ trois fois moins de quota), relais automatique par `@cf/mistralai/mistral-small-3.1-24b-instruct`, offre gratuite. Variables Render `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_AI_TOKEN`. Quota partagé de 20 utilisations IA par élève et par jour. Seuls le texte du cours et la question sont envoyés, jamais nom, e-mail ou notes.
 - Points faibles (AI-3, sans migration) : les questions ratées au quiz deviennent automatiquement des fiches (sans doublon), et l’onglet Fiches liste les fiches les plus souvent ratées avec le passage à relire.
 - Maîtrise par matière (AI-5, `0031`) : objectif de moyenne privé par matière, note nécessaire au prochain devoir (coefficient habituel de la matière), fiches maîtrisées et à réviser, dernier quiz, carnets liés. Panneau en tête du tableau de bord élève.
 - Tutorat adaptatif (AI-4, sans migration) : au quiz, « Comprendre mon erreur » explique la bonne réponse à partir du cours, avec citations (`POST /carnets/{id}/questions/{id}/expliquer`) ; « M’entraîner sur mes erreurs » et « M’entraîner sur ces points » (points faibles) génèrent jusqu’à 5 nouvelles questions ciblées (`POST /carnets/{id}/entrainement`). Les deux comptent dans le quota IA, remboursé en cas d’échec. Un quiz de plus de 10 questions est tiré au hasard à 10 questions. Les onglets du carnet restent montés une fois visités.
@@ -101,6 +101,10 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - Ne pas écrire « Bénin » dans les textes de l’interface.
 
 **Aide aux appréciations (E6)**, sans migration ni IA (les notes ne partent pas chez un fournisseur) : `lib/classe/appreciations.ts` propose des phrases par règles.
+
+**L’essentiel d’un cours** : `0054` (`carnet_guide`), `backend/app/routers/generation.py`, `components/carnet/guide-panel.tsx`. À l’ajout d’un cours, l’IA prépare en parallèle le guide (résumé, points clés, mots, questions à toucher) et les fiches et le quiz : deux utilisations du quota de l’élève. Le guide est enregistré, le rouvrir ne coûte rien. Lecture jusqu’à 40 000 caractères ; au-delà, des passages répartis du début à la fin, et l’élève en est averti. Un message « repli sur le modèle de secours » dans les journaux Render signale que Gemma a échoué. Pas encore essayé avec la vraie IA.
+
+**Prénom et nom** : `0055` remet « NOM Prénom » dans l’ordre quand le nom est en capitales (inscription Google et comptes existants) ; sinon chacun corrige dans « Mon compte » (`components/compte/mon-nom.tsx`).
 - Par matière : niveau (mêmes bornes que `appreciation_auto`), évolution depuis la période précédente (1,5 point), composition comparée aux devoirs (3 points), notes irrégulières (6 points). Un zéro peut être une absence : aucune comparaison. Phrases à part pour la conduite. Jamais d’accord avec l’élève, dont le genre est inconnu.
 - Conseil : niveau, évolution, points forts, matières à renforcer.
 - `bulletins-panel.tsx` : « Proposer pour N élèves » prépare, sans rien enregistrer ; le professeur garde, corrige, change ou retire. Une moyenne provisoire n’est pas préparée d’office.

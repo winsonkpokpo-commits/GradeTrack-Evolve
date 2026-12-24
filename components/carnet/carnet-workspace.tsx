@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, FileText, FileUp, Layers, Link2, ListChecks, MessageCircleQuestion, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, BookOpenText, ExternalLink, FileText, FileUp, Layers, Link2, ListChecks, MessageCircleQuestion, Search, Sparkles, Trash2, X } from "lucide-react";
 
 import { Onglets, type Onglet as DefinitionOnglet } from "@/components/ui/onglets";
 import { boutonErreur, boutonNuit, petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel";
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
+import { GuidePanel } from "@/components/carnet/guide-panel";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
-import { genererDepuisSource, type QuestionQuiz } from "@/lib/api/etude";
+import { fetchGuides, genererDepuisSource, genererGuide, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
 import {
   ajouterLien,
   ajouterPdf,
@@ -202,7 +203,7 @@ function AjoutSource({
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input checked={generer} className="mt-0.5" onChange={(event) => setGenerer(event.target.checked)} type="checkbox" />
           <span>
-            <span className="font-semibold">Créer automatiquement les fiches et le quiz (IA)</span>
+            <span className="font-semibold">Préparer automatiquement l’essentiel, les fiches et le quiz (IA)</span>
             <span className="block text-slate-700">Seul le texte du cours est envoyé à l’IA, jamais votre nom ni vos notes.</span>
           </span>
         </label>
@@ -218,14 +219,19 @@ function AjoutSource({
   );
 }
 
-type Onglet = "sources" | "demander" | "fiches" | "quiz";
+type Onglet = "essentiel" | "sources" | "demander" | "fiches" | "quiz";
 
 const ONGLETS: DefinitionOnglet<Onglet>[] = [
+  { id: "essentiel", label: "L’essentiel", icone: BookOpenText },
   { id: "sources", label: "Sources", icone: FileText },
   { id: "demander", label: "Demander", icone: MessageCircleQuestion },
   { id: "fiches", label: "Fiches", icone: Layers },
   { id: "quiz", label: "Quiz", icone: ListChecks },
 ];
+
+function compter({ nb_fiches, nb_questions }: { nb_fiches: number; nb_questions: number }): string {
+  return `${nb_fiches} fiche${nb_fiches > 1 ? "s" : ""} et ${nb_questions} question${nb_questions > 1 ? "s" : ""}`;
+}
 
 export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   const router = useRouter();
@@ -246,22 +252,75 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   const [brouillon, setBrouillon] = useState<BrouillonFiche | null>(null);
   const brouillonUtilise = useCallback(() => setBrouillon(null), []);
   const [echanges, setEchanges] = useState<Echange[]>([]);
-  const [generation, setGeneration] = useState<{ etat: "en_cours" | "ok" | "erreur"; message: string } | null>(null);
+  const [aPoser, setAPoser] = useState<{ cle: number; question: string } | null>(null);
+  const [guides, setGuides] = useState<GuideCours[]>([]);
+  const [generation, setGeneration] = useState<{
+    etat: "en_cours" | "ok" | "erreur";
+    message: string;
+    suite?: "essentiel" | "fiches";
+  } | null>(null);
 
   function changerOnglet(suivant: Onglet) {
     setOnglet(suivant);
     setVisites((actuels) => (actuels.includes(suivant) ? actuels : [...actuels, suivant]));
   }
 
+  async function preparerGuide(sourceId: string) {
+    const guide = await genererGuide(carnetId, sourceId);
+    setGuides((actuels) => [...actuels.filter((g) => g.source_id !== sourceId), guide]);
+  }
+
+  async function lancerGuide(source: { id: string; titre: string }) {
+    setGeneration({ etat: "en_cours", message: `L’IA lit « ${source.titre} » et prépare l’essentiel…` });
+    try {
+      await preparerGuide(source.id);
+      setGeneration(null);
+    } catch (cause) {
+      setGeneration({ etat: "erreur", message: messageErreur(cause) });
+    }
+  }
+
+  /** Après l'ajout d'un cours : tout est préparé en même temps, et ce qui réussit est gardé. */
+  async function toutPreparer(source: { id: string; titre: string }) {
+    setGeneration({
+      etat: "en_cours",
+      message: `L’IA lit « ${source.titre} » et prépare l’essentiel, les fiches et le quiz…`,
+    });
+    const [guide, fiches] = await Promise.allSettled([
+      preparerGuide(source.id),
+      genererDepuisSource(carnetId, source.id),
+    ]);
+    if (fiches.status === "fulfilled") {
+      setActualisationFiches((n) => n + 1);
+      setActualisationQuiz((n) => n + 1);
+    }
+    if (guide.status === "rejected" && fiches.status === "rejected") {
+      setGeneration({ etat: "erreur", message: messageErreur(guide.reason) });
+      return;
+    }
+    const phrases = [
+      guide.status === "fulfilled"
+        ? `L’essentiel de « ${source.titre} » est prêt.`
+        : `L’essentiel de « ${source.titre} » n’a pas pu être préparé : relancez-le dans l’onglet L’essentiel.`,
+      fiches.status === "fulfilled"
+        ? `${compter(fiches.value)} sont déjà dans vos révisions.`
+        : "Les fiches et le quiz n’ont pas pu être créés : relancez-les en ouvrant la source.",
+    ];
+    setGeneration({
+      etat: "ok",
+      message: phrases.join(" "),
+      suite: guide.status === "fulfilled" ? "essentiel" : "fiches",
+    });
+  }
+
   async function lancerGeneration(source: { id: string; titre: string }) {
     setGeneration({ etat: "en_cours", message: `L’IA prépare vos fiches et votre quiz depuis « ${source.titre} »…` });
     try {
       const resultat = await genererDepuisSource(carnetId, source.id);
-      const fiches = `${resultat.nb_fiches} fiche${resultat.nb_fiches > 1 ? "s" : ""}`;
-      const questions = `${resultat.nb_questions} question${resultat.nb_questions > 1 ? "s" : ""}`;
       setGeneration({
         etat: "ok",
-        message: `${fiches} et ${questions} créées depuis « ${source.titre} ». Les fiches sont déjà dans vos révisions du jour.`,
+        message: `${compter(resultat)} créées depuis « ${source.titre} ». Les fiches sont déjà dans vos révisions du jour.`,
+        suite: "fiches",
       });
       setActualisationFiches((n) => n + 1);
       setActualisationQuiz((n) => n + 1);
@@ -274,7 +333,14 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
     setErreur(null);
     setChargement(true);
     try {
-      setCarnet(await fetchCarnet(carnetId));
+      const [detail, prets] = await Promise.all([
+        fetchCarnet(carnetId),
+        // Sans l'essentiel, le carnet reste utilisable.
+        fetchGuides(carnetId).catch(() => []),
+      ]);
+      setCarnet(detail);
+      setGuides(prets);
+      if (prets.length > 0) setOnglet("essentiel");
     } catch (cause) {
       setErreur(messageErreur(cause));
     } finally {
@@ -327,6 +393,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           ? { ...actuel, sources: actuel.sources.filter((s) => s.id !== sourceId), nb_sources: actuel.nb_sources - 1 }
           : actuel,
       );
+      setGuides((actuels) => actuels.filter((g) => g.source_id !== sourceId));
       setResultats((actuels) => actuels?.filter((r) => r.source_id !== sourceId) ?? null);
       if (lecture?.source.id === sourceId) setLecture(null);
     } catch (cause) {
@@ -428,8 +495,12 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           <span className="flex flex-wrap gap-2">
             {generation.etat === "ok" ? (
               <>
-                <button className={petitNeutre} onClick={() => changerOnglet("fiches")} type="button">
-                  Voir les fiches
+                <button
+                  className={petitNeutre}
+                  onClick={() => changerOnglet(generation.suite ?? "fiches")}
+                  type="button"
+                >
+                  {generation.suite === "essentiel" ? "Voir l’essentiel" : "Voir les fiches"}
                 </button>
                 <Link className={petitAction} href="/dashboard/revisions">
                   Réviser maintenant
@@ -447,9 +518,27 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
 
       <Onglets actif={onglet} label="Sections du carnet" onChange={changerOnglet} onglets={ONGLETS} prefixe="onglet" />
 
+      <div aria-labelledby="onglet-essentiel" hidden={onglet !== "essentiel"} id="panneau-essentiel" role="tabpanel">
+        <GuidePanel
+          guides={guides}
+          occupe={generation?.etat === "en_cours"}
+          onAjouter={() => changerOnglet("sources")}
+          onPassage={(sourceId, passageId) => {
+            changerOnglet("sources");
+            void ouvrir(sourceId, passageId);
+          }}
+          onPreparer={(source) => void lancerGuide(source)}
+          onQuestion={(question) => {
+            setAPoser({ cle: Date.now(), question });
+            changerOnglet("demander");
+          }}
+          sources={carnet.sources}
+        />
+      </div>
       {visites.includes("demander") ? (
         <div aria-labelledby="onglet-demander" hidden={onglet !== "demander"} id="panneau-demander" role="tabpanel">
           <DemanderPanel
+            aPoser={aPoser}
             carnetId={carnetId}
             echanges={echanges}
             onCitation={(citation) => {
@@ -611,7 +700,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                   ? { ...actuel, sources: [...actuel.sources, source], nb_sources: actuel.nb_sources + 1 }
                   : actuel,
               );
-              if (generer) void lancerGeneration(source);
+              if (generer) void toutPreparer(source);
             }}
           />
         </div>

@@ -1,0 +1,179 @@
+"use client";
+
+import { useState } from "react";
+import { BookOpenText, Sparkles } from "lucide-react";
+
+import { boutonPrincipal, petitAction, petitNeutre } from "@/components/ui/boutons";
+import type { SourceCarnet } from "@/lib/api/carnets";
+import type { GuideCours } from "@/lib/api/etude";
+
+/** L'essentiel de chaque cours, préparé par l'IA : l'élève lit et appuie, il n'a rien à saisir. */
+export function GuidePanel({
+  sources,
+  guides,
+  occupe,
+  onPreparer,
+  onPassage,
+  onQuestion,
+  onAjouter,
+}: {
+  sources: SourceCarnet[];
+  guides: GuideCours[];
+  occupe: boolean;
+  onPreparer: (source: SourceCarnet) => void;
+  onPassage: (sourceId: string, passageId: string) => void;
+  onQuestion: (question: string) => void;
+  onAjouter: () => void;
+}) {
+  // Un lien sans note n'a pas de texte à lire.
+  const cours = sources.filter((s) => s.nb_caracteres > 0);
+  const [choix, setChoix] = useState<string | null>(null);
+  const actuel =
+    cours.find((s) => s.id === choix) ?? cours.find((s) => guides.some((g) => g.source_id === s.id)) ?? cours[0];
+
+  if (!actuel) {
+    return (
+      <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+        <h2 className="text-2xl font-bold">L’essentiel</h2>
+        <p className="mt-2 max-w-prose">
+          Ajoutez un cours : l’IA en tire un résumé, les points clés et les mots à connaître.
+        </p>
+        <button className={`mt-4 ${boutonPrincipal}`} onClick={onAjouter} type="button">
+          Ajouter un cours
+        </button>
+      </section>
+    );
+  }
+  const guide = guides.find((g) => g.source_id === actuel.id);
+  const passage = (id: string | null, sujet: string) =>
+    id ? (
+      <button
+        aria-label={`Voir dans le cours : ${sujet}`}
+        className={`shrink-0 ${petitAction}`}
+        onClick={() => onPassage(actuel.id, id)}
+        type="button"
+      >
+        <BookOpenText aria-hidden="true" className="h-3.5 w-3.5" />
+        Voir
+      </button>
+    ) : null;
+
+  return (
+    <div className="space-y-4">
+      {cours.length > 1 ? (
+        <div aria-label="Choisir un cours" className="flex flex-wrap gap-2" role="group">
+          {cours.map((source) => (
+            <button
+              aria-pressed={source.id === actuel.id}
+              className="min-h-11 max-w-full truncate rounded-xl bg-indigo-50 px-4 text-sm font-semibold text-indigo-900 hover:bg-indigo-100 aria-pressed:bg-indigo-900 aria-pressed:text-white"
+              key={source.id}
+              onClick={() => setChoix(source.id)}
+              type="button"
+            >
+              {source.titre}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {guide ? (
+        <>
+          <section aria-labelledby="titre-en-bref" className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
+            <h2 className="text-2xl font-bold" id="titre-en-bref">
+              {actuel.titre} en bref
+            </h2>
+            <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-8">{guide.resume}</p>
+            {guide.partiel ? (
+              <p className="mt-3 text-sm text-indigo-100">
+                Ce cours est long : l’IA en a lu des extraits, répartis du début à la fin.
+              </p>
+            ) : null}
+          </section>
+
+          {guide.questions.length > 0 ? (
+            <section aria-labelledby="titre-questions-guide" className="rounded-3xl bg-sauge p-5 sm:p-7">
+              <h2 className="text-2xl font-bold" id="titre-questions-guide">
+                Pour mieux comprendre
+              </h2>
+              <p className="mt-1">Appuyez sur une question, la réponse vient de votre cours.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {guide.questions.map((question) => (
+                  <button
+                    className="min-h-11 rounded-2xl bg-white px-4 py-2 text-left font-semibold text-indigo-900 hover:bg-indigo-50"
+                    key={question}
+                    onClick={() => onQuestion(question)}
+                    type="button"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <section aria-labelledby="titre-points" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+              <h2 className="text-2xl font-bold" id="titre-points">
+                Points clés
+              </h2>
+              <ol className="mt-3 space-y-2">
+                {guide.points.map((point, n) => (
+                  <li className="flex items-start gap-3 rounded-2xl bg-white p-3" key={n}>
+                    <span
+                      aria-hidden="true"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-indigo-900 text-sm font-bold text-white"
+                    >
+                      {n + 1}
+                    </span>
+                    <p className="min-w-0 flex-1 break-words pt-0.5 leading-7">{point.texte}</p>
+                    {passage(point.passage_id, point.texte)}
+                  </li>
+                ))}
+              </ol>
+            </section>
+            {guide.termes.length > 0 ? (
+              <section aria-labelledby="titre-termes" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+                <h2 className="text-2xl font-bold" id="titre-termes">
+                  Mots à connaître
+                </h2>
+                <dl className="mt-3 space-y-2">
+                  {guide.termes.map((terme) => (
+                    <div className="flex items-start gap-3 rounded-2xl bg-white p-3" key={terme.terme}>
+                      <div className="min-w-0 flex-1 break-words leading-7">
+                        <dt className="font-bold">{terme.terme}</dt>
+                        <dd>{terme.definition}</dd>
+                      </div>
+                      {passage(terme.passage_id, terme.terme)}
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <p>L’IA peut se tromper : votre cours fait foi.</p>
+            <button className={petitNeutre} disabled={occupe} onClick={() => onPreparer(actuel)} type="button">
+              Refaire
+            </button>
+          </div>
+        </>
+      ) : (
+        <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+          <h2 className="break-words text-2xl font-bold">{actuel.titre}</h2>
+          <p className="mt-2 max-w-prose">
+            L’IA lit ce cours et en tire un résumé, les points clés, les mots à connaître et des questions.
+          </p>
+          <button
+            className={`mt-4 ${boutonPrincipal}`}
+            disabled={occupe}
+            onClick={() => onPreparer(actuel)}
+            type="button"
+          >
+            <Sparkles aria-hidden="true" className="h-4 w-4" />
+            {occupe ? "Préparation en cours…" : "Préparer l’essentiel"}
+          </button>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
 
 import { CarnetWorkspace } from "@/components/carnet/carnet-workspace";
 import {
@@ -16,11 +17,14 @@ import {
 import {
   demanderAuCarnet,
   fetchFiches,
+  fetchGuides,
   fetchPointsFaibles,
   fetchQuestions,
   fetchTentatives,
   genererDepuisSource,
+  genererGuide,
   lancerEntrainement,
+  type GuideCours,
 } from "@/lib/api/etude";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
@@ -54,6 +58,8 @@ vi.mock("@/lib/api/etude", () => ({
   fetchTentatives: vi.fn(),
   supprimerQuestion: vi.fn(),
   genererDepuisSource: vi.fn(),
+  fetchGuides: vi.fn(),
+  genererGuide: vi.fn(),
   demanderAuCarnet: vi.fn(),
   expliquerErreur: vi.fn(),
   lancerEntrainement: vi.fn(),
@@ -81,11 +87,22 @@ const CARNET: CarnetDetail = {
   sources: [SOURCE],
 };
 
+const GUIDE: GuideCours = {
+  source_id: "s1",
+  resume: "La loi d'Ohm relie U, R et I.",
+  points: [{ texte: "U = R × I", passage_id: "p1" }, { texte: "Sans passage", passage_id: null }],
+  termes: [{ terme: "Volt", definition: "Unité de la tension.", passage_id: null }],
+  questions: ["Que veut dire R ?"],
+  partiel: false,
+};
+
 describe("CarnetWorkspace", () => {
   afterEach(cleanup);
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(fetchCarnet).mockResolvedValue(CARNET);
+    vi.mocked(fetchGuides).mockResolvedValue([]);
+    vi.mocked(genererGuide).mockImplementation((_, id) => Promise.resolve({ ...GUIDE, source_id: id }));
     vi.mocked(genererDepuisSource).mockResolvedValue({ nb_fiches: 8, nb_questions: 4, generations_restantes: 9 });
     // Les onglets restent montés une fois ouverts : chaque test part de listes vides.
     vi.mocked(fetchFiches).mockResolvedValue([]);
@@ -187,26 +204,73 @@ describe("CarnetWorkspace", () => {
     render(<CarnetWorkspace carnetId="c1" />);
     await screen.findByRole("heading", { name: "PCT — électricité" });
 
-    const caseIa = screen.getByRole("checkbox", { name: /Créer automatiquement les fiches et le quiz/ });
+    const caseIa = screen.getByRole("checkbox", { name: /Préparer automatiquement l’essentiel, les fiches et le quiz/ });
     expect(caseIa).toBeChecked();
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
     fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "U = R × I" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
 
     expect(
-      (await screen.findByText(/8 fiches et 4 questions créées depuis « Résumé »/)).closest("[role=status]"),
+      (await screen.findByText(/L’essentiel de « Résumé » est prêt. 8 fiches et 4 questions/)).closest("[role=status]"),
     ).toBeTruthy();
     expect(genererDepuisSource).toHaveBeenCalledWith("c1", "s2");
-    fireEvent.click(screen.getByRole("button", { name: "Voir les fiches" }));
-    expect(screen.getByRole("tab", { name: "Fiches" })).toHaveAttribute("aria-selected", "true");
+    expect(genererGuide).toHaveBeenCalledWith("c1", "s2");
+    fireEvent.click(screen.getByRole("button", { name: "Voir l’essentiel" }));
+    expect(screen.getByRole("tab", { name: "L’essentiel" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Résumé en bref" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "Sources" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /Créer automatiquement/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Préparer automatiquement/ }));
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
     fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "Encore" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
     await screen.findAllByRole("button", { name: "Résumé (Texte)" });
     expect(genererDepuisSource).toHaveBeenCalledTimes(1);
+  });
+
+  it("ouvre sur l'essentiel, montre le passage et pose une question en un appui", async () => {
+    vi.mocked(fetchGuides).mockResolvedValue([GUIDE]);
+    vi.mocked(fetchSource).mockResolvedValue({ ...SOURCE, passages: [{ id: "p1", ordre: 1, texte: "U = R × I." }] });
+    vi.mocked(demanderAuCarnet).mockResolvedValue({
+      trouve: true, reponse: "R est la résistance.", citations: [], utilisations_restantes: 18,
+    });
+    render(
+      <StrictMode>
+        <CarnetWorkspace carnetId="c1" />
+      </StrictMode>,
+    );
+    expect(await screen.findByText("La loi d'Ohm relie U, R et I.")).toBeTruthy();
+    expect(genererGuide).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Voir dans le cours : U = R × I" }));
+    const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
+    expect(within(lecture).getAllByRole("listitem")[0]).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(screen.getByRole("tab", { name: "L’essentiel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Que veut dire R ?" }));
+    expect(await screen.findByText("R est la résistance.")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Demander" })).toHaveAttribute("aria-selected", "true");
+    expect(demanderAuCarnet).toHaveBeenCalledTimes(1);
+    expect(demanderAuCarnet).toHaveBeenCalledWith("c1", "Que veut dire R ?");
+  });
+
+  it("prépare l'essentiel d'un ancien cours, et garde les fiches si l'essentiel échoue", async () => {
+    vi.mocked(ajouterTexte).mockResolvedValue({ ...SOURCE, id: "s2", titre: "Résumé" });
+    vi.mocked(fetchGuides).mockRejectedValue(new Error("API ancienne"));
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+    fireEvent.click(screen.getByRole("tab", { name: "L’essentiel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Préparer l’essentiel" }));
+    expect(await screen.findByText("La loi d'Ohm relie U, R et I.")).toBeTruthy();
+    expect(genererGuide).toHaveBeenCalledWith("c1", "s1");
+
+    vi.mocked(genererGuide).mockRejectedValue(new Error("panne"));
+    fireEvent.click(screen.getByRole("tab", { name: "Sources" }));
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
+    fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "U = R × I" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
+    expect(await screen.findByText(/n’a pas pu être préparé.*8 fiches et 4 questions/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Voir les fiches" })).toBeTruthy();
   });
 
   it("ne génère pas pour un lien sans note, et explique un quota atteint", async () => {

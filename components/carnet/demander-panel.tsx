@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageCircleQuestion, Send } from "lucide-react";
 
 import { ReponseCitee } from "@/components/carnet/reponse-citee";
@@ -19,11 +19,14 @@ export function DemanderPanel({
   echanges,
   onEchanges,
   onCitation,
+  aPoser = null,
 }: {
   carnetId: string;
   echanges: Echange[];
   onEchanges: (mettreAJour: (actuels: Echange[]) => Echange[]) => void;
   onCitation: (citation: Citation) => void;
+  /** Question choisie ailleurs (L'essentiel) : envoyée une fois par `cle`. */
+  aPoser?: { cle: number; question: string } | null;
 }) {
   const [question, setQuestion] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -32,13 +35,9 @@ export function DemanderPanel({
   const restantes = [...echanges].reverse().find((e) => e.reponse?.utilisations_restantes != null)?.reponse
     ?.utilisations_restantes;
 
-  async function envoyer(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const texte = question.trim();
-    if (!texte || envoi) return;
+  async function poser(texte: string) {
     const id = Date.now();
     onEchanges((actuels) => [...actuels, { id, question: texte, reponse: null, erreur: null }]);
-    setQuestion("");
     setEnvoi(true);
     setAnnonce("L’IA lit vos sources…");
     try {
@@ -53,6 +52,24 @@ export function DemanderPanel({
       setEnvoi(false);
     }
   }
+
+  function envoyer(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const texte = question.trim();
+    if (!texte || envoi) return;
+    setQuestion("");
+    void poser(texte);
+  }
+
+  const dejaPosee = useRef<number | null>(null);
+  useEffect(() => {
+    if (!aPoser || dejaPosee.current === aPoser.cle) return;
+    dejaPosee.current = aPoser.cle;
+    // Une réponse est en route : la question attend dans le champ.
+    if (envoi) setQuestion(aPoser.question);
+    else void poser(aPoser.question);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une question par clé, rien d'autre ne la relance
+  }, [aPoser]);
 
   function touche(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     // Entrée envoie, Maj+Entrée va à la ligne ; jamais pendant une composition (IME).
@@ -106,7 +123,7 @@ export function DemanderPanel({
           </ol>
         )}
 
-        <form className="mt-4 flex items-end gap-2" onSubmit={(event) => void envoyer(event)} ref={formulaire}>
+        <form className="mt-4 flex items-end gap-2" onSubmit={envoyer} ref={formulaire}>
           <label className="sr-only" htmlFor="question-carnet">
             Votre question
           </label>
