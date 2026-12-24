@@ -18,10 +18,10 @@ import {
   type QuizResume,
 } from "@/lib/api/quiz-classe";
 
-const carte = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card";
+const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 const principal =
-  "inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60";
+  "inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60";
 const secondaire =
   "inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
@@ -182,7 +182,7 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
     <section className={`${carte} space-y-4`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Quiz de la classe</h2>
+          <h2 className="text-2xl font-bold">Quiz de la classe</h2>
           <p className="text-sm text-slate-700">Pour savoir ce qui est compris. Jamais compté dans la moyenne.</p>
         </div>
         {cahier.matieres.length ? (
@@ -324,7 +324,7 @@ function Editeur({
 
   return (
     <>
-      <h2 className="text-lg font-semibold text-slate-900">{b.id ? "Modifier le quiz" : "Nouveau quiz"}</h2>
+      <h2 className="text-2xl font-bold">{b.id ? "Modifier le quiz" : "Nouveau quiz"}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={etiquette} htmlFor={`${id}-titre`}>
@@ -533,7 +533,7 @@ function Resultat({ quiz }: { quiz: QuizDetail }) {
       <div className="flex items-center gap-3">
         <PastilleMatiere nom={quiz.matiere} />
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 focus:outline-none" ref={titre} tabIndex={-1}>
+          <h2 className="text-2xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
             {quiz.titre}
           </h2>
           <p className="text-sm text-slate-700">

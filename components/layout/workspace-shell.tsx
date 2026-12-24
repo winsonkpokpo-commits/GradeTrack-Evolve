@@ -59,20 +59,20 @@ type SecondaryNavLink = {
 function getSecondaryNavLinks(role: UserRole): SecondaryNavLink[] {
   if (role === "admin_etablissement") {
     return [
-      { href: "/administration", label: "Demandes d’accès", icon: Building2 },
-      { href: "/ecole", label: "Invitations & liaisons", icon: GraduationCap },
+      { href: "/administration", label: "Mon école", icon: Building2 },
+      { href: "/ecole", label: "Inviter des élèves", icon: GraduationCap },
     ];
   }
   if (role === "professeur") {
     return [
-      { href: "/classe", label: "Espace professeur", icon: Users },
+      { href: "/classe", label: "Mes classes", icon: Users },
       { href: "/classe/messages", label: "Messages", icon: MessageCircle },
-      { href: "/ecole", label: "Gestion scolaire", icon: GraduationCap },
+      { href: "/ecole", label: "Inviter des élèves", icon: GraduationCap },
     ];
   }
   if (role === "parent") {
     return [
-      { href: "/suivi", label: "Suivi enfant", icon: Users },
+      { href: "/suivi", label: "Mon enfant", icon: Users },
       { href: "/suivi/messages", label: "Messages", icon: MessageCircle },
     ];
   }

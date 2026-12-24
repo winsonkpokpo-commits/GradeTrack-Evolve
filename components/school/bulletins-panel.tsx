@@ -22,11 +22,11 @@ import { fetchMoyennesClasse, type AnomalieMoyenne } from "@/lib/api/moyennes";
 import { DECISIONS, DISTINCTIONS, nomBulletin, SANCTIONS } from "@/lib/classe/bulletin";
 import { afficherMoyenne, afficherRang, decrireAnomalie, periodeEnCours, sousLeSeuil } from "@/lib/classe/moyennes";
 
-const carte = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card";
+const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 disabled:bg-slate-100";
 const principal =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60";
 const secondaire =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
@@ -235,7 +235,7 @@ function Periode({
       <section className={carte}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <h2 className="flex items-center gap-2 text-2xl font-bold">
               {closeLe ? <Lock aria-hidden="true" className="h-4 w-4" /> : null}
               {publieeLe ? "Bulletins publiés" : closeLe ? "Période clôturée" : "Bulletins en préparation"}
             </h2>
@@ -520,7 +520,7 @@ function Modale({ titre, onFermer, children }: { titre: string; onFermer: () => 
       onClose={onFermer}
       ref={ref}
     >
-      <h2 className="text-lg font-semibold" id={id}>
+      <h2 className="text-2xl font-bold" id={id}>
         {titre}
       </h2>
       {children}

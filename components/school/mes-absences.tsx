@@ -52,15 +52,15 @@ export function MesAbsences({ eleveId }: { eleveId?: string }) {
 
   const nonJustifiees = absences.filter((a) => !a.justifie).length;
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-      <h2 className="text-base font-semibold text-slate-900">Absences et retards</h2>
+    <section className={`rounded-3xl p-5 sm:p-7 ${nonJustifiees ? "bg-terre" : "bg-indigo-50"}`}>
+      <h2 className="text-2xl font-bold">Absences et retards</h2>
       <p className="mt-1 text-sm text-slate-700">
         {nombre.format(heuresManquees(absences))} h d’absence au total.{" "}
         {nonJustifiees
           ? `${nonJustifiees} à justifier auprès de la vie scolaire de l’école.`
           : "Tout est justifié."}
       </p>
-      <ul className="mt-2 divide-y divide-slate-100">
+      <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-4">
         {absences.slice(0, VISIBLES).map((a) => (
           <Ligne a={a} key={`${a.jour}-${a.heure_debut}-${a.matiere}`} />
         ))}
@@ -70,7 +70,7 @@ export function MesAbsences({ eleveId }: { eleveId?: string }) {
           <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900">
             Voir les {absences.length - VISIBLES} plus anciennes
           </summary>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-slate-200 rounded-2xl bg-white px-4">
             {absences.slice(VISIBLES).map((a) => (
               <Ligne a={a} key={`${a.jour}-${a.heure_debut}-${a.matiere}`} />
             ))}

@@ -7,7 +7,7 @@ import { evolutionClasse, repartitionMoyennes, type PointEvolution } from "@/lib
 import { nomEleve, SEUIL_MOYENNE } from "@/lib/classe/synthese";
 
 const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-const carte = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card";
+const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 
 const sur20 = (valeur: number | null) => (valeur === null ? "—" : `${nombre.format(valeur)}/20`);
@@ -102,7 +102,7 @@ export function GraphesClasse({
     <div className="grid gap-6 lg:grid-cols-5">
       <figure className={`${carte} min-w-0 lg:col-span-3`}>
         <figcaption>
-          <h3 className="text-sm font-semibold text-slate-900">
+          <h3 className="font-titre text-xl font-bold">
             Évolution mois par mois : {matiere ?? "toutes les matières"}
           </h3>
           <p className="mt-0.5 text-xs text-slate-600">
@@ -275,7 +275,7 @@ export function GraphesClasse({
 
       <figure className={`${carte} min-w-0 lg:col-span-2`}>
         <figcaption>
-          <h3 className="text-sm font-semibold text-slate-900">Répartition des élèves</h3>
+          <h3 className="font-titre text-xl font-bold">Répartition des élèves</h3>
           <p className="mt-0.5 text-xs text-slate-600">Nombre d’élèves par tranche de moyenne générale.</p>
         </figcaption>
         <ul className="mt-4 space-y-2.5">

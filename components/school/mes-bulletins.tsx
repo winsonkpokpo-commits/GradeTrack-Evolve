@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FileText } from "lucide-react";
 
 import { DialogueBulletins, type BulletinIllustre } from "@/components/school/bulletin-imprimable";
+import { boutonPrincipal } from "@/components/ui/boutons";
 import { fetchMesBulletins, type BulletinPublie } from "@/lib/api/bulletins";
 import { fetchImagesFamille } from "@/lib/api/fiches";
 import { DISTINCTIONS } from "@/lib/classe/bulletin";
@@ -45,9 +46,9 @@ export function MesBulletins({ eleveId }: { eleveId?: string }) {
   if (bulletins.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-      <h2 className="text-base font-semibold text-slate-900">Bulletins</h2>
-      <ul className="mt-2 divide-y divide-slate-100">
+    <section className="rounded-3xl bg-sable p-5 sm:p-7">
+      <h2 className="text-2xl font-bold">Bulletins</h2>
+      <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-4">
         {bulletins.map((bulletin) => {
           const c = bulletin.contenu;
           return (
@@ -64,7 +65,7 @@ export function MesBulletins({ eleveId }: { eleveId?: string }) {
               </div>
               <button
                 aria-label={`Voir le bulletin : ${c.periode.nom}${c.annee ? `, ${c.annee}` : ""}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60"
+                className={boutonPrincipal}
                 disabled={ouverture}
                 onClick={() => void ouvrir(bulletin)}
                 type="button"

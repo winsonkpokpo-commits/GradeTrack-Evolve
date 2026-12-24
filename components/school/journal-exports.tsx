@@ -78,8 +78,8 @@ function Journal({ ecole }: { ecole: EtablissementAdmin }) {
     </ul>
   );
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-      <h2 className="text-lg font-semibold text-slate-900">Fichiers téléchargés, {ecole.nom}</h2>
+    <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+      <h2 className="text-2xl font-bold">Fichiers téléchargés, {ecole.nom}</h2>
       {lignes.length === 0 ? <p className="mt-2 text-sm text-slate-700">Personne n’a encore téléchargé de fichier.</p> : liste(lignes.slice(0, VISIBLES))}
       {lignes.length > VISIBLES ? (
         <details>

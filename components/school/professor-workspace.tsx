@@ -1,13 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  BookOpen,
   CalendarClock,
-  FileSpreadsheet,
+  ChartColumn,
+  Check,
+  Download,
+  FileText,
   GraduationCap,
+  Settings2,
+  ListChecks,
+  NotebookPen,
+  PenLine,
   Plus,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -50,6 +57,7 @@ import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
 import { EvaluationsPanel } from "@/components/school/evaluations-panel";
 import { ProfesseursMatieresPanel } from "@/components/school/professeurs-matieres-panel";
 import { fetchProfesseursMatieres, type ProfesseurMatiere } from "@/lib/api/evaluations";
+import { AppelDuJour } from "@/components/school/appel-du-jour";
 import { AppelPanel } from "@/components/school/appel-panel";
 import { CahierPanel } from "@/components/school/cahier-panel";
 import { ElevesASurveiller } from "@/components/school/eleves-a-surveiller";
@@ -57,13 +65,34 @@ import { ExportsPanel } from "@/components/school/exports-panel";
 import { QuizClassePanel } from "@/components/school/quiz-classe-panel";
 import { BulletinsPanel } from "@/components/school/bulletins-panel";
 import { ClassOverview } from "@/components/school/class-overview";
+import { LienMessages } from "@/components/messagerie/lien-messages";
+import { AccueilPhoto } from "@/components/ui/accueil-photo";
+import { boutonClair, boutonPrincipal } from "@/components/ui/boutons";
+import { Onglets } from "@/components/ui/onglets";
 import { fonctionDe } from "@/lib/ecole/direction";
+
+const ONGLETS = [
+  { id: "synthese" as const, label: "Vue d’ensemble", icone: ChartColumn },
+  { id: "appel" as const, label: "Appel", icone: UserCheck },
+  { id: "cahier" as const, label: "Cahier de texte", icone: NotebookPen },
+  { id: "notes" as const, label: "Notes", icone: PenLine },
+  { id: "quiz" as const, label: "Quiz", icone: ListChecks },
+  { id: "bulletins" as const, label: "Bulletins", icone: FileText },
+  { id: "eleves" as const, label: "Élèves", icone: Users },
+  { id: "referentiel" as const, label: "Réglages", icone: Settings2 },
+  { id: "edt" as const, label: "Emploi du temps", icone: CalendarClock },
+  { id: "exports" as const, label: "Télécharger", icone: Download },
+];
+type OngletClasse = (typeof ONGLETS)[number]["id"];
+
+/** Classe à afficher, demandée depuis le tableau de bord. */
+export type DemandeClasse = { classeId: string; onglet?: OngletClasse };
 
 type ProfessorWorkspaceProps = {
   isAdmin?: boolean;
-  /** Classe à afficher, demandée depuis le tableau de bord. */
-  demande?: { classeId: string } | null;
-  onModification?: () => void;
+  demande?: DemandeClasse | null;
+  /** Affiché en bas de la vue d'ensemble. */
+  annonces?: ReactNode;
 };
 
 const JOURS = [
@@ -77,12 +106,14 @@ const JOURS = [
 ];
 
 const inputClass =
-  "min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 const formatNombre = new Intl.NumberFormat("fr-FR", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+
+const dateFr = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR");
 
 function messageErreur(cause: unknown): string {
   return cause instanceof Error
@@ -90,17 +121,32 @@ function messageErreur(cause: unknown): string {
     : "Une erreur inattendue est survenue.";
 }
 
+/** « Aujourd'hui, Mathématiques de 08:00 à 10:00. » : les cours du professeur connecté. */
+function coursDuJour(edt: EmploiDuTempsCreneau[], matieres: ProfesseurMatiere[]): string {
+  const miennes = new Set(matieres.filter((m) => m.a_moi).map((m) => m.matiere_id));
+  // Lundi = 1, dimanche = 7, comme en base.
+  const jour = new Date().getDay() || 7;
+  const cours = edt
+    .filter((c) => c.jour_semaine === jour && c.matiere_id !== null && miennes.has(c.matiere_id))
+    .sort((a, b) => a.heure_debut.localeCompare(b.heure_debut));
+  if (cours.length === 0) return "Pas de cours avec cette classe aujourd’hui.";
+  return `Aujourd’hui, ${cours
+    .map((c) => `${c.matiere_nom ?? "cours"} de ${c.heure_debut.slice(0, 5)} à ${c.heure_fin.slice(0, 5)}`)
+    .join(", puis ")}.`;
+}
+
 export function ProfessorWorkspace({
   isAdmin = false,
   demande = null,
-  onModification,
+  annonces,
 }: ProfessorWorkspaceProps) {
   const choixClasse = useRef<HTMLSelectElement>(null);
   const [classes, setClasses] = useState<ClasseScolaireGeree[]>([]);
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[]>([]);
   const [catalogueMatieres, setCatalogueMatieres] = useState<MatiereOption[]>([]);
-  const [classeId, setClasseId] = useState("");
-  const [onglet, setOnglet] = useState<"synthese" | "appel" | "cahier" | "quiz" | "notes" | "bulletins" | "referentiel" | "edt" | "exports">("synthese");
+  const [classeId, setClasseId] = useState(demande?.classeId ?? "");
+  const [onglet, setOnglet] = useState<OngletClasse>(demande?.onglet ?? "synthese");
+  const [demandesEntree, setDemandesEntree] = useState(0);
 
   const [eleves, setEleves] = useState<EleveClasse[]>([]);
   const [maquette, setMaquette] = useState<MaquetteItem[]>([]);
@@ -207,12 +253,9 @@ export function ProfessorWorkspace({
   }, [classeId, chargerDetailsClasse]);
 
   useEffect(() => {
-    if (!demande) return;
-    setClasseId(demande.classeId);
-    setOnglet("synthese");
-    // Le focus amène aussi l'écran sur la classe choisie.
-    choixClasse.current?.focus();
-  }, [demande]);
+    // Le bouton pressé sur le tableau de bord a disparu : le focus arrive sur la classe choisie.
+    if (demande && !chargement) choixClasse.current?.focus();
+  }, [demande, chargement]);
 
   const chargerInvitationsProf = useCallback(async (id: string) => {
     if (!isAdmin || !id) {
@@ -240,7 +283,6 @@ export function ProfessorWorkspace({
     try {
       const message = await action();
       setStatut(message || confirmation);
-      onModification?.();
     } catch (cause) {
       setErreur(messageErreur(cause));
     } finally {
@@ -263,8 +305,8 @@ export function ProfessorWorkspace({
       setShowCreateClass(false);
       await chargerBase();
       return classe.referentiel_prerempli > 0
-        ? `Classe créée : ${classe.referentiel_prerempli} matières et leurs coefficients ajoutés au référentiel, à ajuster si besoin.`
-        : "Classe créée. Ajoutez ses matières dans l’onglet Référentiel & Équipe.";
+        ? `Classe créée : ${classe.referentiel_prerempli} matières et leurs coefficients ajoutés, à ajuster si besoin.`
+        : "Classe créée. Ajoutez ses matières dans l’onglet Réglages.";
     }, "Classe créée avec succès.");
   }
 
@@ -384,7 +426,7 @@ export function ProfessorWorkspace({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {erreur ? (
         <p
           role="alert"
@@ -410,51 +452,72 @@ export function ProfessorWorkspace({
           onChange={() => {
             // L'un après l'autre : le passage d'année change la classe affichée.
             void chargerDetailsClasse(classeId).then(() => chargerBase(true));
-            onModification?.();
-          }}
+                }}
         />
       ))}
 
-      {/* Sélecteur de classe + bouton Créer une classe */}
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-        <div className="min-w-60 flex-1">
-          <label
-            htmlFor="prof-classe-select"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500"
-          >
-            Classe gérée
-          </label>
-          <select
-            id="prof-classe-select"
-            ref={choixClasse}
-            value={classeId}
-            onChange={(e) => setClasseId(e.target.value)}
-            className={inputClass}
-          >
-            {classes.length === 0 ? (
-              <option value="">Aucune classe attribuée</option>
-            ) : (
-              classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.etablissement_nom} — {c.nom} ({c.niveau})
-                  {c.annee_close ? ` — ${c.annee_scolaire}, année close` : ""}
-                </option>
-              ))
-            )}
-          </select>
+      {/* Un professeur a quelques classes : un bouton chacune. La direction les a toutes : une liste. */}
+      {isAdmin ? (
+        <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl bg-indigo-50 p-5 sm:p-7">
+          <div className="min-w-60 flex-1">
+            <label htmlFor="prof-classe-select" className="mb-1.5 block font-semibold">
+              Classe affichée
+            </label>
+            <select
+              id="prof-classe-select"
+              ref={choixClasse}
+              value={classeId}
+              onChange={(e) => setClasseId(e.target.value)}
+              className={inputClass}
+            >
+              {classes.length === 0 ? (
+                <option value="">Aucune classe</option>
+              ) : (
+                classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nom} ({c.niveau}), {c.etablissement_nom}
+                    {c.annee_close ? `, ${c.annee_scolaire}, année close` : ""}
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+          {etablissementsGeres.length > 0 ? (
+            <button
+              type="button"
+              aria-expanded={showCreateClass}
+              onClick={() => setShowCreateClass((v) => !v)}
+              className={boutonPrincipal}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {showCreateClass ? "Fermer" : "Nouvelle classe"}
+            </button>
+          ) : null}
         </div>
-
-        {isAdmin && etablissementsGeres.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setShowCreateClass((v) => !v)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            {showCreateClass ? "Fermer" : "Nouvelle classe"}
-          </button>
-        ) : null}
-      </div>
+      ) : classes.length === 0 ? (
+        <AccueilPhoto
+          photo="mains"
+          texte={<p>L’administration de votre école vous ajoute à une classe. Elle s’affichera ici.</p>}
+        >
+          Pas encore de classe
+        </AccueilPhoto>
+      ) : classes.length > 1 ? (
+        <div aria-label="Choisir la classe" className="flex flex-wrap gap-2" role="group">
+          {classes.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={c.id === classeId}
+              onClick={() => setClasseId(c.id)}
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-indigo-50 px-5 font-bold text-indigo-900 transition-colors hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-pressed:bg-indigo-900 aria-pressed:text-white"
+            >
+              {c.id === classeId ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+              {c.nom}
+              {c.annee_close ? <span className="text-sm font-normal">{c.annee_scolaire}, close</span> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {showCreateClass && isAdmin ? (
         <form
@@ -502,7 +565,7 @@ export function ProfessorWorkspace({
             <button
               type="submit"
               disabled={envoi}
-              className="min-h-10 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
               Créer
             </button>
@@ -515,7 +578,7 @@ export function ProfessorWorkspace({
               className="mt-1 accent-indigo-600"
             />
             <span>
-              Préremplir les matières et coefficients habituels au Bénin pour ce niveau
+              Préremplir les matières et coefficients habituels pour ce niveau
               <span className="block text-xs text-slate-500">Vous pourrez ensuite ajuster chaque coefficient.</span>
             </span>
           </label>
@@ -533,98 +596,41 @@ export function ProfessorWorkspace({
             <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950">
               Année {classeActive?.annee_scolaire} close : cette classe se consulte, mais ne se modifie plus.
             </p>
-          ) : (
-            <CodeClassePanel
-              key={classeId}
-              classeId={classeId}
-              classeNom={classeActive?.nom ?? ""}
-              etablissementNom={classeActive?.etablissement_nom ?? ""}
-              isAdmin={isAdmin && !consultation}
-              onEleveAccepte={() => {
-                void chargerDetailsClasse(classeId);
-                onModification?.();
-              }}
-            />
-          )}
+          ) : null}
 
-          <ListeClassePanel key={`liste-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={lectureSeule} />
-          <FichesElevesPanel key={`fiches-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={lectureSeule} />
+          <Onglets
+            actif={onglet}
+            label="Sections de la classe"
+            onChange={setOnglet}
+            onglets={ONGLETS.map((o) => (o.id === "eleves" ? { ...o, nombre: demandesEntree } : o))}
+            prefixe="onglet-prof"
+          />
 
-          {/* KPIs classe */}
-          <div className="grid gap-4 sm:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <span>Élèves consentis</span>
-                <Users className="h-4 w-4 text-cyan-600" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-                {eleves.length}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <span>Matières maquette</span>
-                <BookOpen className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-                {maquette.length}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <span>Notes officielles</span>
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-                {notes.length}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
-                <span>Créneaux EDT</span>
-                <CalendarClock className="h-4 w-4 text-violet-600" aria-hidden="true" />
-              </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-                {edt.length}
-              </p>
-            </div>
-          </div>
-
-          {/* Onglets */}
+          {/* Toujours monté : le nombre de demandes d'entrée s'affiche sur l'onglet. */}
           <div
-            role="tablist"
-            aria-label="Sections de gestion de classe"
-            // Une seule ligne d'onglets, qui défile si l'écran est étroit.
-            className="flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-card sm:w-fit"
+            role="tabpanel"
+            aria-labelledby="onglet-prof-eleves"
+            hidden={onglet !== "eleves"}
           >
-            {[
-              { id: "synthese" as const, label: "Vue d’ensemble" },
-              { id: "appel" as const, label: "Appel" },
-              { id: "cahier" as const, label: "Cahier de texte" },
-              { id: "quiz" as const, label: "Quiz" },
-              { id: "notes" as const, label: "Notes officielles & Élèves" },
-              { id: "bulletins" as const, label: "Bulletins" },
-              { id: "referentiel" as const, label: "Référentiel & Équipe" },
-              { id: "edt" as const, label: "Emploi du temps officiel" },
-              { id: "exports" as const, label: "Télécharger" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                id={`onglet-prof-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={onglet === tab.id}
-                onClick={() => setOnglet(tab.id)}
-                // Onglet choisi : fond sombre et soulignement (jamais la couleur seule).
-                className={`relative flex-none rounded-xl px-4 py-2 text-xs font-semibold transition aria-selected:after:absolute aria-selected:after:inset-x-4 aria-selected:after:bottom-1 aria-selected:after:border-b-2 aria-selected:after:border-white ${
-                  onglet === tab.id
-                    ? "bg-slate-950 text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            <div className="space-y-4">
+              {anneeClose ? null : (
+                <CodeClassePanel
+                  key={classeId}
+                  classeId={classeId}
+                  classeNom={classeActive?.nom ?? ""}
+                  etablissementNom={classeActive?.etablissement_nom ?? ""}
+                  isAdmin={isAdmin && !consultation}
+                  onDemandes={setDemandesEntree}
+                  onEleveAccepte={() => void chargerDetailsClasse(classeId)}
+                />
+              )}
+              {onglet === "eleves" ? (
+                <>
+                  <ListeClassePanel key={`liste-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={lectureSeule} />
+                  <FichesElevesPanel key={`fiches-${classeId}`} classeId={classeId} eleves={eleves} lectureSeule={lectureSeule} />
+                </>
+              ) : null}
+            </div>
           </div>
 
           {chargementClasse ? (
@@ -635,7 +641,27 @@ export function ProfessorWorkspace({
 
           {/* Onglet 0 : Vue d'ensemble */}
           {onglet === "synthese" ? (
-            <div role="tabpanel" aria-labelledby="onglet-prof-synthese" className="space-y-6">
+            <div role="tabpanel" aria-labelledby="onglet-prof-synthese" className="space-y-4">
+              {isAdmin ? null : (
+                <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+                  <AccueilPhoto
+                    actions={
+                      <>
+                        <button type="button" onClick={() => setOnglet("cahier")} className={boutonClair}>
+                          <NotebookPen className="h-4 w-4" aria-hidden="true" />
+                          Remplir le cahier de texte
+                        </button>
+                        <LienMessages href="/classe/messages" second texte="Écrire à un parent" />
+                      </>
+                    }
+                    photo="mains"
+                    texte={<p>{coursDuJour(edt, profsMatieres)}</p>}
+                  >
+                    {classeActive?.nom}
+                  </AccueilPhoto>
+                  <AppelDuJour classeId={classeId} key={`appel-${classeId}`} onOuvrir={() => setOnglet("appel")} />
+                </div>
+              )}
               <ElevesASurveiller classeId={classeId} key={`signaux-${classeId}`} />
               <ClassOverview
                 classeId={classeId}
@@ -646,6 +672,7 @@ export function ProfessorWorkspace({
                 onSaisir={() => setOnglet("notes")}
                 trimestres={trimestres}
               />
+              {annonces}
             </div>
           ) : null}
 
@@ -685,7 +712,7 @@ export function ProfessorWorkspace({
             </div>
           ) : null}
 
-          {/* Onglet 1 : Notes officielles & Élèves */}
+          {/* Onglet 1 : Notes */}
           {onglet === "notes" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-notes" className="space-y-6">
               <EvaluationsPanel
@@ -695,13 +722,12 @@ export function ProfessorWorkspace({
                 matieres={profsMatieres}
                 onNotesPubliees={() => {
                   void chargerDetailsClasse(classeId);
-                  onModification?.();
-                }}
+                            }}
                 trimestres={trimestres}
               />
               {notesIsolees.length > 0 ? (
-              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-                <h2 className="text-base font-semibold text-slate-900">
+              <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+                <h2 className="text-2xl font-bold">
                   Notes saisies avant les évaluations
                 </h2>
                 <p className="mt-1 text-sm text-slate-700">
@@ -709,7 +735,7 @@ export function ProfessorWorkspace({
                 </p>
                   <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 uppercase tracking-wider text-slate-500">
+                      <thead className="bg-slate-50 text-slate-500">
                         <tr>
                           <th className="px-3.5 py-2.5 font-semibold">Élève</th>
                           <th className="px-3.5 py-2.5 font-semibold">Matière</th>
@@ -770,15 +796,15 @@ export function ProfessorWorkspace({
             </div>
           ) : null}
 
-          <fieldset disabled={lectureSeule} className="contents">
-          {/* Onglet 2 : Référentiel & Équipe */}
+          <fieldset disabled={lectureSeule} className="min-w-0 empty:hidden">
+          {/* Onglet 2 : Réglages */}
           {onglet === "referentiel" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-referentiel" className="grid gap-6 lg:grid-cols-2">
               {/* Maquette pédagogique */}
-              <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card space-y-4">
+              <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 space-y-4">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">
-                    Référentiel de matières (Maquette)
+                  <h2 className="text-2xl font-bold">
+                    Matières de la classe
                   </h2>
                   <p className="text-xs text-slate-500">
                     Matières autorisées pour la saisie de notes et l’emploi du
@@ -841,7 +867,7 @@ export function ProfessorWorkspace({
                     <button
                       type="submit"
                       disabled={envoi}
-                      className="min-h-10 shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                      className="min-h-11 shrink-0 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                     >
                       Ajouter
                     </button>
@@ -851,7 +877,7 @@ export function ProfessorWorkspace({
                 {maquette.length === 0 ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 p-4">
                     <p className="text-sm text-slate-600">
-                      Aucune matière dans le référentiel de la classe.
+                      Aucune matière dans cette classe pour l’instant.
                     </p>
                     {isAdmin ? (
                       <button
@@ -864,7 +890,7 @@ export function ProfessorWorkspace({
                             return `${items.length} matières ajoutées d’après le niveau de la classe.`;
                           }, "Référentiel prérempli.")
                         }
-                        className="min-h-10 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                        className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                       >
                         Préremplir d’après le niveau
                       </button>
@@ -894,7 +920,7 @@ export function ProfessorWorkspace({
                               await chargerDetailsClasse(classeId);
                             }, "Matière retirée du référentiel.")
                           }
-                          className="rounded-lg px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          className="min-h-9 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50"
                         >
                           Retirer
                         </button>
@@ -906,9 +932,9 @@ export function ProfessorWorkspace({
 
               {/* Trimestres officiels + Affectation professeur (admin) */}
               <div className="space-y-6">
-                <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card space-y-4">
-                  <h2 className="text-base font-semibold text-slate-900">
-                    Périodes officielles (Trimestres / Semestres)
+                <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 space-y-4">
+                  <h2 className="text-2xl font-bold">
+                    Trimestres ou semestres
                   </h2>
                   <form
                     onSubmit={soumettreTrimestre}
@@ -964,7 +990,7 @@ export function ProfessorWorkspace({
                       <button
                         type="submit"
                         disabled={envoi}
-                        className="min-h-10 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                        className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                       >
                         Créer la période
                       </button>
@@ -982,7 +1008,7 @@ export function ProfessorWorkspace({
                             <strong className="text-slate-900">{t.nom}</strong>
                             {t.date_debut ? (
                               <span className="ml-2 text-xs text-slate-500">
-                                {t.date_debut} → {t.date_fin ?? "…"}
+                                du {dateFr(t.date_debut)}{t.date_fin ? ` au ${dateFr(t.date_fin)}` : ""}
                               </span>
                             ) : null}
                           </span>
@@ -995,7 +1021,7 @@ export function ProfessorWorkspace({
                                 await chargerDetailsClasse(classeId);
                               }, "Période supprimée.")
                             }
-                            className="rounded-lg px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            className="min-h-9 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50"
                           >
                             Supprimer
                           </button>
@@ -1015,10 +1041,10 @@ export function ProfessorWorkspace({
                 ) : null}
 
                 {isAdmin ? (
-                  <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card space-y-3">
+                  <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 space-y-3">
                     <div className="flex items-center gap-2">
                       <UserPlus className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-                      <h2 className="text-base font-semibold text-slate-900">
+                      <h2 className="text-2xl font-bold">
                         Ajouter un professeur à cette classe
                       </h2>
                     </div>
@@ -1061,14 +1087,14 @@ export function ProfessorWorkspace({
                       <button
                         type="submit"
                         disabled={envoi}
-                        className="min-h-10 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                        className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                       >
                         Ajouter le professeur
                       </button>
                     </form>
                     {invitationsProf.length > 0 ? (
                       <div className="border-t border-slate-100 pt-3">
-                        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <h3 className="text-xs font-semibold text-slate-500">
                           Invitations en attente
                         </h3>
                         <ul className="mt-2 space-y-2">
@@ -1086,7 +1112,7 @@ export function ProfessorWorkspace({
                                 disabled={envoi}
                                 onClick={() => void annulerInvitationProf(invitation)}
                                 aria-label={`Annuler l’invitation de ${invitation.email_invite}`}
-                                className="rounded-lg px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                                className="min-h-9 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
                               >
                                 Annuler
                               </button>
@@ -1103,12 +1129,12 @@ export function ProfessorWorkspace({
 
           {/* Onglet 3 : Emploi du temps officiel */}
           {onglet === "edt" ? (
-            <section role="tabpanel" aria-labelledby="onglet-prof-edt" className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card space-y-5">
+            <section role="tabpanel" aria-labelledby="onglet-prof-edt" className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 space-y-5">
               <div className="flex items-center gap-2.5">
                 <GraduationCap className="h-5 w-5 text-indigo-600" aria-hidden="true" />
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">
-                    Emploi du temps officiel de la classe
+                  <h2 className="text-2xl font-bold">
+                    Emploi du temps de la classe
                   </h2>
                   <p className="text-xs text-slate-500">
                     Ces horaires sont prioritaires et verrouillés pour les
@@ -1206,7 +1232,7 @@ export function ProfessorWorkspace({
                   <button
                     type="submit"
                     disabled={envoi}
-                    className="min-h-10 shrink-0 rounded-xl bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                    className="min-h-11 shrink-0 rounded-xl bg-indigo-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                   >
                     Ajouter
                   </button>
@@ -1224,7 +1250,7 @@ export function ProfessorWorkspace({
                       <p className="text-xs font-bold text-slate-800">{jourNom}</p>
                       <div className="mt-2.5 space-y-2">
                         {items.length === 0 ? (
-                          <p className="text-xs text-slate-400">Aucun cours</p>
+                          <p className="text-sm text-slate-600">Aucun cours</p>
                         ) : (
                           items.map((slot) => (
                             <div

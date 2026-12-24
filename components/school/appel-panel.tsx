@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2 } from "lucide-react";
 
+import { boutonClair, boutonNuit } from "@/components/ui/boutons";
 import {
   enregistrerAppel,
   fetchAppel,
@@ -13,10 +14,10 @@ import {
 } from "@/lib/api/appel";
 import { cleSeance, jourLong, maintenant, resumeAppel, seanceAOuvrir } from "@/lib/classe/appel";
 
-const carte = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card";
+const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 const principal =
-  "min-h-11 rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60";
+  "min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60";
 const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
@@ -74,7 +75,7 @@ export function AppelPanel({ classeId }: { classeId: string }) {
       <section className={carte}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Appel du {jourLong(jour)}</h2>
+            <h2 className="text-2xl font-bold">Appel du {jourLong(jour)}</h2>
             <p className="mt-1 text-sm text-slate-700">Tous les élèves sont présents : touchez seulement les autres.</p>
           </div>
           <div className="w-full sm:w-auto">
@@ -320,26 +321,26 @@ function Feuille({
   }
 
   return (
-    <section className={carte}>
-      <h3 className="text-base font-semibold text-slate-900 focus:outline-none" ref={titre} tabIndex={-1}>
+    <section className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
+      <h3 className="font-titre text-2xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
         {seance.matiere} · {seance.heure_debut} – {seance.heure_fin}
       </h3>
-      <ul className="mt-3 divide-y divide-slate-100">
+      <p aria-hidden="true" className="mt-1 font-titre text-6xl font-bold tabular-nums tracking-tighter">
+        {eleves.length - absences.filter((a) => a.statut === "absent").length}
+        <span className="text-xl tracking-normal text-indigo-200">/{eleves.length} présents</span>
+      </p>
+      <ul className="mt-4 divide-y divide-indigo-700 border-t border-indigo-700">
         {eleves.map((eleve) => {
           const nom = [eleve.nom?.toUpperCase(), eleve.prenom].filter(Boolean).join(" ") || "Élève";
           return (
             <li className="flex flex-wrap items-center justify-between gap-2 py-2" key={eleve.inscription_id}>
-              <span className="text-sm font-medium text-slate-900">{nom}</span>
+              <span className="min-w-0 flex-1 font-semibold">{nom}</span>
               <span className="flex gap-2">
                 {(["absent", "retard"] as const).map((statut) => (
                   <button
                     aria-label={`${nom} : ${statut === "absent" ? "absent" : "en retard"}`}
                     aria-pressed={marques[eleve.inscription_id] === statut}
-                    className={`min-h-11 min-w-20 scroll-mb-32 rounded-xl border border-slate-400 bg-white px-3 text-sm font-semibold text-slate-900 hover:bg-slate-50 aria-pressed:text-white ${
-                      statut === "absent"
-                        ? "aria-pressed:border-red-800 aria-pressed:bg-red-800"
-                        : "aria-pressed:border-amber-800 aria-pressed:bg-amber-800"
-                    }`}
+                    className="inline-flex min-h-11 min-w-20 scroll-mb-32 items-center justify-center rounded-xl border border-indigo-300 px-3 text-sm font-semibold hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-pressed:border-sable aria-pressed:bg-sable aria-pressed:text-indigo-900 aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-4"
                     key={statut}
                     onClick={() => basculer(eleve.inscription_id, statut)}
                     type="button"
@@ -353,7 +354,7 @@ function Feuille({
         })}
       </ul>
       {/* Toujours visible : inutile de descendre toute la liste. */}
-      <div className="sticky bottom-0 -mx-5 -mb-5 mt-3 rounded-b-2xl border-t border-slate-200 bg-white p-4">
+      <div className="sticky bottom-0 -mx-5 -mb-5 mt-3 rounded-b-3xl border-t border-indigo-700 bg-indigo-900 p-4 sm:-mx-7 sm:-mb-7 sm:px-7">
         {erreur ? (
           <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
             {erreur}
@@ -361,7 +362,7 @@ function Feuille({
         ) : null}
         <div className="flex flex-wrap gap-2">
           <button
-            className={principal}
+            className={boutonClair}
             disabled={envoi}
             onClick={() =>
               void agir(
@@ -380,12 +381,12 @@ function Feuille({
           >
             Enregistrer : {resume}
           </button>
-          <button className={secondaire} disabled={envoi} onClick={onFermer} type="button">
+          <button className={boutonNuit} disabled={envoi} onClick={onFermer} type="button">
             Annuler
           </button>
           {seance.appel_id ? (
             <button
-              className={`${secondaire} text-rose-800`}
+              className={boutonNuit}
               disabled={envoi}
               onClick={() => {
                 const appelId = seance.appel_id as string;

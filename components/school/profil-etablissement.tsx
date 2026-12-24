@@ -55,7 +55,7 @@ export function ProfilEtablissement() {
 
   return (
     <section aria-labelledby="profil-etablissement-titre" className="space-y-3">
-      <h2 id="profil-etablissement-titre" className="text-lg font-semibold text-slate-900">
+      <h2 id="profil-etablissement-titre" className="text-2xl font-bold">
         {etablissements.length > 1 ? "Mes établissements" : "Mon établissement"}
       </h2>
       {etablissements.map((etablissement) => (
@@ -123,7 +123,7 @@ function CarteEtablissement({
   }
 
   return (
-    <article className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
+    <article className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
       <p className="sr-only" role="status">
         {annonce}
       </p>
@@ -245,7 +245,7 @@ function CarteEtablissement({
             <button
               type="submit"
               disabled={envoi}
-              className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
               {envoi ? "Enregistrement…" : "Enregistrer le profil"}
             </button>

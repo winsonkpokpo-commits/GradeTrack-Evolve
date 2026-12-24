@@ -1,32 +1,69 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
+import { House, Landmark, Megaphone, School, UsersRound } from "lucide-react";
 
 import { AbsencesEcole } from "@/components/school/absences-ecole";
 import { AnnoncesPanel } from "@/components/school/annonces-panel";
-import { Signalements } from "@/components/school/signalements";
-import { JournalExports } from "@/components/school/journal-exports";
 import { SurveillanceEcole } from "@/components/school/eleves-a-surveiller";
 import { EquipeDirection } from "@/components/school/equipe-direction";
-import { ProfessorWorkspace } from "@/components/school/professor-workspace";
+import { JournalExports } from "@/components/school/journal-exports";
+import { ProfessorWorkspace, type DemandeClasse } from "@/components/school/professor-workspace";
+import { ProfilEtablissement } from "@/components/school/profil-etablissement";
+import { Signalements } from "@/components/school/signalements";
 import { TableauBordEcole } from "@/components/school/tableau-bord-ecole";
+import { Onglets } from "@/components/ui/onglets";
 
-/** Relie le tableau de bord à la gestion des classes : ouvrir une classe, recharger. */
+const RUBRIQUES = [
+  { id: "accueil" as const, label: "Aujourd’hui", icone: House },
+  { id: "classes" as const, label: "Classes", icone: School },
+  { id: "annonces" as const, label: "Annonces", icone: Megaphone },
+  { id: "equipe" as const, label: "Équipe", icone: UsersRound },
+  { id: "ecole" as const, label: "École", icone: Landmark },
+];
+
+/** L'espace de la direction, une rubrique à la fois. Chaque rubrique se recharge quand on y revient. */
 export function AdministrationEcole() {
-  const [version, setVersion] = useState(0);
-  const [demande, setDemande] = useState<{ classeId: string } | null>(null);
-  const recharger = useCallback(() => setVersion((v) => v + 1), []);
+  const [rubrique, setRubrique] = useState<(typeof RUBRIQUES)[number]["id"]>("accueil");
+  const [demande, setDemande] = useState<DemandeClasse | null>(null);
 
   return (
-    <>
-      <TableauBordEcole version={version} onOuvrirClasse={(classeId) => setDemande({ classeId })} />
-      <Signalements />
-      <SurveillanceEcole />
-      <AbsencesEcole />
-      <AnnoncesPanel />
-      <EquipeDirection />
-      <ProfessorWorkspace isAdmin demande={demande} onModification={recharger} />
-      <JournalExports />
-    </>
+    <div className="space-y-4">
+      <Onglets
+        actif={rubrique}
+        label="Rubriques de l’école"
+        onChange={(id) => {
+          setDemande(null);
+          setRubrique(id);
+        }}
+        onglets={RUBRIQUES}
+        prefixe="rubrique"
+      />
+      <div aria-labelledby={`rubrique-${rubrique}`} className="space-y-4" role="tabpanel">
+        {rubrique === "accueil" ? (
+          <>
+            <TableauBordEcole
+              onAnnoncer={() => setRubrique("annonces")}
+              onOuvrirClasse={(classeId, onglet) => {
+                setDemande({ classeId, onglet });
+                setRubrique("classes");
+              }}
+            />
+            <Signalements />
+            <AbsencesEcole />
+            <SurveillanceEcole />
+          </>
+        ) : null}
+        {rubrique === "classes" ? <ProfessorWorkspace demande={demande} isAdmin /> : null}
+        {rubrique === "annonces" ? <AnnoncesPanel /> : null}
+        {rubrique === "equipe" ? <EquipeDirection /> : null}
+        {rubrique === "ecole" ? (
+          <>
+            <ProfilEtablissement />
+            <JournalExports />
+          </>
+        ) : null}
+      </div>
+    </div>
   );
 }

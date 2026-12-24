@@ -68,7 +68,7 @@ export function TeacherInvitationClaim() {
       aria-labelledby="teacher-invitation-title"
     >
       <div>
-        <h2 id="teacher-invitation-title" className="text-base font-semibold text-slate-900">
+        <h2 id="teacher-invitation-title" className="text-2xl font-bold">
           Invitation à enseigner
         </h2>
         {invitations.length > 0 ? (
@@ -102,7 +102,7 @@ export function TeacherInvitationClaim() {
                   disabled={enCours !== null}
                   onClick={() => void accepter(invitation)}
                   aria-label={`Accepter l’invitation de ${invitation.etablissement_nom}`}
-                  className="min-h-11 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+                  className="min-h-11 rounded-lg bg-indigo-900 px-3 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
                 >
                   {enCours === invitation.id ? "Traitement..." : "Accepter"}
                 </button>

@@ -66,7 +66,7 @@ export function FichesElevesPanel({
   const presents = fiches?.eleves.filter((f) => f.actif) ?? [];
   return (
     <details
-      className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
       onToggle={(event) => setOuvert(event.currentTarget.open)}
     >
       <summary className="cursor-pointer font-semibold text-slate-900">

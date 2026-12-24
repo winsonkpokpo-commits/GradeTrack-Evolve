@@ -8,7 +8,7 @@ import { quand } from "@/lib/suivi/nouveautes";
 
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 const principal =
-  "min-h-11 rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60";
+  "min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60";
 const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-slate-50 disabled:opacity-60";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
@@ -110,9 +110,9 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
   );
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-      <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-        <Megaphone aria-hidden="true" className="h-5 w-5 text-indigo-600" />
+    <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+      <h2 className="flex items-center gap-2 text-2xl font-bold">
+        <Megaphone aria-hidden="true" className="shrink-0 h-5 w-5 text-indigo-600" />
         Annonces, {ecole.etablissement}
       </h2>
       <p className="mt-2 text-sm font-medium text-emerald-800 empty:hidden" role="status">

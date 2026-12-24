@@ -126,7 +126,7 @@ function itemsForRole(role: UserRole): CommandItem[] {
     return [
       {
         id: "nav-classe",
-        label: "Espace professeur",
+        label: "Mes classes",
         description: "Vue d’ensemble des classes et suivi pédagogique",
         href: "/classe",
         section: "Navigation",
@@ -135,7 +135,7 @@ function itemsForRole(role: UserRole): CommandItem[] {
       },
       {
         id: "nav-ecole",
-        label: "Gestion scolaire",
+        label: "Inviter des élèves",
         description: "Envoyer des invitations et suivre le consentement",
         href: "/ecole",
         section: "Scolarité",

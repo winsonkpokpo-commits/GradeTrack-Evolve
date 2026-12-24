@@ -340,10 +340,10 @@ export function EvaluationsPanel({
   return (
     <section
       aria-labelledby="evaluations-titre"
-      className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="evaluations-titre" className="text-lg font-semibold text-slate-900">Évaluations</h2>
+        <h2 id="evaluations-titre" className="text-2xl font-bold">Évaluations</h2>
         {!ouverte && !lectureSeule && pretes && formulaire !== "creer" ? (
           <button type="button" onClick={() => setFormulaire("creer")} className={principal}>
             Nouvelle évaluation
@@ -359,10 +359,10 @@ export function EvaluationsPanel({
       {!pretes && !lectureSeule ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           {matieres.length === 0
-            ? "Ajoutez d’abord une matière dans l’onglet Référentiel & Équipe."
+            ? "Ajoutez d’abord une matière dans l’onglet Réglages."
             : miennes.length === 0
-            ? "Seul le professeur d’une matière saisit et corrige ses notes. Aucune matière ne vous est attribuée dans cette classe : l’administration les attribue dans l’onglet Référentiel & Équipe."
-            : "Ajoutez d’abord une période (trimestre ou semestre) dans l’onglet Référentiel & Équipe."}
+            ? "Seul le professeur d’une matière saisit et corrige ses notes. Aucune matière ne vous est attribuée dans cette classe : l’administration les attribue dans l’onglet Réglages."
+            : "Ajoutez d’abord une période (trimestre ou semestre) dans l’onglet Réglages."}
         </p>
       ) : null}
 

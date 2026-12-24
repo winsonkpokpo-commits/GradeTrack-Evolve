@@ -72,7 +72,7 @@ export function ParentInvitationClaim({
       <div>
         <h2
           id="parent-invitation-title"
-          className="text-base font-semibold text-slate-900"
+          className="text-2xl font-bold"
         >
           Invitation Parent
         </h2>
@@ -102,7 +102,7 @@ export function ParentInvitationClaim({
           type="button"
           onClick={() => void reclamer()}
           disabled={reclamation}
-          className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {reclamation
             ? "Réclamation en cours..."

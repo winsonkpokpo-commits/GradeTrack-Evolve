@@ -64,11 +64,11 @@ function AbsencesJour({ etablissement }: { etablissement: EtablissementAdmin }) 
   }
 
   return (
-    <section aria-labelledby={`${id}-titre`} className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
+    <section aria-labelledby={`${id}-titre`} className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900" id={`${id}-titre`}>
-            <UserX aria-hidden="true" className="h-4 w-4 text-indigo-600" />
+          <h2 className="flex items-center gap-2 text-2xl font-bold" id={`${id}-titre`}>
+            <UserX aria-hidden="true" className="shrink-0 h-4 w-4 text-indigo-600" />
             Absences du {jourLong(jour)}
           </h2>
           <p className="mt-1 text-sm text-slate-700">{etablissement.nom}</p>
@@ -105,7 +105,7 @@ function AbsencesJour({ etablissement }: { etablissement: EtablissementAdmin }) 
           Aucun absent ni retard signalé. L’appel se fait dans l’onglet « Appel » de chaque classe.
         </p>
       ) : (
-        <ul className="mt-4 divide-y divide-slate-100">
+        <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-4">
           {[...parEleve].map(([inscription, lignes]) => (
             <LigneEleve key={inscription} lignes={lignes} onChange={charger} />
           ))}

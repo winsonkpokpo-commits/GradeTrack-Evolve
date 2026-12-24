@@ -39,6 +39,10 @@ vi.mock("@/lib/api/ecole", async () => {
 vi.mock("@/lib/api/evaluations");
 vi.mock("@/components/school/eleves-a-surveiller", () => ({ ElevesASurveiller: () => null }));
 vi.mock("@/lib/api/moyennes");
+vi.mock("@/components/messagerie/non-lus", () => ({ useNonLus: () => 0 }));
+vi.mock("@/lib/api/appel", () => ({
+  fetchAppel: vi.fn(async () => ({ ouvert: true, matieres: [], eleves: [], seances: [] })),
+}));
 
 // Testé à part dans professeurs-matieres.test.tsx.
 vi.mock("@/components/school/professeurs-matieres-panel", () => ({ ProfesseursMatieresPanel: () => null }));
@@ -144,7 +148,7 @@ describe("ProfessorWorkspace", () => {
       { ...note, id: "n-2", valeur: 9, evaluation_id: "ev-1" },
     ]);
     render(<ProfessorWorkspace />);
-    fireEvent.click(await screen.findByRole("tab", { name: "Notes officielles & Élèves" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Notes" }));
     expect(screen.getByText("Évaluations modifiables")).toBeInTheDocument();
     expect(await screen.findByText("17,00 / 20")).toBeInTheDocument();
     expect(screen.queryByText("9,00 / 20")).toBeNull();
@@ -166,7 +170,7 @@ describe("ProfessorWorkspace", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Ouvrir les évaluations" }));
 
-    expect(screen.getByRole("tab", { name: "Notes officielles & Élèves" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Notes" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Évaluations modifiables")).toBeInTheDocument();
   });
 
@@ -179,7 +183,7 @@ describe("ProfessorWorkspace", () => {
 
     render(<ProfessorWorkspace isAdmin />);
 
-    fireEvent.click(await screen.findByRole("tab", { name: "Référentiel & Équipe" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Réglages" }));
     fireEvent.change(screen.getByLabelText("Adresse e-mail du professeur"), {
       target: { value: "nouveau@ecole.fr" },
     });
@@ -218,7 +222,7 @@ describe("ProfessorWorkspace", () => {
     );
     render(<ProfessorWorkspace isAdmin />);
     expect(await screen.findByText(/Année 2026-2027 close/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: /Référentiel/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "Réglages" }));
     expect(await screen.findByRole("button", { name: "Créer la période" })).toBeDisabled();
   });
 
@@ -265,7 +269,7 @@ describe("ProfessorWorkspace", () => {
 
     render(<ProfessorWorkspace isAdmin />);
 
-    fireEvent.click(await screen.findByRole("tab", { name: "Référentiel & Équipe" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Réglages" }));
     fireEvent.click(screen.getByRole("button", { name: "Préremplir d’après le niveau" }));
 
     await waitFor(() => expect(ecoleApi.preremplirReferentiel).toHaveBeenCalledWith("c1"));
@@ -279,17 +283,26 @@ describe("ProfessorWorkspace", () => {
     render(<ProfessorWorkspace isAdmin />);
     expect(await screen.findByText(/fonction de surveillant général/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nouvelle classe" })).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: /Notes officielles/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "Notes" }));
     expect(screen.getByText("Évaluations en consultation")).toBeInTheDocument();
   });
 
   it("affiche la classe demandée par le tableau de bord", async () => {
     const [c1] = await ecoleApi.fetchClassesScolairesGerees();
     vi.mocked(ecoleApi.fetchClassesScolairesGerees).mockResolvedValue([c1, { ...c1, id: "c2", nom: "2nde B" }]);
-    const { rerender } = render(<ProfessorWorkspace isAdmin />);
-    const choix = await screen.findByLabelText("Classe gérée");
-    rerender(<ProfessorWorkspace isAdmin demande={{ classeId: "c2" }} />);
-    await waitFor(() => expect(choix).toHaveValue("c2"));
+    render(<ProfessorWorkspace demande={{ classeId: "c2", onglet: "eleves" }} isAdmin />);
+    const choix = await screen.findByLabelText("Classe affichée");
+    expect(choix).toHaveValue("c2");
     expect(choix).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "Élèves" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("laisse le professeur passer d’une classe à l’autre d’un geste", async () => {
+    const [c1] = await ecoleApi.fetchClassesScolairesGerees();
+    vi.mocked(ecoleApi.fetchClassesScolairesGerees).mockResolvedValue([c1, { ...c1, id: "c2", nom: "2nde B" }]);
+    render(<ProfessorWorkspace />);
+    fireEvent.click(await screen.findByRole("button", { name: "2nde B" }));
+    expect(screen.getByRole("heading", { level: 2, name: "2nde B" })).toBeInTheDocument();
+    await waitFor(() => expect(ecoleApi.fetchElevesClasse).toHaveBeenLastCalledWith("c2"));
   });
 });

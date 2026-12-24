@@ -55,21 +55,30 @@ describe("TableauBordEcole", () => {
 
   it("change de période et ouvre une classe", async () => {
     const ouvrir = vi.fn();
-    render(<TableauBordEcole version={0} onOuvrirClasse={ouvrir} />);
-    const ligne = await screen.findByRole("row", { name: /6e B/ });
-    expect(within(ligne).getByText("6 / 10")).toBeInTheDocument();
-    fireEvent.click(within(ligne).getByRole("button", { name: "Ouvrir la classe 6e B" }));
+    render(<TableauBordEcole onOuvrirClasse={ouvrir} />);
+    const carte = (await screen.findByRole("heading", { name: "6e B" })).closest("li") as HTMLElement;
+    expect(within(carte).getByText("6 sur 10 sous 10")).toBeInTheDocument();
+    fireEvent.click(within(carte).getByRole("button", { name: "Ouvrir la classe 6e B" }));
     expect(ouvrir).toHaveBeenCalledWith("b");
+    // La 6e A a une demande d'entrée à traiter.
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir la classe 6e A" }));
+    expect(ouvrir).toHaveBeenLastCalledWith("a", "eleves");
     fireEvent.change(screen.getByLabelText("Période"), { target: { value: "1" } });
     await waitFor(() => expect(fetchTableauBord).toHaveBeenLastCalledWith("e1", 1));
   });
 
   it("n’affiche pas d’anciens chiffres après une erreur", async () => {
-    const { rerender } = render(<TableauBordEcole version={0} onOuvrirClasse={vi.fn()} />);
-    await screen.findByText("6e A");
+    render(<TableauBordEcole onOuvrirClasse={vi.fn()} />);
+    await screen.findByRole("heading", { name: "6e A" });
     vi.mocked(fetchTableauBord).mockRejectedValue(new Error("Service indisponible"));
-    rerender(<TableauBordEcole version={1} onOuvrirClasse={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Actualiser" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Service indisponible");
     expect(screen.queryByText("6e A")).toBeNull();
+  });
+
+  it("dit quand l’école ne peut pas être chargée", async () => {
+    vi.mocked(fetchEtablissementsAdmin).mockRejectedValue(new Error("Hors ligne"));
+    render(<TableauBordEcole onOuvrirClasse={vi.fn()} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Hors ligne");
   });
 });

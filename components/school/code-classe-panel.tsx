@@ -20,7 +20,7 @@ import {
 
 const bouton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
 const secondaire = `${bouton} border border-slate-300 text-slate-800 hover:bg-slate-50`;
-const principal = `${bouton} bg-indigo-600 text-white hover:bg-indigo-700`;
+const principal = `${bouton} bg-indigo-900 text-white hover:bg-indigo-700`;
 
 function messageErreur(erreur: unknown): string {
   return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
@@ -39,12 +39,15 @@ export function CodeClassePanel({
   classeNom,
   etablissementNom,
   isAdmin,
+  onDemandes,
   onEleveAccepte,
 }: {
   classeId: string;
   classeNom: string;
   etablissementNom: string;
   isAdmin: boolean;
+  /** Nombre de demandes d'entrée en attente, à chaque changement. */
+  onDemandes?: (nombre: number) => void;
   onEleveAccepte: () => void;
 }) {
   const [acces, setAcces] = useState<CodeClasse | null>(null);
@@ -80,6 +83,10 @@ export function CodeClassePanel({
       clearTimeout(minuteur.current);
     };
   }, [classeId, isAdmin]);
+
+  useEffect(() => {
+    onDemandes?.(demandes.length);
+  }, [demandes.length, onDemandes]);
 
   async function executer(action: () => Promise<string>) {
     setEnvoi(true);
@@ -137,14 +144,14 @@ export function CodeClassePanel({
   return (
     <section
       aria-labelledby="code-classe-titre"
-      className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
     >
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700">
           <KeyRound aria-hidden="true" className="h-5 w-5" />
         </span>
         <div>
-          <h2 ref={titre} id="code-classe-titre" tabIndex={-1} className="font-semibold text-slate-900">
+          <h2 ref={titre} id="code-classe-titre" tabIndex={-1} className="text-2xl font-bold">
             Code de la classe
           </h2>
           <p className="text-sm text-slate-600">

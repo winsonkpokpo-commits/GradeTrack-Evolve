@@ -291,7 +291,7 @@ function Fil({
         </button>
         <Avatar c={c} />
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold text-slate-900 focus:outline-none" ref={titre} tabIndex={-1}>
+          <h2 className="truncate text-2xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
             {personne(c)}
           </h2>
           <p className="text-sm text-slate-700">{precision(c)}</p>
@@ -393,7 +393,7 @@ function Fil({
               value={texte}
             />
             <button
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-indigo-900 px-4 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
               disabled={envoi || !texte.trim()}
               type="submit"
             >

@@ -15,7 +15,7 @@ import { nomEleve } from "@/lib/classe/synthese";
 import { decoderFichier, lireListe, type LigneLue } from "@/lib/ecole/liste";
 
 const bouton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
-const principal = `${bouton} bg-indigo-600 text-white hover:bg-indigo-700`;
+const principal = `${bouton} bg-indigo-900 text-white hover:bg-indigo-700`;
 const secondaire = `${bouton} border border-slate-300 text-slate-800 hover:bg-slate-50`;
 const STATUTS = { a_rejoindre: "Pas encore inscrit", inscrit: "Dans la classe", parti: "A quitté l’établissement" };
 
@@ -143,7 +143,7 @@ export function ListeClassePanel({
   return (
     <section
       aria-labelledby="liste-classe-titre"
-      className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -151,7 +151,7 @@ export function ListeClassePanel({
             <ClipboardList aria-hidden="true" className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 ref={titre} id="liste-classe-titre" tabIndex={-1} className="font-semibold text-slate-900">
+            <h2 ref={titre} id="liste-classe-titre" tabIndex={-1} className="text-2xl font-bold">
               Liste de la classe
             </h2>
             <p className="text-sm text-slate-600">

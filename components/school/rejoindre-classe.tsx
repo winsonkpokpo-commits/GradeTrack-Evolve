@@ -101,14 +101,14 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
   return (
     <section
       aria-labelledby="rejoindre-classe-titre"
-      className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card"
+      className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
     >
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700">
           <KeyRound aria-hidden="true" className="h-5 w-5" />
         </span>
         <div>
-          <h2 id="rejoindre-classe-titre" className="font-semibold text-slate-900">
+          <h2 id="rejoindre-classe-titre" className="text-2xl font-bold">
             Rejoindre ma classe avec un code
           </h2>
           <p className="text-sm text-slate-600">Votre établissement ou votre professeur principal vous donne ce code.</p>
@@ -138,7 +138,7 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
             <button
               type="button"
               disabled={envoi}
-              className={`${bouton} bg-indigo-600 text-white hover:bg-indigo-700`}
+              className={`${bouton} bg-indigo-900 text-white hover:bg-indigo-700`}
               onClick={() =>
                 void executer(async () => {
                   await demanderEntree(code);
@@ -188,10 +188,10 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
                 setCode(event.target.value);
                 setErreur(null);
               }}
-              className="min-h-11 w-48 rounded-xl border border-slate-400 bg-white px-3 py-2 font-mono text-lg uppercase tracking-widest text-slate-900"
+              className="min-h-11 w-48 rounded-xl border border-slate-400 bg-white px-3 py-2 font-mono text-lgst text-slate-900"
             />
           </div>
-          <button type="submit" disabled={envoi} className={`${bouton} bg-indigo-600 text-white hover:bg-indigo-700`}>
+          <button type="submit" disabled={envoi} className={`${bouton} bg-indigo-900 text-white hover:bg-indigo-700`}>
             Voir la classe
           </button>
         </form>

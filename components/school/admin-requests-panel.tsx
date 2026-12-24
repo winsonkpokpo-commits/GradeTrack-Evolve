@@ -78,7 +78,7 @@ export function AdminRequestsPanel({ onAccepte }: { onAccepte?: () => void }) {
         <div>
           <h2
             id="admin-requests-title"
-            className="text-base font-semibold text-slate-900"
+            className="text-2xl font-bold"
           >
             Demandes d’accès à la direction
           </h2>
@@ -166,7 +166,7 @@ export function AdminRequestsPanel({ onAccepte }: { onAccepte?: () => void }) {
                   type="button"
                   disabled={demandeActive !== null}
                   onClick={() => void decider(demande, true)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {demandeActive === demande.id ? "Traitement…" : "Approuver"}

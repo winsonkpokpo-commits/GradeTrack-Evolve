@@ -57,7 +57,7 @@ export function EquipeDirection() {
         <CarteEquipe key={etablissement.id} etablissement={etablissement} version={version} />
       ))}
       {etablissements.some((e) => fonctionDe(e) === "directeur") ? (
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card">
+        <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
           <AdminRequestsPanel onAccepte={() => setVersion((v) => v + 1)} />
         </div>
       ) : null}
@@ -138,7 +138,7 @@ function CarteEquipe({
   return (
     <section
       aria-labelledby={`${id}-titre`}
-      className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6"
+      className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
     >
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -149,7 +149,7 @@ function CarteEquipe({
             id={`${id}-titre`}
             ref={titre}
             tabIndex={-1}
-            className="text-base font-semibold text-slate-900 focus:outline-none"
+            className="text-2xl font-bold focus:outline-none"
           >
             Équipe de direction de {etablissement.nom}
           </h2>

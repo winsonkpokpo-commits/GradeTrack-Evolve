@@ -17,11 +17,11 @@ import {
 import { jourLong, maintenant } from "@/lib/classe/appel";
 import { ajouterJours, jourDeCours, semaineDe } from "@/lib/classe/cahier";
 
-const carte = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card";
+const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 const zone = `${champ} [field-sizing:content] max-h-96`;
 const principal =
-  "min-h-11 rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60";
+  "min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60";
 const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
@@ -175,7 +175,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
         ) : null}
         {autres.length ? (
           <div>
-            {matiere ? <h3 className="text-sm font-semibold text-slate-900">Ce jour-là, dans les autres matières</h3> : null}
+            {matiere ? <h3 className="font-titre text-xl font-bold">Ce jour-là, dans les autres matières</h3> : null}
             <ul className="mt-2 grid gap-3 sm:grid-cols-2">
               {autres.map((s) => (
                 <li className={`flex gap-3 rounded-xl border-l-4 p-3 text-sm ${styleMatiere(s.matiere).doux}`} key={s.id}>
@@ -200,7 +200,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
       </section>
 
       <section className={`${carte} space-y-4`}>
-        <h2 className="text-base font-semibold text-slate-900">Documents de la classe</h2>
+        <h2 className="text-2xl font-bold">Documents de la classe</h2>
         {cahier.documents.length ? (
           <ul className="divide-y divide-slate-100">
             {cahier.documents.map((d) => (
@@ -287,7 +287,7 @@ function Semaine({ cahier, jour, onJour }: { cahier: Cahier; jour: string; onJou
         <button aria-label="Semaine précédente" className={fleche} onClick={() => onJour(ajouterJours(jour, -7))} type="button">
           <ChevronLeft aria-hidden="true" className="h-5 w-5" />
         </button>
-        <h2 className="text-center text-base font-semibold text-slate-900">
+        <h2 className="text-center text-2xl font-bold">
           <CalendarDays aria-hidden="true" className="mr-2 inline h-5 w-5 align-text-bottom text-indigo-600" />
           Du {court(jours[0], { day: "numeric", month: "short" })} au {court(jours[5], { day: "numeric", month: "short" })}
         </h2>
@@ -410,7 +410,7 @@ function FormulaireSeance({
                   return (
                     <button
                       aria-pressed={pour === date}
-                      className={`${secondaire} aria-pressed:border-slate-950 aria-pressed:bg-slate-950 aria-pressed:text-white`}
+                      className={`${secondaire} aria-pressed:border-slate-950 aria-pressed:bg-indigo-900 aria-pressed:text-white`}
                       key={texte}
                       onClick={() => {
                         onCommencer();

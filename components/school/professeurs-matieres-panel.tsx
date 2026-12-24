@@ -72,9 +72,9 @@ export function ProfesseursMatieresPanel({
   return (
     <section
       aria-labelledby="profs-matieres-titre"
-      className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
     >
-      <h2 id="profs-matieres-titre" className="text-base font-semibold text-slate-900">
+      <h2 id="profs-matieres-titre" className="text-2xl font-bold">
         Professeur de chaque matière
       </h2>
       <p className="text-sm text-slate-700">

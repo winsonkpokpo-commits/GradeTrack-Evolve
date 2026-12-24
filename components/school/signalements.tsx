@@ -50,7 +50,7 @@ export function Signalements() {
         const auteur = (prof: boolean) => (prof ? s.professeur || "Professeur" : s.parent || "Parent");
         return (
           <li
-            className={`space-y-3 rounded-2xl border-l-4 p-4 text-sm text-slate-900 ${s.traite_le ? "border-emerald-700 bg-emerald-50" : "border-red-800 bg-red-50"}`}
+            className={`space-y-3 rounded-2xl p-4 text-sm text-slate-900 ${s.traite_le ? "bg-sauge" : "bg-terre"}`}
             key={s.id}
           >
             <p>
@@ -82,7 +82,7 @@ export function Signalements() {
               </p>
             ) : (
               <button
-                className="min-h-11 rounded-xl bg-slate-950 px-4 font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                className="min-h-11 rounded-xl bg-indigo-900 px-4 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                 disabled={envoi !== null}
                 onClick={() => void traiter(s.id)}
                 type="button"
@@ -96,9 +96,9 @@ export function Signalements() {
     </ul>
   );
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-      <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-        <Flag aria-hidden="true" className="h-5 w-5 text-red-800" />
+    <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
+      <h2 className="flex items-center gap-2 text-2xl font-bold">
+        <Flag aria-hidden="true" className="shrink-0 h-5 w-5 text-red-800" />
         Messages signalés{aTraiter.length ? ` (${aTraiter.length})` : ""}
       </h2>
       {alerte}

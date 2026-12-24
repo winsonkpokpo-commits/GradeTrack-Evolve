@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 
-import { ProfilEtablissement } from "@/components/school/profil-etablissement";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { AdministrationEcole } from "@/components/school/administration-ecole";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
@@ -15,18 +14,14 @@ export default async function AdministrationPage() {
 
   return (
     <WorkspaceShell
-      title="Administration établissement"
-      subtitle="Demandes d’accès, classes, référentiels, professeurs et notes officielles"
+      title="Mon école"
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}
       quickActionHref="/ecole"
-      quickActionLabel="Invitations & liaisons"
+      quickActionLabel="Inviter ou lier un élève"
     >
-      <div className="space-y-8">
-        <ProfilEtablissement />
-        <AdministrationEcole />
-      </div>
+      <AdministrationEcole />
     </WorkspaceShell>
   );
 }

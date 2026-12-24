@@ -238,7 +238,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
       {mode === "eleve" ? (
         <section
           aria-labelledby="school-consent-title"
-          className="flex items-start gap-4 rounded-2xl border border-indigo-200/80 bg-slate-950 p-6 text-white shadow-card"
+          className="flex items-start gap-4 rounded-2xl border border-indigo-200/80 bg-indigo-900 p-6 text-white shadow-card"
         >
           <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-cyan-300 ring-1 ring-indigo-400/30">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
@@ -265,7 +265,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
       ) : (
         <section
           aria-labelledby="create-school-invitation-title"
-          className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card"
+          className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
         >
           <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
@@ -274,7 +274,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             <div>
               <h2
                 id="create-school-invitation-title"
-                className="text-base font-semibold text-slate-900"
+                className="text-2xl font-bold"
               >
                 Inviter un élève
               </h2>
@@ -399,7 +399,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
         {/* Invitations */}
         <section
           aria-labelledby="school-invitations-title"
-          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6"
+          className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
         >
           <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 ring-1 ring-amber-200/70">
@@ -408,7 +408,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             <div>
               <h2
                 id="school-invitations-title"
-                className="text-base font-semibold text-slate-900"
+                className="text-2xl font-bold"
               >
                 {mode === "eleve"
                   ? "Invitations reçues"
@@ -453,7 +453,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                       type="button"
                       disabled={invitationActive === invitation.id}
                       onClick={() => void accepterInvitation(invitation)}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       {invitationActive === invitation.id
@@ -481,7 +481,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
         {/* Liaisons actives */}
         <section
           aria-labelledby="school-liaisons-title"
-          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card sm:p-6"
+          className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
         >
           <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 ring-1 ring-cyan-200/70">
@@ -490,7 +490,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             <div>
               <h2
                 id="school-liaisons-title"
-                className="text-base font-semibold text-slate-900"
+                className="text-2xl font-bold"
               >
                 {mode === "eleve"
                   ? "Mes liaisons scolaires actives"

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ParentFollowup } from "@/components/suivi/parent-followup";
@@ -9,6 +9,7 @@ vi.mock("@/lib/api/appel", () => ({ fetchMesAbsences: vi.fn(async () => []) }));
 vi.mock("@/lib/api/cahier", () => ({
   fetchMonCahier: vi.fn(async () => ({ travaux: [], seances: [], documents: [] })),
 }));
+vi.mock("@/components/messagerie/non-lus", () => ({ useNonLus: () => 0 }));
 vi.mock("@/lib/api/quiz-classe", () => ({ fetchMesQuiz: vi.fn(async () => []) }));
 vi.mock("@/lib/api/suivi", () => ({
   fetchEnfantsSuivis: vi.fn(async () => []),
@@ -41,7 +42,7 @@ describe("ParentFollowup", () => {
       await screen.findByRole("heading", { name: "Aucun enfant lié" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/apparaît uniquement après consentement explicite/i),
+      screen.getByText(/puis accepte le lien/i),
     ).toBeInTheDocument();
   });
 
@@ -57,22 +58,33 @@ describe("ParentFollowup", () => {
     ]);
     render(<ParentFollowup />);
 
-    expect(await screen.findByRole("heading", { name: "Lina Martin" })).toBeInTheDocument();
-    expect(screen.queryByText(/Aucune note/)).toBeNull();
-    await screen.findByText("Moyenne générale");
-    expect(screen.queryByLabelText("Élève suivi")).toBeNull();
-    const tuiles = screen.getByText("Moyenne générale").closest("dl") as HTMLElement;
-    expect(within(tuiles).getByText("11/20")).toBeInTheDocument();
-    expect(within(tuiles).getByText("En hausse")).toBeInTheDocument();
-    expect(within(tuiles).getByText("+6 points par rapport aux premières notes")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "La semaine de Lina" })).toBeInTheDocument();
+    const carte = screen.getByRole("region", { name: "Moyenne générale" });
+    expect(await within(carte).findByText("11")).toHaveTextContent("11/20");
+    expect(within(carte).getByText("En hausse de 6")).toBeInTheDocument();
+    expect(screen.getByText("Mathématiques est sous la moyenne : 8/20.")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Choisir l’enfant" })).toBeNull();
 
-    const matieres = screen.getByRole("heading", { name: "Moyenne par matière" }).parentElement as HTMLElement;
-    const lignes = within(matieres).getAllByRole("listitem");
-    expect(lignes[0]).toHaveTextContent("Mathématiques");
-    expect(lignes[0]).toHaveTextContent("Sous la moyenne");
-    expect(lignes[1]).toHaveTextContent("PCT");
+    const lignes = within(carte).getAllByRole("listitem");
+    expect(lignes[0]).toHaveTextContent("Mathématiques8/20, sous la moyenne");
+    expect(lignes[1]).toHaveTextContent("PCT14/20");
+    expect(within(screen.getByRole("list", { name: "Toutes les notes" })).getAllByRole("listitem")[0]).toHaveTextContent(
+      "PCT",
+    );
+  });
 
-    const tableau = screen.getByRole("table", { name: "Toutes les notes" });
-    expect(within(tableau).getAllByRole("rowheader")[0]).toHaveTextContent("PCTTrimestre 1");
+  it("passe d’un enfant à l’autre", async () => {
+    const enfant = { nom: "Martin", email: null, classeId: null, lien: "mere", consentiLe: null };
+    vi.mocked(fetchEnfantsSuivis).mockResolvedValueOnce([
+      { ...enfant, eleveId: "e1", prenom: "Lina" },
+      { ...enfant, eleveId: "e2", prenom: "Élise" },
+    ]);
+    render(<ParentFollowup />);
+    const bouton = await screen.findByRole("button", { name: "Élise" });
+    expect(bouton).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(bouton);
+    expect(bouton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { level: 1, name: "La semaine d’Élise" })).toBeInTheDocument();
+    await waitFor(() => expect(fetchNotesEnfant).toHaveBeenLastCalledWith("e2"));
   });
 });

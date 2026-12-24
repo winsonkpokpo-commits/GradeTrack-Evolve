@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, PenLine, UsersRound } from "lucide-react";
+import { CheckCircle2, PenLine, UsersRound } from "lucide-react";
 
 import { GraphesClasse } from "@/components/school/graphes-classe";
+import { Barres, GrandeMoyenne } from "@/components/ui/barres";
 import type { EleveClasse, MaquetteItem, NoteOfficielle, TrimestreClasse } from "@/lib/api/ecole";
 import { fetchMoyennesClasse, type MoyenneEleve, type MoyennesClasse } from "@/lib/api/moyennes";
 import { afficherMoyenne, afficherRang, decrireAnomalie, periodeEnCours, sousLeSeuil } from "@/lib/classe/moyennes";
 import { SEUIL_MOYENNE } from "@/lib/classe/synthese";
 
 const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-const carte = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card";
+const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 
 const sur20 = (valeur: number | null) => (valeur === null ? "—" : `${afficherMoyenne(valeur)}/20`);
@@ -18,16 +19,6 @@ const nomComplet = (e: MoyenneEleve) => [e.prenom, e.nom].filter(Boolean).join("
 
 function moyenneDe(valeurs: number[]): number | null {
   return valeurs.length ? valeurs.reduce((a, b) => a + b, 0) / valeurs.length : null;
-}
-
-function StatTile({ label, valeur, detail }: { label: string; valeur: string; detail?: string }) {
-  return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-      <dt className="text-sm font-medium text-slate-600">{label}</dt>
-      <dd className="mt-1.5 text-2xl font-bold text-slate-900">{valeur}</dd>
-      {detail ? <dd className="mt-0.5 text-sm text-slate-600">{detail}</dd> : null}
-    </div>
-  );
 }
 
 /** Vue d'ensemble de la classe : moyennes officielles, rangs et ce qui manque pour les rendre définitives. */
@@ -79,10 +70,10 @@ export function ClassOverview({
   }, [notes, donnees, rang]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 pt-6">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Moyennes officielles</h2>
+          <h2 className="text-3xl font-bold sm:text-4xl">Moyennes officielles</h2>
           <p className="max-w-prose text-sm text-slate-600">
             {rang === null
               ? donnees?.calendrier === "semestre"
@@ -162,113 +153,80 @@ function Contenu({
   const matieresNotees = donnees.matieres.filter((m) => m.moyenne !== null);
   const nomMatiere = new Map(donnees.matieres.map((m) => [m.matiere_id, m.nom]));
 
+  const manques = <Anomalies donnees={donnees} onSaisir={onSaisir} rang={rang} />;
+
   return (
     <>
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile
-          detail={provisoires ? "provisoire" : undefined}
-          label="Moyenne de la classe"
-          valeur={sur20(moyenneDe(classes.map((e) => e.moyenne as number)))}
-        />
-        <StatTile
-          detail={`moyenne générale sous ${SEUIL_MOYENNE}`}
-          label="Élèves à accompagner"
-          valeur={String(aAccompagner.length)}
-        />
-        <StatTile
-          detail="aucune matière ne leur manque"
-          label="Moyennes définitives"
-          valeur={`${classes.length - provisoires} / ${donnees.eleves.length}`}
-        />
-        <StatTile
-          detail="aucune matière complète"
-          label="Élèves sans moyenne"
-          valeur={String(donnees.eleves.length - classes.length)}
-        />
-      </dl>
-
-      <Anomalies donnees={donnees} onSaisir={onSaisir} rang={rang} />
-
       {classes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-          <UsersRound aria-hidden="true" className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-2 text-sm font-semibold text-slate-800">Pas encore de moyenne sur cette période</p>
-          <p className="mt-1 text-sm text-slate-600">
-            Une moyenne apparaît dès qu’une matière a une interrogation, un devoir et une composition publiés.
-          </p>
-        </div>
+        <>
+          {manques}
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+            <UsersRound aria-hidden="true" className="mx-auto h-8 w-8 text-slate-400" />
+            <p className="mt-2 text-sm font-semibold text-slate-800">Pas encore de moyenne sur cette période</p>
+            <p className="mt-1 text-sm text-slate-600">
+              Une moyenne apparaît dès qu’une matière a une interrogation, un devoir et une composition publiés.
+            </p>
+          </div>
+        </>
       ) : (
         <>
-          <div className="grid gap-6 lg:grid-cols-5">
-            <section className={`${carte} lg:col-span-3`}>
-              <h3 className="text-sm font-semibold text-slate-900">Moyennes par matière</h3>
-              <p className="mt-0.5 text-sm text-slate-600">
-                Barre : moyenne de la classe sur 20 ; le trait pointillé marque {SEUIL_MOYENNE}.
+          <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+            <section className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
+              <h3 className="font-titre text-2xl font-bold">Moyenne de la classe</h3>
+              <div className="mt-2">
+                <GrandeMoyenne valeur={moyenneDe(classes.map((e) => e.moyenne as number)) ?? 0} />
+              </div>
+              <p className="mt-1 text-indigo-50">
+                {classes.length - provisoires} moyenne{classes.length - provisoires > 1 ? "s" : ""} définitive
+                {classes.length - provisoires > 1 ? "s" : ""} sur {donnees.eleves.length}
+                {donnees.eleves.length > classes.length
+                  ? `, ${donnees.eleves.length - classes.length} élève${donnees.eleves.length - classes.length > 1 ? "s" : ""} encore sans moyenne`
+                  : ""}
               </p>
-              <ul className="liste-jauges mt-4 space-y-4">
-                {matieresNotees.map((matiere) => {
-                  const moyenne = matiere.moyenne as number;
-                  return (
-                    <li className="jauge-ligne" key={matiere.matiere_id}>
-                      <p className="text-sm font-medium text-slate-900">
-                        {matiere.nom}
-                        <span className="ml-1.5 text-xs font-normal text-slate-600">
-                          coef. {nombre.format(matiere.coefficient)}
-                        </span>
-                      </p>
-                      <div aria-hidden="true" className="relative h-2 rounded-full bg-indigo-100">
-                        <div className="h-full rounded-full bg-indigo-600" style={{ width: `${(moyenne / 20) * 100}%` }} />
-                        <div className="absolute inset-y-[-3px] left-1/2 border-l-[1.5px] border-dashed border-slate-500" />
-                      </div>
-                      <div className="text-right text-sm">
-                        <p className="font-semibold tabular-nums text-slate-900">{sur20(moyenne)}</p>
-                        <p className="text-xs tabular-nums text-slate-600">
-                          de {afficherMoyenne(matiere.min)} à {afficherMoyenne(matiere.max)}
-                          {" · "}
-                          {matiere.nb_sous_moyenne}/{matiere.nb_eleves} sous {SEUIL_MOYENNE}
-                        </p>
-                        {sousLeSeuil(moyenne, SEUIL_MOYENNE) ? (
-                          <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-red-800">
-                            <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
-                            Sous la moyenne
-                          </p>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="mt-6">
+                <Barres
+                  lignes={matieresNotees.map((m) => ({
+                    cle: m.matiere_id,
+                    nom: m.nom,
+                    valeur: m.moyenne as number,
+                    detail: `Coef. ${nombre.format(m.coefficient)}, de ${afficherMoyenne(m.min)} à ${afficherMoyenne(m.max)}, ${m.nb_sous_moyenne} sur ${m.nb_eleves} sous ${SEUIL_MOYENNE}`,
+                  }))}
+                />
+              </div>
             </section>
 
-            <section className={`${carte} lg:col-span-2`}>
-              <h3 className="text-sm font-semibold text-slate-900">Élèves à accompagner</h3>
-              {aAccompagner.length === 0 ? (
-                <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-                  Aucun élève n’est sous {SEUIL_MOYENNE} de moyenne générale sur cette période.
-                </p>
-              ) : (
-                <ul className="mt-3 divide-y divide-slate-100">
-                  {aAccompagner.map((eleve) => {
-                    const faible = eleve.matieres
-                      .filter((m) => m.moyenne !== null)
-                      .sort((a, b) => (a.moyenne as number) - (b.moyenne as number))[0];
-                    return (
-                      <li className="flex items-start justify-between gap-3 py-2.5" key={eleve.eleve_id}>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-slate-900">{nomComplet(eleve)}</p>
-                          {faible ? (
-                            <p className="text-xs text-slate-600">
-                              Point faible : {nomMatiere.get(faible.matiere_id)} ({sur20(faible.moyenne)})
-                            </p>
-                          ) : null}
-                        </div>
-                        <p className="shrink-0 text-sm font-semibold tabular-nums text-red-800">{sur20(eleve.moyenne)}</p>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
+            <div className="space-y-4">
+              {manques}
+              <section className="rounded-3xl bg-terre p-5 sm:p-7">
+                <h3 className="font-titre text-2xl font-bold">Élèves à accompagner</h3>
+                {aAccompagner.length === 0 ? (
+                  <p className="mt-3">Aucun élève n’est sous {SEUIL_MOYENNE} de moyenne générale sur cette période.</p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-4">
+                    {aAccompagner.map((eleve) => {
+                      const faible = eleve.matieres
+                        .filter((m) => m.moyenne !== null)
+                        .sort((a, b) => (a.moyenne as number) - (b.moyenne as number))[0];
+                      return (
+                        <li className="flex items-start justify-between gap-3 py-2.5" key={eleve.eleve_id}>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-slate-900">{nomComplet(eleve)}</p>
+                            {faible ? (
+                              <p className="text-xs text-slate-600">
+                                Point faible : {nomMatiere.get(faible.matiere_id)} ({sur20(faible.moyenne)})
+                              </p>
+                            ) : null}
+                          </div>
+                          <p className="shrink-0 text-sm font-semibold tabular-nums text-red-800">
+                            {sur20(eleve.moyenne)}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            </div>
           </div>
           <Classement donnees={donnees} rang={rang} />
           <GraphesClasse
@@ -299,18 +257,15 @@ function Anomalies({
       <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         {donnees.eleves.length === 0
           ? "Aucun élève dans la classe pour l’instant : les moyennes apparaîtront ici."
-          : "Aucune moyenne possible : ajoutez les matières et leurs coefficients dans « Référentiel & Équipe »."}
+          : "Aucune moyenne possible : ajoutez les matières et leurs coefficients dans « Réglages »."}
       </p>
     );
   }
   return (
     <section aria-label="À compléter avant le bulletin" className="space-y-3">
       {anomalies.length > 0 ? (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />À compléter avant le bulletin (
-            {anomalies.length})
-          </h3>
+        <div className="rounded-3xl bg-sable p-5 sm:p-7">
+          <h3 className="font-titre text-2xl font-bold">À compléter avant le bulletin ({anomalies.length})</h3>
           <p className="mt-1 text-sm">
             Ces matières n’ont pas encore de moyenne officielle. Sans elles, les moyennes générales et les rangs sont
             provisoires.
@@ -329,7 +284,7 @@ function Anomalies({
           </ul>
           {onSaisir ? (
             <button
-              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
               onClick={onSaisir}
               type="button"
             >
@@ -339,7 +294,7 @@ function Anomalies({
           ) : null}
         </div>
       ) : rang !== null && donnees.eleves.some((e) => e.etat === "complete") ? (
-        <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900">
+        <p className="flex items-center gap-2 rounded-3xl bg-sauge p-5 font-medium">
           <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
           Toutes les matières sont complètes : les moyennes de cette période sont définitives.
         </p>
@@ -369,7 +324,7 @@ function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number |
   return (
     <section className={carte}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h3 className="text-sm font-semibold text-slate-900" id={`${id}-titre`}>
+        <h3 className="font-titre text-2xl font-bold" id={`${id}-titre`}>
           Classement : {matiere ? matiere.nom : "moyenne générale"}
         </h3>
         <div className="w-full sm:w-auto">
@@ -421,7 +376,9 @@ function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number |
                 {composantes ? (
                   <>
                     <td data-label="Interros">{afficherMoyenne(detail?.interrogations)}</td>
-                    <td data-label="Devoirs">{detail?.devoirs.length ? detail.devoirs.map(afficherMoyenne).join(" · ") : "—"}</td>
+                    <td data-label="Devoirs">
+                      {detail?.devoirs.length ? detail.devoirs.map(afficherMoyenne).join(" · ") : "—"}
+                    </td>
                     <td data-label="Compo">{afficherMoyenne(detail?.composition)}</td>
                   </>
                 ) : null}

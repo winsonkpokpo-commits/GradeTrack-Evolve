@@ -74,9 +74,9 @@ export function ExportsPanel({ classeId, classe }: { classeId: string; classe: s
   const fleche = <Download aria-hidden="true" className="h-4 w-4" />;
 
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
+    <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">Télécharger pour Excel</h2>
+        <h2 className="text-2xl font-bold">Télécharger pour Excel</h2>
         <p className="mt-1 flex items-start gap-2 text-sm text-slate-700">
           <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           Ces fichiers contiennent des données d’élèves. Chaque téléchargement est noté dans un journal lu par le directeur.

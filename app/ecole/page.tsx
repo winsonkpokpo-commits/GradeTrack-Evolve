@@ -35,7 +35,7 @@ export default async function EcolePage({
 
   return (
     <WorkspaceShell
-      title={mode === "eleve" ? "Mon espace scolaire" : "Gestion scolaire"}
+      title={mode === "eleve" ? "Mon espace scolaire" : "Inviter des élèves"}
       subtitle={
         mode === "eleve"
           ? "Invitations reçues, consentement explicite et liaisons actives"

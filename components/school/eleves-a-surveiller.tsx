@@ -50,7 +50,7 @@ function Carte({ eleve: e, avecClasse }: { eleve: EleveASurveiller; avecClasse: 
   const Icone = e.urgent ? Siren : Eye;
   return (
     <li
-      className={`rounded-2xl border-l-4 p-4 ${e.urgent ? "border-red-800 bg-red-50" : "border-amber-700 bg-amber-50"}`}
+      className="rounded-2xl bg-white p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -128,13 +128,13 @@ export function ElevesASurveiller({
     </ul>
   );
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-      <h2 className="text-lg font-semibold text-slate-900">
+    <section className="rounded-3xl bg-sauge p-5 sm:p-7">
+      <h2 className="text-2xl font-bold">
         Élèves à surveiller{etablissement ? `, ${etablissement.nom}` : ""}
         {eleves.length ? ` (${eleves.length})` : ""}
       </h2>
       {eleves.length === 0 ? (
-        <p className="mt-2 flex items-center gap-2 text-sm text-emerald-900">
+        <p className="mt-2 flex items-center gap-2 text-sm text-slate-900">
           <ShieldCheck aria-hidden="true" className="h-5 w-5" />
           Aucun signal : ni baisse, ni absences répétées.
         </p>

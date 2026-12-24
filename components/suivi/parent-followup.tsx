@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
-import { AlertTriangle, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Check, Minus, TrendingDown, TrendingUp } from "lucide-react";
 
+import { LienMessages } from "@/components/messagerie/lien-messages";
 import { MesAbsences } from "@/components/school/mes-absences";
 import { MesBulletins } from "@/components/school/mes-bulletins";
 import { MesQuiz } from "@/components/school/mes-quiz";
 import { MonCahier } from "@/components/school/mon-cahier";
+import { PastilleMatiere } from "@/components/school/pastille-matiere";
+import { AccueilPhoto } from "@/components/ui/accueil-photo";
+import { Barres, GrandeMoyenne } from "@/components/ui/barres";
+import { boutonPrincipal } from "@/components/ui/boutons";
 import {
   fetchEnfantsSuivis,
   fetchNotesEnfant,
   type EnfantSuivi,
   type NoteEnfant,
 } from "@/lib/api/suivi";
-import { nomMatiere, resumeSuivi, SEUIL_MOYENNE } from "@/lib/suivi/resume";
+import { nomMatiere, resumeSuivi, SEUIL_MOYENNE, type ResumeSuivi } from "@/lib/suivi/resume";
 
 const formatDate = new Intl.DateTimeFormat("fr-FR", {
   day: "2-digit",
@@ -21,7 +26,6 @@ const formatDate = new Intl.DateTimeFormat("fr-FR", {
   year: "numeric",
 });
 const format = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-const formatEcart = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1, signDisplay: "always" });
 
 function dateCourte(date: string): string {
   return formatDate.format(new Date(`${date.slice(0, 10)}T00:00:00`));
@@ -31,45 +35,33 @@ function nomEnfant(enfant: EnfantSuivi): string {
   return [enfant.prenom, enfant.nom].filter(Boolean).join(" ") || "Élève";
 }
 
+/** « d’Awa », « de Yanis ». */
+function dePrenom(prenom: string): string {
+  return /^[aeiou]/i.test(prenom.normalize("NFD")) ? `d’${prenom}` : `de ${prenom}`;
+}
+
 function Tendance({ ecart }: { ecart: number | null }) {
-  if (ecart === null) {
-    return (
-      <>
-        <dd className="mt-1.5 text-2xl font-bold text-slate-900">—</dd>
-        <dd className="mt-0.5 text-xs text-slate-500">à partir de 4 notes</dd>
-      </>
-    );
-  }
+  if (ecart === null) return null;
   const stable = Math.abs(ecart) < 0.25;
-  const hausse = ecart > 0;
-  const Icone = stable ? Minus : hausse ? TrendingUp : TrendingDown;
+  const Icone = stable ? Minus : ecart > 0 ? TrendingUp : TrendingDown;
   return (
-    <>
-      <dd
-        className={`mt-1.5 flex items-center gap-1.5 text-2xl font-bold ${
-          stable ? "text-slate-900" : hausse ? "text-emerald-700" : "text-red-800"
-        }`}
-      >
-        <Icone className="h-5 w-5" aria-hidden="true" />
-        {stable ? "Stable" : hausse ? "En hausse" : "En baisse"}
-      </dd>
-      <dd className="mt-0.5 text-xs text-slate-500">
-        {formatEcart.format(ecart)} point{Math.abs(ecart) >= 2 ? "s" : ""} par rapport aux premières notes
-      </dd>
-    </>
+    <p className={`mt-1 flex items-center gap-2 font-bold ${ecart > 0 || stable ? "text-sauge-clair" : "text-sable"}`}>
+      <Icone className="h-5 w-5 shrink-0" aria-hidden="true" />
+      {stable ? "Stable" : `${ecart > 0 ? "En hausse" : "En baisse"} de ${format.format(Math.abs(ecart))}`}
+    </p>
   );
 }
 
-function Tuile({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-card">
-      <dt className="text-xs font-semibold text-slate-500">{label}</dt>
-      {children}
-    </div>
-  );
+/** L'essentiel en une phrase : ce qui va mal d'abord. */
+function phrase(resume: ResumeSuivi): string {
+  const faibles = resume.matieres.filter((m) => m.moyenne < SEUIL_MOYENNE);
+  if (resume.matieres.length === 0) return "Les résultats apparaîtront ici dès la première note.";
+  if (faibles.length === 0) return `Toutes les matières sont à ${SEUIL_MOYENNE} ou plus.`;
+  if (faibles.length === 1) return `${faibles[0].nom} est sous la moyenne : ${format.format(faibles[0].moyenne)}/20.`;
+  return `${faibles.length} matières sont sous la moyenne, d’abord ${faibles[0].nom}.`;
 }
 
-export function ParentFollowup() {
+export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
   const [enfants, setEnfants] = useState<EnfantSuivi[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [notes, setNotes] = useState<NoteEnfant[]>([]);
@@ -78,7 +70,6 @@ export function ParentFollowup() {
   const [notesDe, setNotesDe] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const idSelection = useId();
 
   useEffect(() => {
     void fetchEnfantsSuivis()
@@ -114,176 +105,164 @@ export function ParentFollowup() {
   const resume = useMemo(() => resumeSuivi(notes), [notes]);
 
   if (loading) {
-    return <p className="text-sm text-slate-500" role="status">Chargement du suivi…</p>;
-  }
-
-  if (error) {
     return (
-      <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
-        {error}
-      </div>
+      <>
+        <h1 className="sr-only">Suivi de mon enfant</h1>
+        <div className="grid min-h-96 place-items-center rounded-3xl bg-indigo-900 p-5 text-white">
+          <p role="status">Chargement du suivi…</p>
+        </div>
+      </>
     );
   }
 
   if (enfants.length === 0) {
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="text-base font-semibold text-slate-900">Aucun enfant lié</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Le suivi apparaît uniquement après consentement explicite du lien.
-        </p>
-      </section>
+      <>
+        <AccueilPhoto
+          photo="biblio"
+          texte={
+            error ? undefined : (
+              <p>
+                L’élève vous invite depuis son espace, puis accepte le lien. Ses notes et ses absences s’affichent alors
+                ici.
+              </p>
+            )
+          }
+          titre="h1"
+        >
+          {error ? "Suivi de mon enfant" : "Aucun enfant lié"}
+        </AccueilPhoto>
+        {error ? <Alerte texte={error} /> : null}
+      </>
     );
   }
 
+  const prenom = selected?.prenom || (selected ? nomEnfant(selected) : "mon enfant");
+  const pret = notesDe === selectedId;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Suivi de</p>
-          <h2 className="mt-0.5 text-xl font-bold text-slate-900">{selected ? nomEnfant(selected) : "Élève"}</h2>
-          {selected ? (
-            <p className="mt-1 text-xs text-slate-500">
-              Lecture seule · lien {selected.lien ?? "famille"}
-              {selected.consentiLe ? ` · accepté le ${dateCourte(selected.consentiLe)}` : ""}
-            </p>
-          ) : null}
-        </div>
-        {enfants.length > 1 ? (
-          <div className="grid gap-1">
-            <label className="text-xs font-semibold text-slate-700" htmlFor={idSelection}>
-              Élève suivi
-            </label>
-            <select
-              className="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
-              id={idSelection}
-              onChange={(event) => setSelectedId(event.target.value)}
-              value={selectedId}
+    <div className="space-y-4">
+      {enfants.length > 1 ? (
+        <div aria-label="Choisir l’enfant" className="flex flex-wrap gap-2" role="group">
+          {enfants.map((enfant) => (
+            <button
+              aria-pressed={enfant.eleveId === selectedId}
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-indigo-50 px-5 font-bold text-indigo-900 transition-colors hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 aria-pressed:bg-indigo-900 aria-pressed:text-white"
+              key={enfant.eleveId}
+              onClick={() => setSelectedId(enfant.eleveId)}
+              type="button"
             >
-              {enfants.map((enfant) => (
-                <option key={enfant.eleveId} value={enfant.eleveId}>
-                  {nomEnfant(enfant)}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
+              {enfant.eleveId === selectedId ? <Check aria-hidden="true" className="h-4 w-4" /> : null}
+              {enfant.prenom || nomEnfant(enfant)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+        <AccueilPhoto
+          actions={<LienMessages href="/suivi/messages" texte="Écrire à un professeur" />}
+          photo="biblio"
+          texte={pret ? <p>{phrase(resume)}</p> : null}
+          titre="h1"
+        >
+          La semaine {dePrenom(prenom)}
+        </AccueilPhoto>
+        <section aria-labelledby="moyenne-enfant" className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
+          <h2 className="text-2xl font-bold" id="moyenne-enfant">
+            Moyenne générale
+          </h2>
+          {error ? (
+            <p className="mt-3" role="alert">
+              {error}
+            </p>
+          ) : !pret ? (
+            <p className="mt-3" role="status">
+              Chargement des notes…
+            </p>
+          ) : resume.moyenneGenerale === null ? (
+            <p className="mt-3 text-indigo-50">Aucune note pour l’instant.</p>
+          ) : (
+            <>
+              <div className="mt-2">
+                <GrandeMoyenne valeur={resume.moyenneGenerale} />
+              </div>
+              <Tendance ecart={resume.tendance} />
+              <div className="mt-6">
+                <Barres
+                  lignes={resume.matieres.map((m) => ({ cle: m.matiereId, nom: m.nom, valeur: m.moyenne }))}
+                />
+              </div>
+            </>
+          )}
+        </section>
       </div>
 
-      <MonCahier complet eleveId={selectedId} key={`cahier-${selectedId}`} />
-      <MesQuiz eleveId={selectedId} key={`quiz-${selectedId}`} />
-      <MesBulletins eleveId={selectedId} key={`bulletins-${selectedId}`} />
-      <MesAbsences eleveId={selectedId} key={`absences-${selectedId}`} />
+      {/* Sans école, ces blocs sont vides et disparaissent. */}
+      <div className="flex flex-col gap-4 empty:hidden lg:flex-row lg:items-start">
+        <div className="min-w-0 space-y-4 empty:hidden lg:flex-[3]">
+          {nouveautes}
+          <MonCahier complet eleveId={selectedId} key={`cahier-${selectedId}`} />
+        </div>
+        <div className="min-w-0 space-y-4 empty:hidden lg:flex-[2]">
+          <MesAbsences eleveId={selectedId} key={`absences-${selectedId}`} />
+          <MesBulletins eleveId={selectedId} key={`bulletins-${selectedId}`} />
+          <MesQuiz eleveId={selectedId} key={`quiz-${selectedId}`} />
+        </div>
+      </div>
 
-      {notesDe !== selectedId ? (
-        <p className="text-sm text-slate-500" role="status">Chargement des notes…</p>
-      ) : notes.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
-          Aucune note pour l’instant. Les résultats apparaîtront ici dès la première note.
-        </section>
-      ) : (
-        <>
-          <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Tuile label="Moyenne générale">
-              <dd className="mt-1.5 text-2xl font-bold text-slate-900">
-                {resume.moyenneGenerale === null ? "—" : `${format.format(resume.moyenneGenerale)}/20`}
-              </dd>
-              <dd className="mt-0.5 text-xs text-slate-500">toutes matières, selon les coefficients des notes</dd>
-            </Tuile>
-            <Tuile label="Tendance">
-              <Tendance ecart={resume.tendance} />
-            </Tuile>
-            <Tuile label="Dernière note">
-              <dd className="mt-1.5 text-2xl font-bold text-slate-900">
-                {resume.derniere ? `${format.format(resume.derniere.valeur)}/20` : "—"}
-              </dd>
-              {resume.derniere ? (
-                <dd className="mt-0.5 text-xs text-slate-500">
-                  {nomMatiere(resume.derniere)} · {dateCourte(resume.derniere.dateEvaluation)}
-                </dd>
-              ) : null}
-            </Tuile>
-            <Tuile label="Notes">
-              <dd className="mt-1.5 text-2xl font-bold text-slate-900">{notes.length}</dd>
-              <dd className="mt-0.5 text-xs text-slate-500">
-                dans {resume.matieres.length} matière{resume.matieres.length > 1 ? "s" : ""}
-              </dd>
-            </Tuile>
-          </dl>
-
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-            <h3 className="text-sm font-semibold text-slate-900">Moyenne par matière</h3>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Des plus fragiles aux plus solides. Le trait pointillé marque {SEUIL_MOYENNE}/20.
-            </p>
-            <ul className="liste-jauges mt-4 space-y-4">
-              {resume.matieres.map((matiere) => (
-                <li className="jauge-ligne" key={matiere.matiereId}>
-                  <p className="text-sm font-medium text-slate-900">{matiere.nom}</p>
-                  <div aria-hidden="true" className="relative h-2 rounded-full bg-indigo-100">
-                    <div
-                      className="h-full rounded-full bg-indigo-600"
-                      style={{ width: `${Math.min(Math.max(matiere.moyenne / 20, 0), 1) * 100}%` }}
-                    />
-                    <div className="absolute inset-y-[-3px] left-1/2 border-l-[1.5px] border-dashed border-slate-500" />
-                  </div>
-                  <div className="text-right text-sm">
-                    <p className="font-semibold tabular-nums text-slate-900">{format.format(matiere.moyenne)}/20</p>
-                    <p className="text-xs text-slate-500">
-                      {matiere.nbNotes} note{matiere.nbNotes > 1 ? "s" : ""} · dernière{" "}
-                      {format.format(matiere.derniere.valeur)}/20 le {dateCourte(matiere.derniere.dateEvaluation)}
-                    </p>
-                    {matiere.moyenne < SEUIL_MOYENNE ? (
-                      <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-red-800">
-                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                        Sous la moyenne
-                      </p>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-              <caption className="px-4 pt-4 text-left text-sm font-semibold text-slate-900">Toutes les notes</caption>
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th scope="col" className="px-4 py-3">Date</th>
-                  <th scope="col" className="px-4 py-3">Matière</th>
-                  <th scope="col" className="px-4 py-3">Évaluation</th>
-                  <th scope="col" className="px-4 py-3 text-right">Coef.</th>
-                  <th scope="col" className="px-4 py-3 text-right">Note</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {notes.map((note) => (
-                  <tr key={note.id}>
-                    <td className="px-4 py-3 tabular-nums text-slate-600">{dateCourte(note.dateEvaluation)}</td>
-                    <th scope="row" className="px-4 py-3 font-medium text-slate-900">
-                      {nomMatiere(note)}
-                      {note.trimestreNom ? (
-                        <span className="block text-xs font-normal text-slate-500">{note.trimestreNom}</span>
-                      ) : null}
-                    </th>
-                    <td className="px-4 py-3 capitalize text-slate-700">
-                      {note.typeEvaluation}
-                      {note.commentaire ? (
-                        <span className="block text-xs normal-case text-slate-500">{note.commentaire}</span>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-600">{note.coefficient}</td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
-                      {format.format(note.valeur)}/20
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+      {pret && notes.length > 0 ? <ToutesLesNotes notes={notes} /> : null}
+      {selected?.consentiLe ? (
+        <p className="pt-2 text-sm text-slate-600">
+          {prenom} a accepté ce partage le {dateCourte(selected.consentiLe)}. Vous consultez, sans rien modifier.
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+function Alerte({ texte }: { texte: string }) {
+  return (
+    <p className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-800" role="alert">
+      {texte}
+    </p>
+  );
+}
+
+const NOTES_VISIBLES = 6;
+
+function ToutesLesNotes({ notes }: { notes: NoteEnfant[] }) {
+  const [tout, setTout] = useState(false);
+  return (
+    <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+      <h2 className="text-2xl font-bold" id="toutes-les-notes">
+        Toutes les notes
+      </h2>
+      <ul aria-labelledby="toutes-les-notes" className="mt-4 grid gap-3 md:grid-cols-2">
+        {(tout ? notes : notes.slice(0, NOTES_VISIBLES)).map((note) => (
+          <li className="flex items-center gap-3 rounded-2xl bg-white p-4" key={note.id}>
+            <PastilleMatiere nom={nomMatiere(note)} />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{nomMatiere(note)}</p>
+              <p className="text-sm text-slate-700">
+                <span className="inline-block first-letter:uppercase">{note.typeEvaluation}</span>, coefficient&nbsp;
+                {format.format(note.coefficient)}{", "}
+                le&nbsp;{dateCourte(note.dateEvaluation)}
+              </p>
+              {note.commentaire ? <p className="break-words text-sm text-slate-700">{note.commentaire}</p> : null}
+            </div>
+            <p className="font-titre text-2xl font-bold tabular-nums">
+              {format.format(note.valeur)}
+              <span className="text-sm">/20</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+      {notes.length > NOTES_VISIBLES ? (
+        <button aria-expanded={tout} className={`mt-4 ${boutonPrincipal}`} onClick={() => setTout((v) => !v)} type="button">
+          {tout ? "Voir moins de notes" : `Voir les ${notes.length} notes`}
+        </button>
+      ) : null}
+    </section>
   );
 }

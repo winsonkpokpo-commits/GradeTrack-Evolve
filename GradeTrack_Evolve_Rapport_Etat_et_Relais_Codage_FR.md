@@ -87,12 +87,16 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - `cahiers.tsx` : un cahier de la couleur de la matière, la moyenne sur l’étiquette. Ouvert, il réunit les notes, l’objectif, les fiches et les carnets (`SuiviMatiere`). Il remplace les anciennes listes « Maîtrise » et « Moyennes par matière ».
 - `regle.tsx` : la moyenne et l’objectif sur une règle de 0 à 20. (Remplacé depuis, voir « Nouveau style » ci-dessous.)
 
-**Nouveau style (24 décembre 2026)**, choisi par l’utilisateur sur maquette (« essai 3 »), étape 1 sur 3 :
+**Nouveau style (24 décembre 2026)**, choisi par l’utilisateur sur maquette (« essai 3 »), étapes 1 et 2 sur 3 :
 - `tailwind.config.ts` : l’échelle `indigo` devient le bleu nuit de GradeTrack ; fonds doux `sauge`, `sable`, `terre`. Polices Figtree (texte) et Bricolage Grotesque (titres, `font-titre`).
 - `app/page.tsx` : page de présentation publique (`/` est dans `PUBLIC_PATHS`) ; une personne connectée va toujours vers son espace.
 - `components/layout/workspace-shell.tsx` : menu en haut pour tous les rôles, menu latéral en `<dialog>`. `components/ui/photo.tsx` : photo sous voile. Photos et licences dans `public/photos/CREDITS.txt`.
 - Espace élève : photo d’accueil et moyenne côte à côte, matières en photos (`cahiers.tsx`).
-- À faire : étape 2, contenu des espaces parent, professeur et direction ; étape 3, supervision. Ne pas écrire « Bénin » dans les textes de l’interface.
+- Briques communes : `components/ui/onglets.tsx` (onglets au clavier), `barres.tsx` (moyennes sur 20 en bleu nuit), `accueil-photo.tsx` (photo d’accueil).
+- Parent : `parent-followup.tsx`, un bouton par enfant, moyenne par matière, nouveautés, absences, bulletins.
+- Professeur : `professor-workspace.tsx`, un bouton par classe, `appel-du-jour.tsx` ; code, liste et photos dans l’onglet « Élèves » (le nombre de demandes d’entrée s’affiche dessus), matières et périodes dans « Réglages ».
+- Direction : `administration-ecole.tsx`, cinq rubriques (Aujourd’hui, Classes, Annonces, Équipe, École), chargées seulement quand on les ouvre.
+- À faire : étape 3, supervision. Ne pas écrire « Bénin » dans les textes de l’interface.
 
 **Reste à faire** :
 1. Lenteur des pages : corrections écrites et testées (contrôle local du jeton, connexions gardées ouvertes vers Supabase, fonctions Vercel à Francfort, lectures simultanées partagées, écrans d’attente, réveil de l’API dès la page de connexion). Sur `main` (`505cb82`) ; reste à déployer Render, puis à mesurer en ligne. Facultatif : `supabase/ops/garder_api_eveillee.sql` empêche l’API gratuite de s’endormir en journée ; ce script n’a pas été testé.

@@ -18,7 +18,7 @@ import { anneeDe, anneeSuivante, destinationProposee, periodesParDefaut } from "
 
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 const bouton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
-const principal = `${bouton} bg-indigo-600 text-white hover:bg-indigo-700`;
+const principal = `${bouton} bg-indigo-900 text-white hover:bg-indigo-700`;
 const secondaire = `${bouton} border border-slate-300 text-slate-800 hover:bg-slate-50`;
 
 type Vue = "resume" | "ouvrir" | "dates" | "passage";
@@ -238,7 +238,7 @@ export function AnneeScolairePanel({
   return (
     <section
       aria-labelledby={id}
-      className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card"
+      className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
@@ -246,7 +246,7 @@ export function AnneeScolairePanel({
             <CalendarRange aria-hidden="true" className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 ref={titre} id={id} tabIndex={-1} className="font-semibold text-slate-900">
+            <h2 ref={titre} id={id} tabIndex={-1} className="text-2xl font-bold">
               {enCours ? `Année scolaire ${enCours.libelle}` : "Année scolaire"}
             </h2>
             <p className="text-sm text-slate-600">
