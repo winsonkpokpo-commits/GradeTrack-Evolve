@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, FileUp, Home, Sparkles } from "lucide-react";
 
 import { CoursClassePanel } from "@/components/school/cours-classe-panel";
+import { PhotosCours, photosPretes, texteDesPages, usePhotosCours } from "@/components/carnet/photos-cours";
 import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
 import { ApercuLien } from "@/components/ui/apercu-lien";
 import { boutonAction, boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
@@ -16,7 +17,7 @@ import {
   supprimerDocument,
   type Cahier,
 } from "@/lib/api/cahier";
-import { lirePdfCours, TEXTE_COURS_MAX } from "@/lib/api/cours";
+import { lirePdfCours, lirePhotoCours, TEXTE_COURS_MAX } from "@/lib/api/cours";
 import { jourLong, maintenant } from "@/lib/classe/appel";
 import { ajouterJours, jourDeCours, semaineDe } from "@/lib/classe/cahier";
 
@@ -281,7 +282,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
           <p className="text-sm text-slate-700">Aucun document partagé.</p>
         )}
         {cahier.matieres.length ? (
-          <FormulaireDocument
+          <FormulaireDocument classeId={classeId}
             envoi={envoi}
             matieres={cahier.matieres}
             onAjouter={(d, preparer) => {
@@ -517,19 +518,31 @@ function EtatCours({ cours }: { cours: Cahier["documents"][number]["cours"] | nu
 }
 
 function FormulaireDocument({
+  classeId,
   matieres,
   envoi,
   onAjouter,
 }: {
+  classeId: string;
   matieres: Cahier["matieres"];
   envoi: boolean;
   onAjouter: (document: Parameters<typeof ajouterDocument>[1], preparer: boolean) => Promise<boolean>;
 }) {
   const id = useId();
-  const [type, setType] = useState<"lien" | "texte">("lien");
+  const [type, setType] = useState<"photo" | "texte" | "lien">("photo");
   const [lecture, setLecture] = useState<{ etat: "encours" | "lu" | "erreur"; texte: string } | null>(null);
   const zoneTexte = useRef<HTMLTextAreaElement>(null);
   const champTitre = useRef<HTMLInputElement>(null);
+  const formulaire = useRef<HTMLFormElement>(null);
+  // La matière choisie dit à l'API quel professeur a le droit de lire.
+  const photos = usePhotosCours(async (photo) => {
+    const page = await lirePhotoCours(classeId, String(new FormData(formulaire.current!).get("matiere")), photo);
+    const titre = champTitre.current;
+    if (titre && !titre.value.trim()) titre.value = page.titre.slice(0, 150);
+    return page;
+  });
+  const textePhotos = texteDesPages(photos.pages);
+  const tropLong = type === "photo" && textePhotos.length > TEXTE_COURS_MAX;
 
   async function remplir(fichier: File) {
     setLecture({ etat: "encours", texte: "Lecture du PDF…" });
@@ -552,19 +565,20 @@ function FormulaireDocument({
 
   async function soumettre(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formulaire = event.currentTarget;
-    const f = new FormData(formulaire);
+    const envoye = event.currentTarget;
+    const f = new FormData(envoye);
     const reussi = await onAjouter(
       {
         matiere_id: String(f.get("matiere")),
         titre: String(f.get("titre")).trim(),
         url: type === "lien" ? String(f.get("url")).trim() : null,
-        contenu: type === "texte" ? String(f.get("contenu")).trim() : null,
+        contenu: type === "photo" ? textePhotos : type === "texte" ? String(f.get("contenu")).trim() : null,
       },
-      type === "texte" && f.get("preparer") === "on",
+      type !== "lien" && f.get("preparer") === "on",
     );
     if (reussi) {
-      formulaire.reset();
+      envoye.reset();
+      photos.vider();
       setLecture(null);
     }
   }
@@ -572,7 +586,7 @@ function FormulaireDocument({
   return (
     <details className="rounded-xl border border-slate-200 p-4">
       <summary className="cursor-pointer text-sm font-semibold text-slate-900">Partager un document</summary>
-      <form className="mt-3 grid gap-4 sm:grid-cols-2" onSubmit={(event) => void soumettre(event)}>
+      <form className="mt-3 grid gap-4 sm:grid-cols-2" onSubmit={(event) => void soumettre(event)} ref={formulaire}>
         <ChampMatiere id={`${id}-matiere`} matieres={matieres} />
         <div>
           <label className={etiquette} htmlFor={`${id}-titre`}>
@@ -585,8 +599,9 @@ function FormulaireDocument({
           <div className="flex flex-wrap gap-x-6">
             {(
               [
-                ["lien", "Un lien"],
+                ["photo", "Des photos du cours"],
                 ["texte", "Un texte de cours"],
+                ["lien", "Un lien"],
               ] as const
             ).map(([valeur, label]) => (
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-900" key={valeur}>
@@ -603,10 +618,21 @@ function FormulaireDocument({
           </div>
         </fieldset>
         <div className="sm:col-span-2">
-          <label className={etiquette} htmlFor={`${id}-${type}`}>
-            {type === "lien" ? "Adresse (https://…)" : "Texte, que l’élève pourra ajouter à son carnet"}
-          </label>
-          {type === "lien" ? (
+          {type === "photo" ? null : (
+            <label className={etiquette} htmlFor={`${id}-${type}`}>
+              {type === "lien" ? "Adresse (https://…)" : "Texte, que l’élève pourra ajouter à son carnet"}
+            </label>
+          )}
+          {type === "photo" ? (
+            <div className="rounded-2xl bg-indigo-50 p-4">
+              <PhotosCours {...photos} quota="Chaque photo compte pour une de vos 20 utilisations de l’IA du jour." />
+              {tropLong ? (
+                <p className="mt-3 rounded-xl bg-sable p-3 text-sm font-medium" role="status">
+                  Ce cours est trop long. Retirez une page et partagez-la dans un second document.
+                </p>
+              ) : null}
+            </div>
+          ) : type === "lien" ? (
             <input
               autoCapitalize="none"
               className={champ}
@@ -652,6 +678,9 @@ function FormulaireDocument({
               >
                 {lecture?.texte}
               </p>
+            </>
+          )}
+          {type === "lien" ? null : (
               <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-indigo-50 p-3 text-slate-900">
                 <input className="h-5 w-5 shrink-0 accent-indigo-700" defaultChecked name="preparer" type="checkbox" />
                 <span>
@@ -659,11 +688,10 @@ function FormulaireDocument({
                   <span className="block text-sm">L’IA s’en charge, vous relisez avant l’envoi.</span>
                 </span>
               </label>
-            </>
           )}
         </div>
         <div className="sm:col-span-2">
-          <button className={principal} disabled={envoi || lecture?.etat === "encours"} type="submit">
+          <button className={principal} disabled={envoi || lecture?.etat === "encours" || (type === "photo" && (tropLong || !photosPretes(photos.pages)))} type="submit">
             Partager avec la classe
           </button>
         </div>

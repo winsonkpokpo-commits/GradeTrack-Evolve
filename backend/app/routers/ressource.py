@@ -124,14 +124,14 @@ def list_ressources(
 @router.get(
     "/suggestions",
     response_model=list[SuggestionRessourcesRead],
-    summary="Ressources pour mes matières sous 10/20",
+    summary="Ressources pour progresser dans mes matières",
 )
 def list_suggestions(
     client: DataClient,
     current_user_id: CurrentUserId,
 ) -> list[SuggestionRessourcesRead]:
-    """Pour chaque matière où la moyenne pondérée de l'élève est sous 10/20,
-    propose jusqu'à trois ressources de cette matière et de son niveau."""
+    """Les matières de l'élève, de la moyenne la plus faible à la plus forte,
+    avec jusqu'à trois ressources de la matière et de son niveau."""
     eleve = get_profil_eleve(client, current_user_id)
     eleve_id = str(eleve["id"])
     notes = client.select_many(

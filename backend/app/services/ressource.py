@@ -1,4 +1,4 @@
-"""Classement du catalogue par matière et niveau, et suggestions par matière faible."""
+"""Classement du catalogue par matière et niveau, et suggestions par matière."""
 from __future__ import annotations
 
 import re
@@ -6,7 +6,7 @@ import unicodedata
 from collections import defaultdict
 from typing import Any
 
-SEUIL_MATIERE_FAIBLE = 10.0
+MATIERES_SUGGEREES = 4
 SUGGESTIONS_PAR_MATIERE = 3
 
 NIVEAUX = ("6e", "5e", "4e", "3e", "2nde", "1ere", "Tle")
@@ -88,8 +88,8 @@ def construire_suggestions(
     ressources: list[dict[str, Any]],
     niveau: str | None,
 ) -> list[dict[str, Any]]:
-    """Pour chaque matière sous 10/20 (la plus faible d'abord), jusqu'à trois
-    ressources de cette matière et du niveau de l'élève. Une ressource jugée
+    """Pour chaque élève, quel que soit son niveau : ses matières notées, la plus
+    faible d'abord (quatre au plus), avec jusqu'à trois ressources de cette matière et du niveau de l'élève. Une ressource jugée
     « pas utile » par l'élève n'est plus suggérée ; une ressource jugée utile
     passe en tête."""
     codes_par_nom = {
@@ -103,15 +103,17 @@ def construire_suggestions(
     for note in notes:
         notes_par_matiere[str(note["matiere_id"])].append(note)
 
-    faibles: list[tuple[float, str]] = []
+    classees: list[tuple[float, str]] = []
     for matiere_id, notes_matiere in notes_par_matiere.items():
         moyenne = _moyenne_ponderee(notes_matiere)
-        if moyenne is not None and moyenne < SEUIL_MATIERE_FAIBLE:
-            faibles.append((moyenne, matiere_id))
-    faibles.sort()
+        if moyenne is not None:
+            classees.append((moyenne, matiere_id))
+    classees.sort()
 
     suggestions: list[dict[str, Any]] = []
-    for moyenne, matiere_id in faibles:
+    for moyenne, matiere_id in classees:
+        if len(suggestions) == MATIERES_SUGGEREES:
+            break
         matiere = matieres_par_id.get(matiere_id)
         if matiere is None:
             continue

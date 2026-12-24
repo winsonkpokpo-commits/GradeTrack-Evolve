@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  BookmarkPlus,
   ExternalLink,
   Search,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
 
+import { AjouterAuCarnet } from "@/components/carnet/ajouter-au-carnet";
 import { ApercuLien, Miniature } from "@/components/ui/apercu-lien";
-import { boutonClair, boutonErreur } from "@/components/ui/boutons";
+import { boutonAction, boutonClair, boutonErreur } from "@/components/ui/boutons";
 import {
   enregistrerFeedbackRessource,
   fetchRessources,
@@ -66,6 +68,7 @@ export function RessourcesPanel() {
   const [niveauSaisi, setNiveauSaisi] = useState("");
   const [matiere, setMatiere] = useState("");
   const [niveau, setNiveau] = useState("");
+  const [aRanger, setARanger] = useState<Ressource | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestionRessources[]>([]);
 
   const chargerRessources = useCallback(async () => {
@@ -211,7 +214,7 @@ export function RessourcesPanel() {
                 Pour progresser
               </h2>
               <p className="text-sm text-slate-700">
-                Pour les matières où votre moyenne est sous 10.
+                Vos matières, en commençant par celle à travailler d’abord.
               </p>
             </div>
           </div>
@@ -229,8 +232,19 @@ export function RessourcesPanel() {
                 </p>
                 <ul className="mt-2 space-y-1.5">
                   {suggestion.ressources.map((ressource) => (
-                    <li key={ressource.id}>
-                      <ApercuLien matiere={suggestion.matiere_nom} titre={ressource.titre} url={ressource.url} />
+                    <li className="flex items-stretch gap-1.5" key={ressource.id}>
+                      <div className="min-w-0 flex-1">
+                        <ApercuLien matiere={suggestion.matiere_nom} titre={ressource.titre} url={ressource.url} />
+                      </div>
+                      <button
+                        aria-label={`Ajouter ${ressource.titre} à un carnet`}
+                        className="grid w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-800 transition-colors hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                        onClick={() => setARanger(ressource)}
+                        title="Ajouter à un carnet"
+                        type="button"
+                      >
+                        <BookmarkPlus aria-hidden="true" className="h-5 w-5" />
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -473,6 +487,15 @@ export function RessourcesPanel() {
                 </div>
 
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 p-4 pt-0">
+                  <button
+                    aria-label={`Ajouter ${ressource.titre} à un carnet`}
+                    className={`${boutonAction} w-full !bg-white`}
+                    onClick={() => setARanger(ressource)}
+                    type="button"
+                  >
+                    <BookmarkPlus aria-hidden="true" className="h-4 w-4" />
+                    Ajouter à un carnet
+                  </button>
                   <p className="text-xs font-medium text-slate-700">
                     Cela vous a aidé ?
                   </p>
@@ -504,6 +527,7 @@ export function RessourcesPanel() {
           </ul>
         </section>
       )}
+      {aRanger ? <AjouterAuCarnet onFermer={() => setARanger(null)} ressource={aRanger} /> : null}
     </div>
   );
 }

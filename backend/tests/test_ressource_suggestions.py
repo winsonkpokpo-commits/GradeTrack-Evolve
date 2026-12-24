@@ -1,4 +1,4 @@
-"""Catalogue classé par matière et niveau (0027) et suggestions par matière faible."""
+"""Catalogue classé par matière et niveau (0027) et suggestions par matière."""
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
@@ -114,15 +114,15 @@ def test_catalogue_refuse_un_niveau_inconnu(client_eleve_a: TestClient) -> None:
     assert client_eleve_a.get("/ressources", params={"matiere": "M;AT"}).status_code == 422
 
 
-def test_suggestions_pour_les_matieres_sous_dix(client_eleve_a: TestClient) -> None:
+def test_suggestions_pour_toutes_les_matieres_la_plus_faible_d_abord(client_eleve_a: TestClient) -> None:
     _base(client_eleve_a)
 
     reponse = client_eleve_a.get("/ressources/suggestions")
 
     assert reponse.status_code == 200
     suggestions = reponse.json()
-    # La plus faible d'abord (PCT 7/20), puis Maths (8/20) ; le Français (14) est exclu.
-    assert [s["code"] for s in suggestions] == ["PHC", "MAT"]
+    # La plus faible d'abord (PCT 7/20), Maths (8/20), puis Français (14/20) : on progresse à tout niveau.
+    assert [s["code"] for s in suggestions] == ["PHC", "MAT", "FRA"]
     assert suggestions[0]["matiere_nom"] == "PCT"
     assert suggestions[0]["moyenne"] == 7.0
     assert [r["id"] for r in suggestions[0]["ressources"]] == [R_PCT]

@@ -5,6 +5,7 @@ import { BookOpenText, Sparkles } from "lucide-react";
 
 import { BarreLecture, BoutonEcouter, enLecture, useSuivreLecture } from "@/components/carnet/lecteur-audio";
 import { boutonClair, boutonPrincipal, petitAction, petitNeutre } from "@/components/ui/boutons";
+import { TexteEnLigne } from "@/components/ui/texte-riche";
 import type { SourceCarnet } from "@/lib/api/carnets";
 import type { GuideCours } from "@/lib/api/etude";
 import { useLecture, type Morceau } from "@/lib/audio/use-lecture";
@@ -115,7 +116,7 @@ export function GuidePanel({
               </h2>
               <BoutonEcouter className={boutonClair} lecture={lecture} sujet="l’essentiel" />
             </div>
-            <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-8">{guide.resume}</p>
+            <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-8"><TexteEnLigne texte={guide.resume} /></p>
             {guide.partiel ? (
               <p className="mt-3 text-sm text-indigo-100">
                 Ce cours est long : l’IA en a lu des extraits, répartis du début à la fin.
@@ -137,7 +138,7 @@ export function GuidePanel({
                     onClick={() => onQuestion(question)}
                     type="button"
                   >
-                    {question}
+                    <TexteEnLigne texte={question} />
                   </button>
                 ))}
               </div>
@@ -163,7 +164,7 @@ export function GuidePanel({
                     >
                       {n + 1}
                     </span>
-                    <p className="min-w-0 flex-1 break-words pt-0.5 leading-7">{point.texte}</p>
+                    <p className="min-w-0 flex-1 break-words pt-0.5 leading-7"><TexteEnLigne texte={point.texte} /></p>
                     {passage(point.passage_id, point.texte)}
                   </li>
                 ))}
@@ -182,8 +183,8 @@ export function GuidePanel({
                       key={terme.terme}
                     >
                       <div className="min-w-0 flex-1 break-words leading-7">
-                        <dt className="font-bold">{terme.terme}</dt>
-                        <dd>{terme.definition}</dd>
+                        <dt className="font-bold"><TexteEnLigne texte={terme.terme} /></dt>
+                        <dd><TexteEnLigne texte={terme.definition} /></dd>
                       </div>
                       {passage(terme.passage_id, terme.terme)}
                     </div>

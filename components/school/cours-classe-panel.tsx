@@ -5,6 +5,7 @@ import { ArrowLeft, Check, CheckCircle2, PenLine, Send, Sparkles, Trash2 } from 
 
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { boutonErreur, boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
+import { TexteEnLigne } from "@/components/ui/texte-riche";
 import {
   corrigerCours,
   envoyerCours,
@@ -151,7 +152,7 @@ export function CoursClassePanel({
         value={valeur}
       />
     ) : (
-      <span className={`block whitespace-pre-line break-words ${classe}`}>{valeur}</span>
+      <span className={`block whitespace-pre-line break-words ${classe}`}><TexteEnLigne texte={valeur} /></span>
     );
   const poubelle = (liste: Liste, n: number, sujet: string) =>
     correction ? (
@@ -299,7 +300,7 @@ export function CoursClassePanel({
                 {cours.quiz.map((q, n) => (
                   <li className={ligne} key={`${n}-${q.enonce}`}>
                     <div className="min-w-0 flex-1 break-words">
-                      <p className="font-bold">{q.enonce}</p>
+                      <p className="font-bold"><TexteEnLigne texte={q.enonce} /></p>
                       <ul className="mt-2 space-y-1">
                         {(q.type === "qcm" ? q.choix : q.type === "vrai_faux" ? ["vrai", "faux"] : q.reponses_acceptees).map((c) => {
                           const bonne = q.reponses_acceptees.includes(c);
@@ -309,12 +310,12 @@ export function CoursClassePanel({
                               key={c}
                             >
                               {bonne ? <Check aria-label="Bonne réponse" className="h-4 w-4 shrink-0" strokeWidth={3} /> : null}
-                              <span className="inline-block min-w-0 first-letter:uppercase">{c}</span>
+                              <span className="inline-block min-w-0 first-letter:uppercase"><TexteEnLigne texte={c} /></span>
                             </li>
                           );
                         })}
                       </ul>
-                      {q.explication ? <p className="mt-2 text-sm">{q.explication}</p> : null}
+                      {q.explication ? <p className="mt-2 text-sm"><TexteEnLigne texte={q.explication} /></p> : null}
                     </div>
                     {poubelle("quiz", n, "la question")}
                   </li>
@@ -329,7 +330,7 @@ export function CoursClassePanel({
               <ul className="mt-3 flex flex-wrap gap-2">
                 {cours.questions.map((q, n) => (
                   <li className="flex items-center gap-1 rounded-2xl bg-white px-4 py-2 font-semibold text-indigo-900" key={q}>
-                    <span className="min-w-0 break-words">{q}</span>
+                    <span className="min-w-0 break-words"><TexteEnLigne texte={q} /></span>
                     {poubelle("questions", n, "la question à poser")}
                   </li>
                 ))}

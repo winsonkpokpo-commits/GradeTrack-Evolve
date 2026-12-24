@@ -8,6 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.errors import UpstreamError
 from app.services.ia import (
     MODELE_PAR_DEFAUT,
     MODELE_SECOURS,
@@ -102,3 +103,25 @@ def test_l_image_part_toujours_vers_gemma(monkeypatch: pytest.MonkeyPatch) -> No
         image, texte = corps["messages"][1]["content"]
         assert image["image_url"]["url"] == "data:image/jpeg;base64," + base64.b64encode(JPEG).decode()
         assert texte == {"type": "text", "text": "lis"}
+
+
+def test_photo_du_professeur(client_admin: TestClient) -> None:
+    from tests.test_cours_classe import CLASSE_A, M, _brancher as brancher_prof
+
+    url = f"/classes/{CLASSE_A}/matieres/{M}/photos/lire"
+    fichier = {"photo": ("page.jpg", JPEG, "image/jpeg")}
+    fake = brancher_prof(client_admin, Lecteur("TITRE : Fractions\nUn partage"))  # type: ignore[arg-type]
+    reponse = client_admin.post(url, files=fichier)
+    assert reponse.json() == {"titre": "Fractions", "texte": "Un partage", "utilisations_restantes": 9}
+    # Le droit sur la matière est vérifié en SQL, avant l'IA.
+    assert fake.rpc_calls == [("reserver_ia_professeur", {"p_classe_id": CLASSE_A, "p_matiere_id": M, "p_limite": 20})]
+
+    fake = brancher_prof(client_admin, Lecteur(IaIndisponibleError("panne")))  # type: ignore[arg-type]
+    assert client_admin.post(url, files=fichier).status_code == 503
+    assert fake.rpc_calls[-1][0] == "annuler_ia_professeur"
+
+    refus = UpstreamError("x", details={"upstream_code": "PT403", "upstream_details": "cahier_non_autorise"})
+    lecteur = Lecteur("x")
+    brancher_prof(client_admin, lecteur, reserver_ia_professeur=refus)  # type: ignore[arg-type]
+    assert client_admin.post(url, files=fichier).status_code == 403
+    assert lecteur.images == []

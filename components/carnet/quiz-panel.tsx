@@ -5,6 +5,7 @@ import { CheckCircle2, Sparkles, Target, Trash2, XCircle } from "lucide-react";
 
 import { petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { ReponseCitee } from "@/components/carnet/reponse-citee";
+import { TexteEnLigne } from "@/components/ui/texte-riche";
 import {
   corrigerQuiz,
   creerQuestion,
@@ -23,6 +24,7 @@ import {
   type Tentative,
   type TypeQuestion,
 } from "@/lib/api/etude";
+import { sansMarques } from "@/lib/texte/riche";
 
 const champ =
   "w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
@@ -397,7 +399,7 @@ function SessionQuiz({
             <li className="rounded-2xl bg-white p-4" key={question.id}>
               <fieldset disabled={resultat !== null}>
                 <legend className="text-sm font-semibold text-slate-900">
-                  {index + 1}. {question.enonce}
+                  {index + 1}. <TexteEnLigne texte={question.enonce} />
                 </legend>
                 {options ? (
                   <div className="mt-2 grid gap-1.5">
@@ -410,7 +412,7 @@ function SessionQuiz({
                           type="radio"
                           value={option.valeur}
                         />
-                        {option.libelle}
+                        <span className="min-w-0"><TexteEnLigne texte={option.libelle} /></span>
                       </label>
                     ))}
                   </div>
@@ -436,9 +438,9 @@ function SessionQuiz({
                     ) : (
                       <XCircle className="h-4 w-4" aria-hidden="true" />
                     )}
-                    {correction.correcte ? "Bonne réponse" : `Réponse attendue : ${correction.reponse_attendue}`}
+                    {correction.correcte ? "Bonne réponse" : <span>Réponse attendue : <TexteEnLigne texte={correction.reponse_attendue} /></span>}
                   </p>
-                  {correction.explication ? <p className="mt-1">{correction.explication}</p> : null}
+                  {correction.explication ? <p className="mt-1"><TexteEnLigne texte={correction.explication} /></p> : null}
                   {!correction.correcte ? (
                     explication?.etat === "ok" ? (
                       <div className="mt-3">
@@ -622,7 +624,7 @@ export function QuizPanel({
                     {LIBELLES_TYPE[question.type]}
                     {question.origine === "ia" ? <BadgeIa /> : null}
                   </p>
-                  <p className="text-sm text-slate-900">{question.enonce}</p>
+                  <p className="text-sm text-slate-900"><TexteEnLigne texte={question.enonce} /></p>
                 </div>
                 {aSupprimer === question.id ? (
                   <span className="flex shrink-0 items-center gap-2 text-sm">
@@ -635,7 +637,7 @@ export function QuizPanel({
                   </span>
                 ) : (
                   <button
-                    aria-label={`Supprimer la question ${question.enonce}`}
+                    aria-label={`Supprimer la question ${sansMarques(question.enonce)}`}
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-700 hover:bg-indigo-50 hover:text-red-800"
                     onClick={() => setASupprimer(question.id)}
                     type="button"

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, PenLine, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 
 import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
+import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchCahier, type Cahier } from "@/lib/api/cahier";
 import {
   enregistrerQuiz,
@@ -555,7 +556,7 @@ function Resultat({ quiz }: { quiz: QuizDetail }) {
           return (
             <li className="rounded-2xl border border-slate-200 p-4 text-sm" key={q.id}>
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="min-w-0 flex-1 basis-60 break-words font-semibold text-slate-900">{q.enonce}</p>
+                <p className="min-w-0 flex-1 basis-60 break-words font-semibold text-slate-900"><TexteEnLigne texte={q.enonce} /></p>
                 {taux === null ? null : (
                   <p className={`flex items-center gap-1 font-semibold ${faible ? "text-red-800" : taux < 75 ? "text-amber-900" : "text-emerald-800"}`}>
                     {taux < 75 ? <AlertTriangle aria-hidden="true" className="h-4 w-4" /> : <CheckCircle2 aria-hidden="true" className="h-4 w-4" />}
@@ -572,11 +573,11 @@ function Resultat({ quiz }: { quiz: QuizDetail }) {
                 </div>
               )}
               <p className="mt-2 break-words text-slate-800">
-                Bonne réponse : <strong>{q.choix[q.bonne - 1]}</strong>
+                Bonne réponse : <strong><TexteEnLigne texte={q.choix[q.bonne - 1]} /></strong>
               </p>
               {pire ? (
                 <p className="break-words text-slate-800">
-                  Erreur la plus fréquente : <strong>{q.choix[pire.i]}</strong> ({pire.n} élève{pire.n > 1 ? "s" : ""})
+                  Erreur la plus fréquente : <strong><TexteEnLigne texte={q.choix[pire.i]} /></strong> ({pire.n} élève{pire.n > 1 ? "s" : ""})
                 </p>
               ) : null}
             </li>

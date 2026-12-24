@@ -1,3 +1,5 @@
+import { sansMarques } from "@/lib/texte/riche";
+
 /** Texte et voix pour la lecture à haute voix, avec la voix déjà présente sur l'appareil. */
 
 // Pas de « lookbehind » ici : les iPhone d'avant iOS 16.4 ne chargeraient plus la page.
@@ -32,7 +34,7 @@ const SYMBOLES: [RegExp, string][] = [
 
 /** Remplace les symboles que les voix sautent ou épellent mal. */
 export function pourLaVoix(texte: string): string {
-  return SYMBOLES.reduce((t, [motif, mot]) => t.replace(motif, mot), texte)
+  return SYMBOLES.reduce((t, [motif, mot]) => t.replace(motif, mot), sansMarques(texte))
     .replace(/\s+/g, " ")
     .replace(/ ([.,])/g, "$1")
     .trim();

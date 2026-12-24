@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Images, RotateCcw, ScanText, Trash2 } from "lucide-react";
 
 import { boutonNeutre, boutonPrincipal, petitNeutre } from "@/components/ui/boutons";
-import { lirePhoto } from "@/lib/api/carnets";
 import { preparerPhoto } from "@/lib/documents/photo";
 
 export const PHOTOS_MAX = 5;
@@ -23,8 +22,17 @@ export function texteDesPages(pages: PagePhoto[]): string {
   return pages.map((p) => p.texte.trim()).join("\n\n");
 }
 
+/** Une page sans texte manquerait au cours sans que la personne le voie. */
+export function photosPretes(pages: PagePhoto[]): boolean {
+  return pages.length > 0 && pages.every((p) => p.etat !== "lecture" && p.texte.trim());
+}
+
 /** Les pages photographiées d'un cours. Tout reste dans la page ouverte : rien n'est gardé. */
-export function usePhotosCours(carnetId: string) {
+export function usePhotosCours(lirePage: (photo: Blob) => Promise<{ titre: string; texte: string }>) {
+  const lecteur = useRef(lirePage);
+  useEffect(() => {
+    lecteur.current = lirePage;
+  });
   const [pages, setPages] = useState<PagePhoto[]>([]);
   const [avis, setAvis] = useState<string | null>(null);
   const prochaine = useRef(0);
@@ -52,7 +60,7 @@ export function usePhotosCours(carnetId: string) {
           // Une photo à la fois en mémoire ; les lectures, elles, avancent ensemble.
           const jpeg = await preparerPhoto(fichier);
           envois.push(
-            lirePhoto(carnetId, jpeg).then(
+            lecteur.current(jpeg).then(
               ({ titre, texte }) => changer(cle, { etat: "lue", titre, texte, erreur: null }),
               echec,
             ),
@@ -63,7 +71,7 @@ export function usePhotosCours(carnetId: string) {
       }
       await Promise.all(envois);
     },
-    [carnetId, changer],
+    [changer],
   );
 
   function ajouter(fichiers: File[]) {
@@ -170,7 +178,15 @@ function Page({
   );
 }
 
-export function PhotosCours({ pages, avis, ajouter, relire, ecrire, retirer }: ReturnType<typeof usePhotosCours>) {
+export function PhotosCours({
+  pages,
+  avis,
+  ajouter,
+  relire,
+  ecrire,
+  retirer,
+  quota,
+}: Omit<ReturnType<typeof usePhotosCours>, "vider"> & { quota: string }) {
   const appareil = useRef<HTMLInputElement>(null);
   const galerie = useRef<HTMLInputElement>(null);
   const plein = pages.length >= PHOTOS_MAX;
@@ -186,7 +202,7 @@ export function PhotosCours({ pages, avis, ajouter, relire, ecrire, retirer }: R
     <div className="space-y-3">
       <p className="max-w-prose text-pretty text-slate-800">
         {pages.length === 0
-          ? "Photographiez votre cahier, une page à la fois, à plat et bien éclairé. GradeTrack recopie le texte."
+          ? "Photographiez le cours, une page à la fois, à plat et bien éclairé. GradeTrack recopie le texte."
           : "Comparez avec votre photo et corrigez si besoin : vos fiches viendront de ce texte."}
       </p>
       {pages.length ? (
@@ -221,8 +237,7 @@ export function PhotosCours({ pages, avis, ajouter, relire, ecrire, retirer }: R
         </div>
       )}
       <p className="max-w-prose text-pretty text-sm text-slate-700">
-        L’IA lit la photo, puis GradeTrack l’oublie : seul le texte est gardé. Cadrez le cours, sans nom ni visage.
-        Chaque photo compte pour une de vos 20 utilisations de l’IA du jour.
+        L’IA lit la photo, puis GradeTrack l’oublie : seul le texte est gardé. Cadrez le cours, sans nom ni visage. {quota}
       </p>
     </div>
   );

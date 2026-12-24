@@ -50,6 +50,20 @@ vi.mock("@/lib/api/carnets", async (importOriginal) => {
   };
 });
 
+vi.mock("@/lib/api/notes", () => ({
+  fetchMatieres: vi.fn(() => Promise.resolve([{ id: "m1", nom: "Physique-Chimie", code: "PHC" }])),
+}));
+vi.mock("@/lib/api/ressources", () => ({
+  fetchRessources: vi.fn(() =>
+    Promise.resolve(
+      [["Dictées", "FRA"], ["PhET", "PHC"]].map(([titre, code]) => ({
+        id: titre, titre, url: `https://example.org/${code}`, categorie: null, description: "Simulations.",
+        matiere_id: null, tags: [], matieres: [code], niveaux: [], feedback_utile: null,
+      })),
+    ),
+  ),
+}));
+
 vi.mock("@/lib/api/etude", () => ({
   creerFiche: vi.fn(),
   fetchFiches: vi.fn(),
@@ -284,6 +298,21 @@ describe("CarnetWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
     expect(await screen.findByText(/n’a pas pu être préparé.*8 fiches et 4 questions/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Voir les fiches" })).toBeTruthy();
+  });
+
+  it("ajoute une ressource du catalogue, celles de la matière d'abord, sans IA", async () => {
+    vi.mocked(fetchCarnet).mockResolvedValue({ ...(await fetchCarnet("c1")), matiere_id: "m1" });
+    vi.mocked(ajouterLien).mockResolvedValue({ ...SOURCE, id: "s9", type: "lien", titre: "PhET", url: "https://example.org/PHC" });
+    render(<CarnetWorkspace carnetId="c1" />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Ressources" }));
+    const liste = await screen.findByRole("list", { name: "Ressources à ajouter" });
+    expect(within(liste).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Ajouter PhET", "Ajouter Dictées"]);
+
+    fireEvent.click(within(liste).getByRole("button", { name: "Ajouter PhET" }));
+    await within(liste).findByText("Ajoutée");
+    expect(ajouterLien).toHaveBeenCalledWith("c1", { titre: "PhET", url: "https://example.org/PHC", note: "Simulations." });
+    expect(screen.getByRole("button", { name: "PhET (Lien)" })).toBeTruthy();
+    expect(genererDepuisSource).not.toHaveBeenCalled();
   });
 
   it("ne génère pas pour un lien sans note, et explique un quota atteint", async () => {

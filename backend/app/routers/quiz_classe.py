@@ -21,13 +21,14 @@ from app.services.rpc_ecole import appeler
 
 router = APIRouter(tags=["quiz de classe"])
 
-GENERATIONS_PAR_JOUR = 10
+# Propositions de quiz, préparations de cours et photos lues, ensemble. Plafond SQL (0049) : 50.
+GENERATIONS_PAR_JOUR = 20
 
 _MESSAGES = {
     "classe_non_geree": "Vous n'avez pas accès à cette classe.",
     "cahier_non_autorise": "Seul le professeur de cette matière crée ses quiz.",
     "annee_close": "L'année de cette classe est close : elle se consulte, mais ne se modifie plus.",
-    "ia_quota_reached": f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} propositions de quiz du jour. "
+    "ia_quota_reached": f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} utilisations de l'IA du jour. "
     "Elles reviennent demain ; vous pouvez écrire les questions vous-même.",
     "quiz_introuvable": "Ce quiz n'existe plus. Actualisez la page.",
     "quiz_invalide": "Quiz invalide : un titre, 1 à 20 questions, et 2 à 5 choix différents par question.",

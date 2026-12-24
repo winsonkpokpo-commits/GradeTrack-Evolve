@@ -13,6 +13,7 @@ import {
   fetchSuggestionsRessources,
   type Ressource,
 } from "@/lib/api/ressources";
+import { ajouterLien, creerCarnet, fetchCarnet, fetchCarnets, type Carnet } from "@/lib/api/carnets";
 import { RessourcesPanel } from "@/components/dashboard/ressources-panel";
 
 vi.mock("@/lib/api/ressources", () => ({
@@ -20,6 +21,20 @@ vi.mock("@/lib/api/ressources", () => ({
   fetchRessources: vi.fn(),
   fetchSuggestionsRessources: vi.fn(),
 }));
+
+vi.mock("@/lib/api/carnets", () => ({
+  ajouterLien: vi.fn(),
+  creerCarnet: vi.fn(),
+  fetchCarnet: vi.fn(),
+  fetchCarnets: vi.fn(),
+}));
+vi.mock("@/lib/api/notes", () => ({
+  fetchMatieres: vi.fn(() => Promise.resolve([{ id: "m-mat", nom: "Mathématiques", code: "MAT" }])),
+}));
+
+const carnet = (id: string, titre: string, matiere_id: string | null): Carnet => ({
+  id, titre, matiere_id, description: null, nb_sources: 0, created_at: null, updated_at: null,
+});
 
 const RESSOURCES: Ressource[] = [
   {
@@ -92,7 +107,7 @@ describe("RessourcesPanel", () => {
     expect(screen.queryByRole("heading", { name: /^Sciences/ })).toBeNull();
   });
 
-  it("propose des ressources pour les matières sous 10/20", async () => {
+  it("propose des ressources par matière", async () => {
     vi.mocked(fetchSuggestionsRessources).mockResolvedValue([
       {
         matiere_id: "matiere-pct",
@@ -135,6 +150,67 @@ describe("RessourcesPanel", () => {
     expect(
       screen.queryByRole("heading", { name: /^Mathématiques/ }),
     ).not.toBeInTheDocument();
+  });
+
+  describe("vers un carnet", () => {
+    const { showModal, close } = HTMLDialogElement.prototype;
+    beforeEach(() => {
+      HTMLDialogElement.prototype.showModal = function () {
+        this.open = true;
+      };
+      HTMLDialogElement.prototype.close = function () {
+        this.open = false;
+        this.dispatchEvent(new Event("close"));
+      };
+      vi.mocked(fetchCarnets).mockResolvedValue([carnet("c-svt", "Cellules", null), carnet("c-mat", "Algèbre", "m-mat")]);
+    });
+    afterEach(() => {
+      cleanup();
+      Object.assign(HTMLDialogElement.prototype, { showModal, close });
+    });
+
+    async function ouvrir() {
+      render(<RessourcesPanel />);
+      fireEvent.click(await screen.findByRole("button", { name: "Ajouter Mathématiques à un carnet" }));
+      await screen.findByRole("button", { name: "Algèbre" });
+      return screen.getByRole("dialog", { name: "Dans quel carnet ?" });
+    }
+
+    it("propose d'abord le carnet de la matière et y range la ressource", async () => {
+      vi.mocked(fetchCarnet).mockResolvedValue({ ...carnet("c-mat", "Algèbre", "m-mat"), sources: [] });
+      const dialogue = await ouvrir();
+      const choix = within(dialogue).getAllByRole("listitem").map((li) => li.textContent);
+      expect(choix).toEqual(["Algèbre", "Cellules", "Nouveau carnet « Mathématiques »"]);
+
+      fireEvent.click(within(dialogue).getByRole("button", { name: "Algèbre" }));
+      const lien = await within(dialogue).findByRole("link", { name: "Ouvrir le carnet" });
+      expect(lien.getAttribute("href")).toBe("/dashboard/carnets/c-mat");
+      expect(ajouterLien).toHaveBeenCalledWith("c-mat", {
+        titre: "Mathématiques", url: "https://example.org/maths", note: "Exercices et révisions.",
+      });
+      fireEvent.click(within(dialogue).getByRole("button", { name: "Fermer" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("n'ajoute pas deux fois la même ressource", async () => {
+      vi.mocked(fetchCarnet).mockResolvedValue({
+        ...carnet("c-mat", "Algèbre", "m-mat"),
+        sources: [{ id: "s", carnet_id: "c-mat", type: "lien", titre: "x", url: "https://example.org/maths/", nb_caracteres: 0, created_at: null }],
+      });
+      fireEvent.click(within(await ouvrir()).getByRole("button", { name: "Algèbre" }));
+      expect(await screen.findByText("Déjà dans « Algèbre »")).toBeTruthy();
+      expect(ajouterLien).not.toHaveBeenCalled();
+    });
+
+    it("crée le carnet une seule fois, même si l'ajout échoue", async () => {
+      vi.mocked(creerCarnet).mockResolvedValue(carnet("c-neuf", "Mathématiques", "m-mat"));
+      vi.mocked(ajouterLien).mockRejectedValueOnce(new Error("Réseau coupé."));
+      const dialogue = await ouvrir();
+      fireEvent.click(within(dialogue).getByRole("button", { name: /Nouveau carnet/ }));
+      expect((await within(dialogue).findByRole("alert")).textContent).toBe("Réseau coupé.");
+      expect(creerCarnet).toHaveBeenCalledWith({ titre: "Mathématiques", matiere_id: "m-mat" });
+      expect(within(dialogue).getByRole("button", { name: "Mathématiques" })).toBeTruthy();
+    });
   });
 
   it("enregistre et affiche le feedback de l'élève", async () => {

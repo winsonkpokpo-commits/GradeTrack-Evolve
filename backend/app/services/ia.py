@@ -191,6 +191,14 @@ def client_ia_depuis_env() -> ClientIa | None:
 
 # ------------------------------------------------------------------- Prompt
 
+# Ces textes sont enregistrés, lus à voix haute et corrigés à la main.
+_SIGNES_SIMPLES = "- Texte simple, sans Markdown ni LaTeX. Formules avec des signes courants : U = R × I, x², √2, (a + b)/2."
+# Ces réponses ne sont qu'affichées : GradeTrack y dessine les formules.
+_FORMULES_DESSINEES = (
+    "- Texte simple, sans titres ni tableaux. Écris chaque formule en LaTeX entre deux $, même courte : "
+    r"$U = R \\times I$, $\\frac{a}{b}$, $x^2$. Dans le JSON, double chaque barre oblique."
+)
+
 SYSTEME = f"""Tu aides des élèves du collège et du lycée au Bénin à réviser.
 À partir du cours fourni, tu écris des fiches de révision et des questions de quiz en français.
 
@@ -201,6 +209,7 @@ Règles :
 - Jusqu'à {FICHES_MAX} fiches et {QUESTIONS_MAX} questions, sur les notions les plus importantes. Moins si le cours est court.
 - Varie les questions : "qcm" (3 ou 4 choix, une seule bonne réponse, recopiée exactement), "vrai_faux" (réponse "vrai" ou "faux"), "reponse_courte" (1 à 3 réponses acceptées, de quelques mots).
 - "passage" est le numéro du passage [P…] qui justifie la fiche ou la question.
+{_SIGNES_SIMPLES}
 
 Réponds avec un seul objet JSON, sans texte autour, de cette forme :
 {{"fiches": [{{"recto": "...", "verso": "...", "passage": 1}}],
@@ -241,13 +250,38 @@ class Generation:
     questions: list[QuestionCreate]
 
 
+# Dans du JSON, « \times » mal échappé se lit « tabulation + imes », et « \sqrt » rend tout illisible.
+# « \nu » et « \ne » restent des retours à la ligne : « u » et « e » commencent souvent une ligne.
+_COMMANDES_AMBIGUES = frozenset(
+    """bar begin beta big bigg binom bmod boxed bullet bot flat forall frac nabla neq neg not notin nearrow
+    rangle rho right rightarrow rightleftharpoons rm tan tau text textbf textit textrm tfrac theta tilde times to
+    top triangle underline underset uparrow upsilon""".split()
+)
+_BARRE = re.compile(r'\\(?:\\|u[0-9a-fA-F]{4}|([A-Za-z]+)|(.))', re.DOTALL)
+
+
+def _proteger_formules(brut: str) -> str:
+    """Double les barres obliques que le modèle a oublié d'échapper dans ses formules."""
+
+    def corriger(m: re.Match[str]) -> str:
+        mot, signe = m.group(1), m.group(2)
+        if mot is not None and (mot in _COMMANDES_AMBIGUES or mot[0] not in "bfnrt"):
+            return "\\" + m.group(0)
+        if signe is not None and signe not in '"/':
+            return "\\" + m.group(0)
+        return m.group(0)
+
+    return _BARRE.sub(corriger, brut)
+
+
 def _extraire_json(texte: str) -> dict[str, Any]:
     texte = re.sub(r"^```(?:json)?\s*|\s*```$", "", texte.strip())
     debut, fin = texte.find("{"), texte.rfind("}")
     if debut == -1 or fin <= debut:
         return {}
     try:
-        donnees = json.loads(texte[debut : fin + 1])
+        # Souple sur les retours à la ligne écrits tels quels dans une valeur.
+        donnees = json.loads(_proteger_formules(texte[debut : fin + 1]), strict=False)
     except json.JSONDecodeError:
         return {}
     return donnees if isinstance(donnees, dict) else {}
@@ -349,7 +383,7 @@ Règles :
 - "termes" : jusqu'à {TERMES_GUIDE_MAX} mots ou formules à connaître, avec une définition courte tirée du cours.
 - "questions" : {QUESTIONS_GUIDE_MAX} questions qu'un élève poserait pour mieux comprendre ce cours, et dont la réponse est dans le cours.
 - "passage" est le numéro du passage [P…] qui justifie le point ou le terme.
-- Texte simple, sans Markdown ni LaTeX.
+{_SIGNES_SIMPLES}
 
 Réponds avec un seul objet JSON, sans texte autour, de cette forme :
 {{"resume": "...",
@@ -420,7 +454,7 @@ def preparer_guide(client: ClientIa, titre: str, passages: list[tuple[str, str]]
 
 QUESTION_MAX = 500
 
-SYSTEME_QUESTION = """Tu aides un élève du collège ou du lycée au Bénin à comprendre SON cours.
+SYSTEME_QUESTION = f"""Tu aides un élève du collège ou du lycée au Bénin à comprendre SON cours.
 Tu réponds en français, simplement, en t'appuyant UNIQUEMENT sur les passages fournis.
 
 Règles :
@@ -429,6 +463,7 @@ Règles :
 - Après chaque phrase qui s'appuie sur un passage, cite-le avec son numéro entre crochets, par exemple [P2].
 - Si les passages ne permettent pas de répondre, dis-le en une phrase et mets "trouve" à false.
 - Réponse courte : 2 à 6 phrases, avec un exemple du cours si utile. Vouvoie l'élève.
+{_FORMULES_DESSINEES}
 - C'est une conversation : si le message renvoie à ce qui précède (« plus simple », « et pourquoi ? »), \
 comprends-le grâce à la CONVERSATION. Celle-ci n'est pas une source : seuls les passages le sont.
 - « Plus simple » : reprends la même idée avec des mots de tous les jours et des phrases courtes, sans répéter ta réponse.
@@ -441,7 +476,7 @@ le passage cité, puis pose une nouvelle question différente et mets "interroge
 donne un indice sans la réponse et garde "interroge" à true. S'il veut arrêter ou change de sujet, n'interroge plus.
 
 Réponds avec un seul objet JSON, sans texte autour :
-{"trouve": true, "interroge": false, "reponse": "... [P1] ..."}"""
+{{"trouve": true, "interroge": false, "reponse": "... [P1] ..."}}"""
 
 # Une ancienne réponse sert à comprendre la suite, pas à être relue en entier.
 _ECHANGE_MAX = 1200
@@ -471,7 +506,8 @@ class ReponseCours:
     interroge: bool = False
 
 
-_CITATION = re.compile(r"\[\s*P?\s*(\d{1,3})\s*\]", re.IGNORECASE)
+# « \sqrt[3] » est une racine cubique, pas un renvoi au passage 3.
+_CITATION = re.compile(r"(?<!\\sqrt)\[\s*P?\s*(\d{1,3})\s*\]", re.IGNORECASE)
 
 
 def analyser_reponse_question(texte: str, nb_passages: int) -> ReponseCours | None:
@@ -514,7 +550,7 @@ def repondre(
 
 # ------------------------------------------------- Tutorat adaptatif (AI-4)
 
-SYSTEME_ERREUR = """Tu es un tuteur bienveillant pour un élève du collège ou du lycée au Bénin.
+SYSTEME_ERREUR = f"""Tu es un tuteur bienveillant pour un élève du collège ou du lycée au Bénin.
 L'élève s'est trompé à une question de quiz sur SON cours. Explique-lui son erreur en français, simplement.
 
 Règles :
@@ -525,9 +561,10 @@ Règles :
 - Après chaque phrase qui s'appuie sur un passage, cite-le avec son numéro entre crochets, par exemple [P2].
 - Si les passages ne permettent pas d'expliquer, dis-le en une phrase et mets "trouve" à false.
 - 3 à 6 phrases, sur un ton encourageant, en vouvoyant l'élève.
+{_FORMULES_DESSINEES}
 
 Réponds avec un seul objet JSON, sans texte autour :
-{"trouve": true, "reponse": "... [P1] ..."}"""
+{{"trouve": true, "reponse": "... [P1] ..."}}"""
 
 
 def construire_message_erreur(
@@ -568,6 +605,7 @@ Règles :
 - Varie les types : "qcm" (3 ou 4 choix, une seule bonne réponse, recopiée exactement), "vrai_faux" (réponse "vrai" ou "faux"), "reponse_courte" (1 à 3 réponses acceptées, de quelques mots).
 - Donne une explication courte pour chaque question.
 - "passage" est le numéro du passage [P…] qui justifie la question.
+{_SIGNES_SIMPLES}
 
 Réponds avec un seul objet JSON, sans texte autour, de cette forme :
 {{"questions": [
@@ -607,6 +645,7 @@ Règles :
 - Deux types seulement : "qcm" (4 choix, une seule bonne réponse, recopiée exactement ; les mauvais choix sont des erreurs fréquentes d'élèves) et "vrai_faux" (réponse "vrai" ou "faux").
 - Varie la place de la bonne réponse.
 - Une explication courte pour chaque question.
+{_SIGNES_SIMPLES}
 
 Réponds avec un seul objet JSON, sans texte autour, de cette forme :
 {{"questions": [

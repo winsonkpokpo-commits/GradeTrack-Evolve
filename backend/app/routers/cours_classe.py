@@ -17,12 +17,12 @@ from app.core.errors import AppError, UpstreamError
 from app.db.rest_client import SupabaseRestClient
 from app.dependencies.auth import CurrentUserId, DataClient
 from app.routers.carnet import lire_texte_pdf
-from app.routers.generation import ClientIaDep
+from app.routers.generation import PHOTO_ILLISIBLE, ClientIaDep, lire_jpeg
 from app.routers.quiz_classe import GENERATIONS_PAR_JOUR
-from app.schemas.etude import FicheContenu, QuestionContenu
+from app.schemas.etude import FicheContenu, PhotoLueRead, QuestionContenu
 from app.services.carnet import decouper_en_passages
 from app.services.carnet_acces import MESSAGES_LIMITES
-from app.services.ia import ClientIa, Generation, IaIndisponibleError, generer, preparer_guide
+from app.services.ia import ClientIa, Generation, IaIndisponibleError, generer, lire_photo, preparer_guide
 from app.services.rpc_ecole import appeler
 
 router = APIRouter(tags=["cours partagés"])
@@ -38,7 +38,7 @@ _MESSAGES = MESSAGES_LIMITES | {
     "cours_non_prepare": "Ce cours n'est pas encore préparé.",
     "cours_invalide": "Cours trop long ou incomplet : gardez un résumé et raccourcissez les textes.",
     "eleve_seulement": "Seul un élève ajoute un cours à son carnet.",
-    "ia_quota_reached": f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} préparations du jour. Elles reviennent demain.",
+    "ia_quota_reached": f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} utilisations de l'IA du jour. Elles reviennent demain.",
 }
 
 
@@ -148,6 +148,18 @@ def _enregistrer(
     )
 
 
+def _reserver(client: SupabaseRestClient, classe_id: object, matiere_id: object) -> int:
+    """Compte une utilisation ; refuse aussi qui n'enseigne pas cette matière à cette classe."""
+    return int(
+        appeler(
+            client,
+            "reserver_ia_professeur",
+            {"p_classe_id": str(classe_id), "p_matiere_id": str(matiere_id), "p_limite": GENERATIONS_PAR_JOUR},
+            _MESSAGES,
+        )
+    )
+
+
 @router.get("/documents-classe/{document_id}/cours", response_model=CoursRead, summary="Relire un cours partagé")
 def lire(document_id: UUID, client: DataClient, current_user_id: CurrentUserId) -> CoursRead:
     return CoursRead.model_validate(_lire(client, document_id))
@@ -168,16 +180,7 @@ def preparer(
     passages = decouper_en_passages(str(document.get("contenu") or ""))
     if not passages:
         raise HTTPException(status_code=422, detail=_MESSAGES["cours_sans_texte"])
-    appeler(
-        client,
-        "reserver_ia_professeur",
-        {
-            "p_classe_id": document["classe_id"],
-            "p_matiere_id": document["matiere_id"],
-            "p_limite": GENERATIONS_PAR_JOUR,
-        },
-        _MESSAGES,
-    )
+    _reserver(client, document["classe_id"], document["matiere_id"])
     try:
         cours = _preparer(client_ia, str(document["titre"]), passages)
         _enregistrer(client, document_id, cours, passages)
@@ -221,3 +224,30 @@ def ajouter_au_carnet(document_id: UUID, client: DataClient, current_user_id: Cu
 async def texte_pdf(current_user_id: CurrentUserId, fichier: UploadFile = File(...)) -> TextePdfRead:
     texte = (await lire_texte_pdf(fichier)).strip()
     return TextePdfRead(texte=texte[:TEXTE_COURS_MAX], coupe=len(texte) > TEXTE_COURS_MAX)
+
+
+@router.post(
+    "/classes/{classe_id}/matieres/{matiere_id}/photos/lire",
+    response_model=PhotoLueRead,
+    summary="Recopier le texte d'une photo de cours (IA) ; la photo n'est jamais gardée",
+)
+def lire_photo_professeur(
+    classe_id: UUID,
+    matiere_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    client_ia: ClientIaDep,
+    photo: UploadFile = File(...),
+) -> PhotoLueRead:
+    if client_ia is None:
+        raise IaIndisponibleError("La lecture des photos n'est pas encore activée sur ce serveur.")
+    jpeg = lire_jpeg(photo)
+    restantes = _reserver(client, classe_id, matiere_id)
+    try:
+        page = lire_photo(client_ia, jpeg)
+    except AppError:
+        appeler(client, "annuler_ia_professeur", {}, _MESSAGES)
+        raise
+    if page is None:
+        raise HTTPException(status_code=422, detail=PHOTO_ILLISIBLE)
+    return PhotoLueRead(titre=page.titre, texte=page.texte, utilisations_restantes=restantes)

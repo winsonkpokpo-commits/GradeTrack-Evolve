@@ -155,6 +155,16 @@ def generer_depuis_source(
 
 # L'appareil réduit la photo avant l'envoi : bien au-delà, ce n'est pas la nôtre.
 _PHOTO_MAX = 3 * 1024 * 1024
+PHOTO_ILLISIBLE = "Aucun cours lisible sur cette photo. Reprenez-la de plus près, à plat et bien éclairée."
+
+
+def lire_jpeg(photo: UploadFile) -> bytes:
+    jpeg = photo.file.read(_PHOTO_MAX + 1)
+    if len(jpeg) > _PHOTO_MAX:
+        raise HTTPException(status_code=413, detail="Cette photo est trop lourde.")
+    if not jpeg.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(status_code=422, detail="Ce fichier n'est pas une photo lisible.")
+    return jpeg
 
 
 @router.post(
@@ -173,12 +183,7 @@ def lire_photo_cours(
         raise IaIndisponibleError("La lecture des photos n'est pas encore activée sur ce serveur.")
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
     carnet_ou_404(client, carnet_id, eleve_id)
-    jpeg = photo.file.read(_PHOTO_MAX + 1)
-    if len(jpeg) > _PHOTO_MAX:
-        raise HTTPException(status_code=413, detail="Cette photo est trop lourde.")
-    if not jpeg.startswith(b"\xff\xd8\xff"):
-        raise HTTPException(status_code=422, detail="Ce fichier n'est pas une photo lisible.")
-
+    jpeg = lire_jpeg(photo)
     restantes = _reserver(client)
     try:
         page = lire_photo(client_ia, jpeg)
@@ -187,10 +192,7 @@ def lire_photo_cours(
         raise
     if page is None:
         # L'IA a travaillé : l'utilisation reste comptée, sinon les essais seraient sans fin.
-        raise HTTPException(
-            status_code=422,
-            detail="Aucun cours lisible sur cette photo. Reprenez-la de plus près, à plat et bien éclairée.",
-        )
+        raise HTTPException(status_code=422, detail=PHOTO_ILLISIBLE)
     return PhotoLueRead(titre=page.titre, texte=page.texte, utilisations_restantes=restantes)
 
 

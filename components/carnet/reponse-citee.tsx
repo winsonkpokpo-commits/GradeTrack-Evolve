@@ -1,3 +1,4 @@
+import { TexteRiche } from "@/components/ui/texte-riche";
 import { segmentsReponse, type Citation, type ReponseCarnet } from "@/lib/api/etude";
 
 /** Réponse de l'IA où chaque renvoi `[n]` ouvre le passage cité. */
@@ -14,8 +15,9 @@ export function ReponseCitee({
         reponse.trouve ? "bg-white text-slate-900" : "bg-amber-50 text-amber-900"
       }`}
     >
-      <p className="whitespace-pre-line">
-        {segmentsReponse(reponse.reponse, reponse.citations).map((segment, index) =>
+      <TexteRiche
+        texte={reponse.reponse}
+        feuille={(texte) => segmentsReponse(texte, reponse.citations).map((segment, index) =>
           "texte" in segment ? (
             <span key={index}>{segment.texte}</span>
           ) : onCitation ? (
@@ -34,7 +36,7 @@ export function ReponseCitee({
             </span>
           ),
         )}
-      </p>
+      />
       {reponse.citations.length > 0 ? (
         <ol aria-label="Passages du cours" className="mt-3 flex flex-wrap gap-2 text-sm">
           {reponse.citations.map((citation) => (

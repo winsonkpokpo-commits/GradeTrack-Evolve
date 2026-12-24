@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronRight, Trophy, XCircle } from "lucide-react";
 
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
+import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchMesQuiz, ouvrirQuiz, rendreQuiz, type Copie, type MonQuiz } from "@/lib/api/quiz-classe";
 
 const principal =
@@ -151,7 +152,7 @@ function Passage({
         <progress className="mt-2 block w-full" max={copie.questions.length} value={numero + 1} />
       </label>
       <h3 className="text-xl font-semibold text-slate-900 focus:outline-none" id="quiz-question" ref={titre} tabIndex={-1}>
-        {question.enonce}
+        <TexteEnLigne texte={question.enonce} />
       </h3>
       <div aria-labelledby="quiz-question" className="grid gap-3 sm:grid-cols-2" role="group">
         {question.choix.map((c, i) => (
@@ -163,7 +164,7 @@ function Passage({
             type="button"
           >
             <Lettre choisie={reponses[question.id] === i + 1} n={i} />
-            {c}
+            <span className="min-w-0"><TexteEnLigne texte={c} /></span>
           </button>
         ))}
       </div>
@@ -231,14 +232,14 @@ function Correction({ copie, onFermer }: { copie: Copie; onFermer: () => void })
             <li className={`flex gap-3 rounded-xl border-l-4 p-3 text-sm ${juste ? "border-emerald-700 bg-emerald-50" : "border-red-800 bg-red-50"}`} key={q.id}>
               <Icone aria-hidden="true" className={`h-6 w-6 shrink-0 ${juste ? "text-emerald-700" : "text-red-800"}`} />
               <div className="min-w-0 space-y-1 break-words text-slate-900">
-                <p className="font-semibold">{q.enonce}</p>
+                <p className="font-semibold"><TexteEnLigne texte={q.enonce} /></p>
                 {juste ? null : (
-                  <p>Votre réponse, fausse : {q.reponse ? q.choix[q.reponse - 1] : "aucune"}</p>
+                  <p>Votre réponse, fausse : <TexteEnLigne texte={q.reponse ? q.choix[q.reponse - 1] : "aucune"} /></p>
                 )}
                 <p>
-                  {juste ? "Juste" : "Bonne réponse"} : <strong>{q.bonne ? q.choix[q.bonne - 1] : ""}</strong>
+                  {juste ? "Juste" : "Bonne réponse"} : <strong><TexteEnLigne texte={q.bonne ? q.choix[q.bonne - 1] : ""} /></strong>
                 </p>
-                {q.explication ? <p className="text-slate-800">{q.explication}</p> : null}
+                {q.explication ? <p className="text-slate-800"><TexteEnLigne texte={q.explication} /></p> : null}
               </div>
             </li>
           );

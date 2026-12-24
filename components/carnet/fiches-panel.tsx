@@ -6,6 +6,7 @@ import { Target, Trash2 } from "lucide-react";
 import { BarreLecture, BoutonEcouter, enLecture, useSuivreLecture } from "@/components/carnet/lecteur-audio";
 import { boutonAction, petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { ReviewSession } from "@/components/revision/review-session";
+import { TexteEnLigne } from "@/components/ui/texte-riche";
 import {
   creerFiche,
   fetchFiches,
@@ -17,6 +18,7 @@ import {
   type QuestionQuiz,
 } from "@/lib/api/etude";
 import { useLecture, type Morceau } from "@/lib/audio/use-lecture";
+import { sansMarques } from "@/lib/texte/riche";
 
 const champ =
   "w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
@@ -204,7 +206,7 @@ export function FichesPanel({
             {pointsFaibles.map((point) => (
               <li className="rounded-xl bg-white p-3 text-sm text-slate-800" key={point.fiche_id}>
                 <p className="font-medium" id={`point-faible-${point.fiche_id}`}>
-                  {point.recto}
+                  <TexteEnLigne texte={point.recto} />
                 </p>
                 <p className="mt-1 text-sm text-slate-700">
                   Ratée {point.nb_echecs} fois sur {point.nb_revisions} révision{point.nb_revisions > 1 ? "s" : ""}
@@ -325,10 +327,10 @@ export function FichesPanel({
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900">
-                    {fiche.recto}
+                    <TexteEnLigne texte={fiche.recto} />
                     {fiche.origine === "ia" ? <BadgeIa /> : null}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-sm text-slate-700">{fiche.verso}</p>
+                  <p className="mt-0.5 line-clamp-2 text-sm text-slate-700">{sansMarques(fiche.verso)}</p>
                   <p className="mt-1 text-sm text-slate-700">
                     Boîte {fiche.boite} sur 5, {libelleProchaine(fiche.prochaine_revision)}
                   </p>
@@ -344,7 +346,7 @@ export function FichesPanel({
                   </span>
                 ) : (
                   <button
-                    aria-label={`Supprimer la fiche ${fiche.recto}`}
+                    aria-label={`Supprimer la fiche ${sansMarques(fiche.recto)}`}
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-700 hover:bg-indigo-50 hover:text-red-800"
                     onClick={() => setASupprimer(fiche.id)}
                     type="button"

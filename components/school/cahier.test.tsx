@@ -15,8 +15,9 @@ vi.mock("@/lib/api/carnets");
 vi.mock("@/lib/api/cours", async (original) => ({
   ...(await original<typeof import("@/lib/api/cours")>()),
   fetchCours: vi.fn(), preparerCours: vi.fn(), corrigerCours: vi.fn(), envoyerCours: vi.fn(), recupererCours: vi.fn(),
-  lirePdfCours: vi.fn(),
+  lirePdfCours: vi.fn(), lirePhotoCours: vi.fn(),
 }));
+vi.mock("@/lib/documents/photo", () => ({ preparerPhoto: (f: File) => Promise.resolve(f) }));
 
 const cahier = (plus: Partial<api.Cahier> = {}): api.Cahier => ({
   matieres: [{ matiere_id: "m1", nom: "Maths" }],
@@ -143,6 +144,26 @@ describe("Cours préparé par l'IA", () => {
     expect(await screen.findByText("Envoyé")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cahier de texte" }));
     expect(await screen.findByText("Documents de la classe")).toBeInTheDocument();
+  });
+
+  it("lit les photos du cours, donne le titre et prépare", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
+    vi.mocked(api.fetchCahier).mockResolvedValue(cahier());
+    vi.mocked(api.ajouterDocument).mockResolvedValue({ id: "d1" });
+    vi.mocked(cours.lirePhotoCours).mockResolvedValue({ titre: "Fractions", texte: "Un partage" });
+    vi.mocked(cours.fetchCours).mockResolvedValue(lu({ cours: contenu }));
+    render(<CahierPanel classeId="c1" />);
+    fireEvent.click(await screen.findByText("Partager un document"));
+    const partager = screen.getByRole("button", { name: "Partager avec la classe" });
+    expect(partager).toBeDisabled();
+    const photo = new File(["x"], "1.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByLabelText("Choisir des photos"), { target: { files: [photo] } });
+    expect(await screen.findByLabelText("Texte de la page 1")).toHaveValue("Un partage");
+    expect(cours.lirePhotoCours).toHaveBeenCalledWith("c1", "m1", photo);
+    expect(screen.getByLabelText("Titre")).toHaveValue("Fractions");
+    fireEvent.click(partager);
+    expect(await screen.findByText("Un partage.")).toBeInTheDocument();
+    expect(api.ajouterDocument).toHaveBeenCalledWith("c1", { matiere_id: "m1", titre: "Fractions", url: null, contenu: "Un partage" });
   });
 
   it("ne prépare rien si la case est décochée ; garde la page en cas de panne", async () => {

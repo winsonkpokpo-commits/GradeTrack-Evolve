@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Layers, NotebookPen, RotateCcw } from "lucide-react";
 
 import { boutonAction, boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
+import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchRevisions, reviserFiche, type FicheAReviser, type ResultatRevision } from "@/lib/api/etude";
 
 function messageErreur(erreur: unknown): string {
@@ -121,7 +122,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
             )}
           </div>
           <div className="grid min-h-64 content-between gap-8 rounded-3xl bg-indigo-900 p-6 text-white sm:p-10">
-            <p className="whitespace-pre-line break-words font-titre text-2xl font-bold sm:text-4xl">{fiche.recto}</p>
+            <p className="whitespace-pre-line break-words font-titre text-2xl font-bold sm:text-4xl"><TexteEnLigne texte={fiche.recto} /></p>
             <div>
               {/* Plus la fiche est sue, plus elle monte et plus elle revient tard. */}
               <div aria-hidden="true" className="flex gap-1.5">
@@ -135,7 +136,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
           {reponseVisible ? (
             <>
               <div aria-label="Réponse" className="whitespace-pre-line break-words rounded-3xl bg-sauge p-6 text-lg leading-8 sm:px-10" role="group">
-                {fiche.verso}
+                <TexteEnLigne texte={fiche.verso} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <button className={`${boutonNeutre} min-h-14 !text-base`} disabled={envoi} onClick={() => void noter("rate")} type="button">

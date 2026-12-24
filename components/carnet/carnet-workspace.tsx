@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpenText, Camera, ExternalLink, FileText, FileUp, Layers, Link2, ListChecks, MessageCircleQuestion, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, BookOpenText, Compass, Camera, ExternalLink, FileText, FileUp, Layers, Link2, ListChecks, MessageCircleQuestion, Search, Sparkles, Trash2, X } from "lucide-react";
 
 import { Onglets, type Onglet as DefinitionOnglet } from "@/components/ui/onglets";
 import { boutonErreur, boutonNuit, petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
@@ -12,8 +12,10 @@ import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel"
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { GuidePanel } from "@/components/carnet/guide-panel";
 import { PdfDeSource } from "@/components/carnet/lecteur-pdf";
-import { PhotosCours, texteDesPages, usePhotosCours } from "@/components/carnet/photos-cours";
+import { RessourcesDuCarnet } from "@/components/carnet/ressources-du-carnet";
+import { PhotosCours, photosPretes, texteDesPages, usePhotosCours } from "@/components/carnet/photos-cours";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
+import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchGuides, genererDepuisSource, genererGuide, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
 import {
   ajouterLien,
@@ -21,6 +23,7 @@ import {
   ajouterTexte,
   fetchCarnet,
   fetchSource,
+  lirePhoto,
   rechercherCarnet,
   segmentsExtrait,
   supprimerCarnet,
@@ -37,9 +40,9 @@ const LIBELLES_TYPE: Record<TypeSource, string> = { texte: "Texte", lien: "Lien"
 const ICONES_TYPE = { texte: FileText, lien: Link2, pdf: FileUp } as const;
 
 /** Une photo entre dans le carnet comme un texte : l'image n'est jamais gardée. */
-type ModeAjout = TypeSource | "photo";
-const LIBELLES_MODE: Record<ModeAjout, string> = { photo: "Photo", ...LIBELLES_TYPE };
-const ICONES_MODE = { photo: Camera, ...ICONES_TYPE } as const;
+type ModeAjout = TypeSource | "photo" | "ressource";
+const LIBELLES_MODE: Record<ModeAjout, string> = { photo: "Photo", ...LIBELLES_TYPE, ressource: "Ressources" };
+const ICONES_MODE = { photo: Camera, ...ICONES_TYPE, ressource: Compass } as const;
 
 const champ =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
@@ -66,9 +69,13 @@ function Extrait({ texte }: { texte: string }) {
 
 function AjoutSource({
   carnetId,
+  matiereId,
+  sources,
   onAjout,
 }: {
   carnetId: string;
+  matiereId: string | null;
+  sources: SourceCarnet[];
   onAjout: (source: SourceCarnet, generer: boolean) => void;
 }) {
   const [onglet, setOnglet] = useState<ModeAjout>("photo");
@@ -80,10 +87,8 @@ function AjoutSource({
   const [erreur, setErreur] = useState<string | null>(null);
   const [generer, setGenerer] = useState(true);
   const champFichier = useRef<HTMLInputElement>(null);
-  const photos = usePhotosCours(carnetId);
+  const photos = usePhotosCours((photo) => lirePhoto(carnetId, photo));
   const titrePhotos = photos.pages.find((p) => p.titre)?.titre;
-  // Une page sans texte manquerait au cours sans que l'élève le voie.
-  const photosPretes = photos.pages.length > 0 && photos.pages.every((p) => p.etat !== "lecture" && p.texte.trim());
 
   function reinitialiser() {
     setTitre("");
@@ -161,8 +166,16 @@ function AjoutSource({
         })}
       </div>
 
+      {onglet === "ressource" ? (
+        <RessourcesDuCarnet
+          carnetId={carnetId}
+          matiereId={matiereId}
+          onAjout={(source) => onAjout(source, false)}
+          sources={sources}
+        />
+      ) : (
       <form className="mt-4 space-y-3" onSubmit={(event) => void envoyer(event)}>
-        {onglet === "photo" ? <PhotosCours {...photos} /> : null}
+        {onglet === "photo" ? <PhotosCours {...photos} quota="Chaque photo compte pour une de vos 20 utilisations de l’IA du jour." /> : null}
         <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
           <span>{onglet === "pdf" || onglet === "photo" ? "Titre (facultatif)" : "Titre"}</span>
           <input
@@ -242,12 +255,13 @@ function AjoutSource({
         </label>
         <button
           className="min-h-11 rounded-xl bg-indigo-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-          disabled={envoi || (onglet === "photo" && !photosPretes)}
+          disabled={envoi || (onglet === "photo" && !photosPretes(photos.pages))}
           type="submit"
         >
           {envoi ? "Ajout en cours…" : "Ajouter au carnet"}
         </button>
       </form>
+      )}
     </section>
   );
 }
@@ -675,7 +689,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         </section>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="space-y-6">
           <section aria-labelledby="titre-sources" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
             <h2 className="text-2xl font-bold" id="titre-sources">
@@ -731,6 +745,8 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           </section>
           <AjoutSource
             carnetId={carnetId}
+            matiereId={carnet.matiere_id}
+            sources={carnet.sources}
             onAjout={(source, generer) => {
               setCarnet((actuel) =>
                 actuel
@@ -805,7 +821,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                     <span className="mb-1 block text-xs font-semibold text-slate-600">
                       Passage {passage.ordre}
                     </span>
-                    {passage.texte}
+                    <TexteEnLigne texte={passage.texte} />
                     <button
                       className={`mt-2 !flex ${petitAction}`}
                       onClick={() => {

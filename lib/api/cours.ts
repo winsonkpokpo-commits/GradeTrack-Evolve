@@ -51,6 +51,16 @@ export const envoyerCours = (documentId: string) =>
 export const recupererCours = (documentId: string) =>
   appelApi<{ carnet_id: string }>(`${base(documentId)}/carnet`, { method: "POST" });
 
+/** Recopie une page photographiée ; la photo n'est pas gardée. */
+export function lirePhotoCours(classeId: string, matiereId: string, photo: Blob): Promise<{ titre: string; texte: string }> {
+  const corps = new FormData();
+  corps.set("photo", photo, "page.jpg");
+  return appelApi(`/classes/${encodeURIComponent(classeId)}/matieres/${encodeURIComponent(matiereId)}/photos/lire`, {
+    method: "POST",
+    body: corps,
+  });
+}
+
 /** Texte d'un PDF ; le fichier n'est pas gardé. */
 export function lirePdfCours(fichier: File): Promise<{ texte: string; coupe: boolean }> {
   const corps = new FormData();
