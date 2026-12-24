@@ -474,11 +474,20 @@ Règles :
 - "notions" : 2 à {NOTIONS_CARTE_MAX} notions par branche. Une notion n'apparaît qu'une fois dans la carte.
 - Chaque "titre" est très court : 1 à 5 mots, jamais une phrase.
 - "explication" : 1 ou 2 phrases simples qui expliquent la notion à partir du cours.
+- "formule" : la formule principale de la notion en LaTeX, sans $, par exemple "\\\\frac{{a}}{{b}}". Mets null si la notion n'a pas de formule. Ne la répète pas dans "titre".
 - "passage" est le numéro du passage [P…] qui justifie la notion.
-{_SIGNES_SIMPLES}
+{_FORMULES_DESSINEES}
 
 Réponds avec un seul objet JSON, sans texte autour, de cette forme :
-{{"branches": [{{"titre": "...", "notions": [{{"titre": "...", "explication": "...", "passage": 1}}]}}]}}"""
+{{"branches": [{{"titre": "...", "notions": [{{"titre": "...", "formule": null, "explication": "...", "passage": 1}}]}}]}}"""
+
+
+def _formule(valeur: Any) -> str | None:
+    """Formule sans ses délimiteurs ; une formule inutilisable ne fait pas perdre la notion."""
+    if not isinstance(valeur, str):
+        return None
+    texte = re.sub(r"^(?:\$\$?|\\\[|\\\()|(?:\$\$?|\\\]|\\\))$", "", valeur.strip()).strip()
+    return texte if 0 < len(texte) <= 300 and "$" not in texte else None
 
 
 def analyser_carte(texte: str, passage_ids: list[str], *, partiel: bool = False) -> CarteContenu | None:
@@ -496,6 +505,7 @@ def analyser_carte(texte: str, passage_ids: list[str], *, partiel: bool = False)
                 notion = NotionCarte(
                     titre=brute.get("titre"),
                     explication=brute.get("explication"),
+                    formule=_formule(brute.get("formule")),
                     passage_id=_passage(brute, passage_ids),
                 )
             except ValidationError:

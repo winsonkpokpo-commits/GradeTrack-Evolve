@@ -184,7 +184,13 @@ export function genererGuide(carnetId: string, sourceId: string): Promise<GuideC
   return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/guide`, { method: "POST" });
 }
 
-export type NotionCarte = { titre: string; explication: string; passage_id: string | null };
+export type NotionCarte = {
+  titre: string;
+  explication: string;
+  /** LaTeX sans délimiteurs. */
+  formule?: string | null;
+  passage_id: string | null;
+};
 export type BrancheCarte = { titre: string; notions: NotionCarte[] };
 export type CarteMentale = { source_id: string; branches: BrancheCarte[]; partiel: boolean };
 

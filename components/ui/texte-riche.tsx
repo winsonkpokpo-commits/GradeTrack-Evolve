@@ -14,12 +14,16 @@ function rendre(noeuds: Noeud[], feuille: Feuille): ReactNode {
     if (noeud.type === "texte") return <Fragment key={n}>{feuille(noeud.texte)}</Fragment>;
     if (noeud.type === "gras") return <strong key={n}>{rendre(noeud.enfants, feuille)}</strong>;
     if (noeud.type === "italique") return <em key={n}>{rendre(noeud.enfants, feuille)}</em>;
-    return (
-      <Suspense fallback={<FormuleEnClair {...noeud.formule} />} key={n}>
-        <FormuleDessinee {...noeud.formule} />
-      </Suspense>
-    );
+    return <FormuleSeule key={n} {...noeud.formule} />;
   });
+}
+
+export function FormuleSeule(formule: Formule) {
+  return (
+    <Suspense fallback={<FormuleEnClair {...formule} />}>
+      <FormuleDessinee {...formule} />
+    </Suspense>
+  );
 }
 
 /** Gras et formules, sans blocs : dans un titre, un bouton, un choix de quiz. */

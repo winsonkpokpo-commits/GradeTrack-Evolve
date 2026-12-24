@@ -113,6 +113,42 @@ def test_carte_sans_ia_ni_compte(
     assert client_anonyme.get(f"/carnets/{CARNET_A}/cartes").status_code == 401
 
 
+@pytest.mark.parametrize(
+    ("brute", "attendue"),
+    [
+        (r"\frac{a}{b}", r"\frac{a}{b}"),
+        (r"$U = R \times I$", r"U = R \times I"),
+        (r"$$\sqrt{2}$$", r"\sqrt{2}"),
+        (r"\[x^2\]", "x^2"),
+        (r"\left(x\right)", r"\left(x\right)"),
+        ("$a$ et $b$", None),
+        ("  ", None),
+        (None, None),
+        (4, None),
+        ("x" * 301, None),
+    ],
+)
+def test_formule_d_une_notion(brute: object, attendue: str | None) -> None:
+    branches = [{"titre": t, "notions": [_notion(t + "1") | {"formule": brute}]} for t in "AB"]
+    carte = ia.analyser_carte(json.dumps({"branches": branches}), [P1])
+    assert carte is not None
+    assert [n.formule for b in carte.branches for n in b.notions] == [attendue] * 2
+
+
+def test_consigne_en_latex() -> None:
+    assert '"\\\\frac{a}{b}"' in ia.SYSTEME_CARTE and "sans Markdown ni LaTeX" not in ia.SYSTEME_CARTE
+    assert '"formule": null' in ia.SYSTEME_CARTE and "{{" not in ia.SYSTEME_CARTE
+
+
+def test_une_carte_sans_formule_reste_lisible(client_eleve_a: TestClient, base: FakeQuotaClient) -> None:  # noqa: F811
+    client = _brancher(client_eleve_a, base, FausseIa(json.dumps(CARTE)))
+    client.post(_url())
+    for branche in base._tables["carnet_carte"][0]["branches"]:
+        for notion in branche["notions"]:
+            del notion["formule"]  # enregistrée avant l'arrivée des formules
+    assert client.get(f"/carnets/{CARNET_A}/cartes").json()[0]["branches"][0]["notions"][0]["formule"] is None
+
+
 def test_la_carte_reste_lisible() -> None:
     longue = {"branches": [{"titre": f"B{b}", "notions": [_notion(f"{b}-{n}") for n in range(9)]} for b in range(9)]}
     carte = ia.preparer_carte(FausseIa(json.dumps(longue)), "Long", [(P1, "a" * 4000)] * 11)

@@ -258,15 +258,18 @@ class GuideRead(GuideContenu):
 class NotionCarte(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    titre: str = Field(min_length=1, max_length=100)
-    explication: str = Field(min_length=1, max_length=500)
+    # Assez long pour des formules en LaTeX.
+    titre: str = Field(min_length=1, max_length=200)
+    explication: str = Field(min_length=1, max_length=800)
+    # LaTeX sans délimiteurs, dessiné en grand sous le titre ; absent des cartes sans formule.
+    formule: str | None = Field(default=None, max_length=300)
     passage_id: UUID | None = None
 
 
 class BrancheCarte(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    titre: str = Field(min_length=1, max_length=100)
+    titre: str = Field(min_length=1, max_length=200)
     notions: list[NotionCarte] = Field(min_length=1)
 
 

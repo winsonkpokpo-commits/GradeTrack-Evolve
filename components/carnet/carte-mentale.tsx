@@ -5,7 +5,7 @@ import { BookOpenText, ChevronDown, MessageCircleQuestion } from "lucide-react";
 
 import styles from "@/components/carnet/carte-mentale.module.css";
 import { petitAction, petitNeutre } from "@/components/ui/boutons";
-import { TexteEnLigne } from "@/components/ui/texte-riche";
+import { FormuleSeule, TexteEnLigne } from "@/components/ui/texte-riche";
 import type { BrancheCarte, CarteMentale as Carte, NotionCarte } from "@/lib/api/etude";
 import { sansMarques } from "@/lib/texte/riche";
 
@@ -34,8 +34,13 @@ function Notion({ notion, onPassage, onQuestion }: { notion: NotionCarte } & Act
           </span>
           <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${ouverte ? "rotate-180" : ""}`} />
         </button>
+        {notion.formule ? (
+          <div className="mx-2 mb-2 rounded-xl bg-indigo-50 px-2 text-center text-lg text-indigo-900">
+            <FormuleSeule bloc latex={notion.formule} />
+          </div>
+        ) : null}
         <div className="px-3 pb-3" hidden={!ouverte} id={id}>
-          <p className="break-words leading-7 text-slate-800">
+          <p className="break-words leading-8 text-slate-800">
             <TexteEnLigne texte={notion.explication} />
           </p>
           <div className="mt-2 flex flex-wrap gap-2">

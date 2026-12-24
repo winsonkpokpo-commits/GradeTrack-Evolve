@@ -313,7 +313,7 @@ describe("CarnetWorkspace", () => {
       partiel: false,
       branches: ["Tension", "Intensité", "Résistance"].map((titre, n) => ({
         titre,
-        notions: [{ titre: `Unité ${n + 1}`, explication: `Explication ${n + 1}.`, passage_id: n === 0 ? "p1" : null }],
+        notions: [{ titre: `Unité ${n + 1}`, explication: `Explication ${n + 1}.`, passage_id: n === 0 ? "p1" : null, formule: n === 2 ? String.raw`R = \frac{U}{I}` : null }],
       })),
     });
     vi.mocked(fetchSource).mockResolvedValue({ ...SOURCE, passages: [{ id: "p1", ordre: 1, texte: "Le volt." }] });
@@ -324,6 +324,9 @@ describe("CarnetWorkspace", () => {
     const carte = await screen.findByRole("region", { name: "Cours du 12 novembre" });
     expect(within(carte).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Tension", "Intensité", "Résistance"]);
     expect(within(carte).getByText("Explication 1.").closest("[hidden]")).toBeTruthy();
+    // La formule se voit sans ouvrir la notion.
+    await expect.poll(() => carte.querySelector(".katex-display .mfrac")?.closest("[hidden]"), { timeout: 5000 }).toBeNull();
+    expect(carte.querySelectorAll(".katex-display")).toHaveLength(1);
     const notion = within(carte).getByRole("button", { name: "Unité 1" });
     fireEvent.click(notion);
     expect(notion.getAttribute("aria-expanded")).toBe("true");
