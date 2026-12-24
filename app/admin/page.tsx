@@ -12,11 +12,11 @@ export default async function AdminPage() {
 
   return (
     <WorkspaceShell
-      title="Supervision du système"
-      subtitle="Écoles, comptes et usage de l’IA"
+      title="Supervision"
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}
+      sansEntete
     >
       <SupervisionSysteme />
     </WorkspaceShell>

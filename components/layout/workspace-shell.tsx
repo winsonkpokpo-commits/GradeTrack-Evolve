@@ -77,7 +77,7 @@ function getSecondaryNavLinks(role: UserRole): SecondaryNavLink[] {
     ];
   }
   if (role === "admin_systeme") {
-    return [{ href: "/admin", label: "Supervision système", icon: ShieldCheck }];
+    return [{ href: "/admin", label: "Supervision", icon: ShieldCheck }];
   }
   return [];
 }

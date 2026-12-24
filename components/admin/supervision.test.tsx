@@ -24,6 +24,9 @@ describe("SupervisionSysteme", () => {
   it("montre les écoles, les demandes et les chiffres des graphiques", async () => {
     render(<SupervisionSysteme />);
     expect(await screen.findByRole("heading", { name: "2 demandes d’accès en attente" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Supervision" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Comptes" })).getByText(/^1\s217$/)).toBeInTheDocument();
+    expect(screen.queryByText(/Pas encore de/)).toBeNull();
     expect(screen.getByText("1 classe")).toBeInTheDocument();
     expect(screen.getByText("36 élèves")).toBeInTheDocument();
     const tableau = screen.getByRole("table", { name: "Comptes créés", hidden: true });
@@ -31,6 +34,12 @@ describe("SupervisionSysteme", () => {
     const lignes = within(tableau).getAllByRole("row", { hidden: true });
     expect(lignes[1]).toHaveTextContent(/21 déc\.?4/);
     expect(lignes[2]).toHaveTextContent(/14 déc\.?9/);
+  });
+
+  it("signale une école qui n’a pas encore de classe", async () => {
+    vi.mocked(fetchSupervision).mockResolvedValue({ ...DONNEES, ecoles: [{ ...DONNEES.ecoles[0], classes: 0 }] });
+    render(<SupervisionSysteme />);
+    expect(await screen.findByText("Pas encore de classe")).toBeInTheDocument();
   });
 
   it("supporte un système vide", async () => {
