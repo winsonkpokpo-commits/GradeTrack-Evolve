@@ -8,16 +8,19 @@ génération réservée est rendue.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from pydantic import BaseModel
 
 from app.core.errors import AppError, UpstreamError
 from app.db.rest_client import SupabaseRestClient
 from app.dependencies.auth import CurrentUserId, DataClient
 from app.routers.etude import fiches_faibles
 from app.schemas.etude import (
+    CarteRead,
     CitationRead,
     EntrainementCreate,
     EntrainementRead,
@@ -45,6 +48,7 @@ from app.services.ia import (
     generer,
     generer_entrainement,
     lire_photo,
+    preparer_carte,
     preparer_guide,
     repondre,
     requete_recherche,
@@ -198,7 +202,65 @@ def lire_photo_cours(
 
 # ------------------------------------------------- L'essentiel d'un cours (0054)
 
-_COLONNES_GUIDE = "source_id,resume,points,termes,questions,partiel"
+def _preparations(
+    client: SupabaseRestClient, table: str, colonnes: str, carnet_id: UUID, eleve_id: str
+) -> list[dict[str, Any]]:
+    """Lignes de ``table`` (une par source) d'un carnet, dans l'ordre des sources."""
+    sources = client.select_many(
+        "carnet_source",
+        columns="id,created_at",
+        order="created_at.asc",
+        filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id},
+    )
+    ids = [str(s["id"]) for s in sources]
+    lignes = {
+        str(ligne["source_id"]): ligne
+        for ligne in client.select_in(table, "source_id", ids, columns=colonnes, filters={"eleve_id": eleve_id})
+    }
+    return [lignes[id_] for id_ in ids if id_ in lignes]
+
+
+def _preparer(
+    client: SupabaseRestClient,
+    client_ia: ClientIa | None,
+    current_user_id: str,
+    *,
+    table: str,
+    carnet_id: UUID,
+    source_id: UUID,
+    preparer: Callable[[ClientIa, str, list[tuple[str, str]]], BaseModel | None],
+    echec: str,
+) -> dict[str, Any]:
+    """Prépare avec l'IA puis enregistre ou remplace la ligne de ``table`` de cette source."""
+    if client_ia is None:
+        raise IaIndisponibleError("La préparation automatique n'est pas encore activée sur ce serveur.")
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    titre, passages = _source_et_passages(client, carnet_id, source_id, eleve_id)
+    cle = {"source_id": str(source_id), "eleve_id": eleve_id}
+    # Lu avant l'appel : si la table manque, l'échec ne coûte pas d'IA.
+    existe = client.select_one(table, columns="source_id", filters=cle) is not None
+
+    _reserver(client)
+    try:
+        resultat = preparer(client_ia, titre, passages)
+    except AppError:
+        _rendre(client)
+        raise
+    if resultat is None:
+        _rendre(client)
+        raise IaIndisponibleError(echec)
+    contenu = resultat.model_dump(mode="json")
+    try:
+        if existe:
+            client.update_rows(table, contenu, filters=cle)
+        else:
+            client.insert_one(table, cle | contenu)
+    except UpstreamError as exc:
+        _rendre(client)
+        if (exc.details or {}).get("upstream_code") == "23503":
+            raise HTTPException(status_code=404, detail="Cette source vient d'être supprimée.") from exc
+        raise
+    return contenu
 
 
 @router.get(
@@ -208,23 +270,8 @@ _COLONNES_GUIDE = "source_id,resume,points,termes,questions,partiel"
 )
 def lister_guides(carnet_id: UUID, client: DataClient, current_user_id: CurrentUserId) -> list[GuideRead]:
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
-    sources = client.select_many(
-        "carnet_source",
-        columns="id,created_at",
-        order="created_at.asc",
-        filters={"carnet_id": str(carnet_id), "eleve_id": eleve_id},
-    )
-    guides = {
-        str(g["source_id"]): g
-        for g in client.select_in(
-            "carnet_guide",
-            "source_id",
-            [str(s["id"]) for s in sources],
-            columns=_COLONNES_GUIDE,
-            filters={"eleve_id": eleve_id},
-        )
-    }
-    return [GuideRead.model_validate(guides[str(s["id"])]) for s in sources if str(s["id"]) in guides]
+    colonnes = "source_id,resume,points,termes,questions,partiel"
+    return [GuideRead.model_validate(g) for g in _preparations(client, "carnet_guide", colonnes, carnet_id, eleve_id)]
 
 
 @router.post(
@@ -240,37 +287,54 @@ def creer_guide(
     current_user_id: CurrentUserId,
     client_ia: ClientIaDep,
 ) -> GuideRead:
-    if client_ia is None:
-        raise IaIndisponibleError("La préparation automatique n'est pas encore activée sur ce serveur.")
-    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
-    titre, passages = _source_et_passages(client, carnet_id, source_id, eleve_id)
-    cle = {"source_id": str(source_id), "eleve_id": eleve_id}
-    # Lu avant l'appel : si la table manque, l'échec ne coûte pas d'IA.
-    existe = client.select_one("carnet_guide", columns="source_id", filters=cle) is not None
-
-    _reserver(client)
-    try:
-        guide = preparer_guide(client_ia, titre, passages)
-    except AppError:
-        _rendre(client)
-        raise
-    if guide is None:
-        _rendre(client)
-        raise IaIndisponibleError(
-            "L'IA n'a pas su résumer cette source. Réessayez, ou ajoutez plus de texte."
-        )
-    contenu = guide.model_dump(mode="json")
-    try:
-        if existe:
-            client.update_rows("carnet_guide", contenu, filters=cle)
-        else:
-            client.insert_one("carnet_guide", cle | contenu)
-    except UpstreamError as exc:
-        _rendre(client)
-        if (exc.details or {}).get("upstream_code") == "23503":
-            raise HTTPException(status_code=404, detail="Cette source vient d'être supprimée.") from exc
-        raise
+    contenu = _preparer(
+        client,
+        client_ia,
+        current_user_id,
+        table="carnet_guide",
+        carnet_id=carnet_id,
+        source_id=source_id,
+        preparer=preparer_guide,
+        echec="L'IA n'a pas su résumer cette source. Réessayez, ou ajoutez plus de texte.",
+    )
     return GuideRead(source_id=source_id, **contenu)
+
+
+@router.get(
+    "/carnets/{carnet_id}/cartes",
+    response_model=list[CarteRead],
+    summary="Les cartes mentales déjà préparées des sources d'un carnet",
+)
+def lister_cartes(carnet_id: UUID, client: DataClient, current_user_id: CurrentUserId) -> list[CarteRead]:
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    colonnes = "source_id,branches,partiel"
+    return [CarteRead.model_validate(c) for c in _preparations(client, "carnet_carte", colonnes, carnet_id, eleve_id)]
+
+
+@router.post(
+    "/carnets/{carnet_id}/sources/{source_id}/carte",
+    response_model=CarteRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Préparer la carte mentale d'une source (IA)",
+)
+def creer_carte(
+    carnet_id: UUID,
+    source_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    client_ia: ClientIaDep,
+) -> CarteRead:
+    contenu = _preparer(
+        client,
+        client_ia,
+        current_user_id,
+        table="carnet_carte",
+        carnet_id=carnet_id,
+        source_id=source_id,
+        preparer=preparer_carte,
+        echec="L'IA n'a pas su dessiner la carte de cette source. Réessayez, ou ajoutez plus de texte.",
+    )
+    return CarteRead(source_id=source_id, **contenu)
 
 
 # ------------------------------------------------------- Demander au carnet

@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0056` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0057` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -113,6 +113,8 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 **Formules et mise en forme** : `lib/texte/riche.ts` lit le gras, les listes et les formules LaTeX ; `components/ui/texte-riche.tsx` les affiche, avec KaTeX chargé seulement quand une formule apparaît. La lecture à voix haute et les titres utilisent une version en signes simples (`lib/texte/formule.ts`). `ia.py` répare les barres obliques que le modèle oublie d’échapper dans son JSON.
 
 **Ressources vers un carnet** : bouton « Ajouter à un carnet » sur la page Ressources (`components/carnet/ajouter-au-carnet.tsx`) et onglet « Ressources » dans « Ajouter une source » (`ressources-du-carnet.tsx`). La ressource entre comme un lien, avec sa description en note : le site externe n’est pas lu par l’IA. Les suggestions « Pour progresser » couvrent les matières notées, de la plus faible à la plus forte (quatre au plus), et plus seulement celles sous 10.
+
+**Carte mentale** : `0057` (`carnet_carte`, une carte par source), `GET /carnets/{id}/cartes` et `POST /carnets/{id}/sources/{source}/carte` (une utilisation d’IA, rendue en cas d’échec). Affichée dans « L’essentiel », vue « Carte » (`components/carnet/carte-mentale.tsx`) : le sujet au centre et les branches des deux côtés sur grand écran, un arbre vertical sur téléphone. Les explications sont enregistrées avec la carte : les ouvrir ne consomme pas d’IA.
 
 **Écouter le cours** : le résumé, les points clés, les mots et les fiches sont lus par la voix française de l’appareil (`lib/audio/`, `components/carnet/lecteur-audio.tsx`). Ni IA, ni serveur, ni quota. Le bouton n’apparaît pas si l’appareil n’a pas de voix française.
 

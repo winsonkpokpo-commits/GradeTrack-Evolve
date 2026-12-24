@@ -184,6 +184,20 @@ export function genererGuide(carnetId: string, sourceId: string): Promise<GuideC
   return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/guide`, { method: "POST" });
 }
 
+export type NotionCarte = { titre: string; explication: string; passage_id: string | null };
+export type BrancheCarte = { titre: string; notions: NotionCarte[] };
+export type CarteMentale = { source_id: string; branches: BrancheCarte[]; partiel: boolean };
+
+/** Les cartes mentales déjà préparées des sources du carnet (aucun appel à l'IA). */
+export function fetchCartes(carnetId: string): Promise<CarteMentale[]> {
+  return appelApi(`${carnet(carnetId)}/cartes`);
+}
+
+/** Carte mentale d'une source, préparée par l'IA puis enregistrée. */
+export function genererCarte(carnetId: string, sourceId: string): Promise<CarteMentale> {
+  return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/carte`, { method: "POST" });
+}
+
 export type Citation = {
   numero: number;
   passage_id: string;

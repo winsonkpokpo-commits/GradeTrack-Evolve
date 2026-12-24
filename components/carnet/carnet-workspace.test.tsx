@@ -20,11 +20,13 @@ import {
 import {
   demanderAuCarnet,
   fetchFiches,
+  fetchCartes,
   fetchGuides,
   fetchPointsFaibles,
   fetchQuestions,
   fetchTentatives,
   genererDepuisSource,
+  genererCarte,
   genererGuide,
   lancerEntrainement,
   type GuideCours,
@@ -78,6 +80,8 @@ vi.mock("@/lib/api/etude", () => ({
   fetchTentatives: vi.fn(),
   supprimerQuestion: vi.fn(),
   genererDepuisSource: vi.fn(),
+  fetchCartes: vi.fn(),
+  genererCarte: vi.fn(),
   fetchGuides: vi.fn(),
   genererGuide: vi.fn(),
   demanderAuCarnet: vi.fn(),
@@ -124,6 +128,7 @@ describe("CarnetWorkspace", () => {
     vi.mocked(oublierPdf).mockResolvedValue(undefined);
     vi.mocked(fetchCarnet).mockResolvedValue(CARNET);
     vi.mocked(fetchGuides).mockResolvedValue([]);
+    vi.mocked(fetchCartes).mockResolvedValue([]);
     vi.mocked(genererGuide).mockImplementation((_, id) => Promise.resolve({ ...GUIDE, source_id: id }));
     vi.mocked(genererDepuisSource).mockResolvedValue({ nb_fiches: 8, nb_questions: 4, generations_restantes: 9 });
     // Les onglets restent montés une fois ouverts : chaque test part de listes vides.
@@ -298,6 +303,41 @@ describe("CarnetWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
     expect(await screen.findByText(/n’a pas pu être préparé.*8 fiches et 4 questions/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Voir les fiches" })).toBeTruthy();
+  });
+
+  it("dessine la carte d'un cours, puis explique une notion sans IA", async () => {
+    vi.mocked(fetchCartes).mockRejectedValue(new Error("table absente"));
+    vi.mocked(fetchGuides).mockResolvedValue([GUIDE]);
+    vi.mocked(genererCarte).mockResolvedValueOnce({
+      source_id: "s1",
+      partiel: false,
+      branches: ["Tension", "Intensité", "Résistance"].map((titre, n) => ({
+        titre,
+        notions: [{ titre: `Unité ${n + 1}`, explication: `Explication ${n + 1}.`, passage_id: n === 0 ? "p1" : null }],
+      })),
+    });
+    vi.mocked(fetchSource).mockResolvedValue({ ...SOURCE, passages: [{ id: "p1", ordre: 1, texte: "Le volt." }] });
+    render(<CarnetWorkspace carnetId="c1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Carte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dessiner la carte" }));
+
+    const carte = await screen.findByRole("region", { name: "Cours du 12 novembre" });
+    expect(within(carte).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Tension", "Intensité", "Résistance"]);
+    expect(within(carte).getByText("Explication 1.").closest("[hidden]")).toBeTruthy();
+    const notion = within(carte).getByRole("button", { name: "Unité 1" });
+    fireEvent.click(notion);
+    expect(notion.getAttribute("aria-expanded")).toBe("true");
+    expect(within(carte).getByText("Explication 1.").closest("[hidden]")).toBeNull();
+    fireEvent.click(within(carte).getByRole("button", { name: "Voir dans le cours : Unité 1" }));
+    expect(await screen.findByText("Le volt.")).toBeTruthy();
+
+    // Un échec garde la carte déjà dessinée.
+    vi.mocked(genererCarte).mockRejectedValueOnce(new Error("panne"));
+    fireEvent.click(screen.getByRole("tab", { name: "L’essentiel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refaire la carte" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("panne");
+    expect(screen.getByRole("heading", { name: "Résistance" })).toBeTruthy();
+    expect(genererCarte).toHaveBeenCalledTimes(2);
   });
 
   it("ajoute une ressource du catalogue, celles de la matière d'abord, sans IA", async () => {

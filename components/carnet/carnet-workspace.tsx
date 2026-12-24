@@ -16,7 +16,7 @@ import { RessourcesDuCarnet } from "@/components/carnet/ressources-du-carnet";
 import { PhotosCours, photosPretes, texteDesPages, usePhotosCours } from "@/components/carnet/photos-cours";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
-import { fetchGuides, genererDepuisSource, genererGuide, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
+import { fetchCartes, fetchGuides, genererCarte, genererDepuisSource, genererGuide, type CarteMentale, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
 import {
   ajouterLien,
   ajouterPdf,
@@ -301,6 +301,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   const [echanges, setEchanges] = useState<Echange[]>([]);
   const [aPoser, setAPoser] = useState<{ cle: number; question: string } | null>(null);
   const [guides, setGuides] = useState<GuideCours[]>([]);
+  const [cartes, setCartes] = useState<CarteMentale[]>([]);
   const [generation, setGeneration] = useState<{
     etat: "en_cours" | "ok" | "erreur";
     message: string;
@@ -323,6 +324,17 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
     setGeneration({ etat: "en_cours", message: `L’IA lit « ${source.titre} » et prépare l’essentiel…` });
     try {
       await preparerGuide(source.id);
+      setGeneration(null);
+    } catch (cause) {
+      setGeneration({ etat: "erreur", message: messageErreur(cause) });
+    }
+  }
+
+  async function lancerCarte(source: { id: string; titre: string }) {
+    setGeneration({ etat: "en_cours", message: `L’IA lit « ${source.titre} » et dessine la carte…` });
+    try {
+      const carte = await genererCarte(carnetId, source.id);
+      setCartes((actuelles) => [...actuelles.filter((c) => c.source_id !== source.id), carte]);
       setGeneration(null);
     } catch (cause) {
       setGeneration({ etat: "erreur", message: messageErreur(cause) });
@@ -382,13 +394,15 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
     setErreur(null);
     setChargement(true);
     try {
-      const [detail, prets] = await Promise.all([
+      const [detail, prets, dessinees] = await Promise.all([
         fetchCarnet(carnetId),
         // Sans l'essentiel, le carnet reste utilisable.
         fetchGuides(carnetId).catch(() => []),
+        fetchCartes(carnetId).catch(() => []),
       ]);
       setCarnet(detail);
       setGuides(prets);
+      setCartes(dessinees);
       if (prets.length > 0) setOnglet("essentiel");
     } catch (cause) {
       setErreur(messageErreur(cause));
@@ -444,6 +458,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           : actuel,
       );
       setGuides((actuels) => actuels.filter((g) => g.source_id !== sourceId));
+      setCartes((actuelles) => actuelles.filter((c) => c.source_id !== sourceId));
       setResultats((actuels) => actuels?.filter((r) => r.source_id !== sourceId) ?? null);
       if (lecture?.source.id === sourceId) setLecture(null);
     } catch (cause) {
@@ -571,6 +586,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
 
       <div aria-labelledby="onglet-essentiel" hidden={onglet !== "essentiel"} id="panneau-essentiel" role="tabpanel">
         <GuidePanel
+          cartes={cartes}
           guides={guides}
           occupe={generation?.etat === "en_cours"}
           onAjouter={() => changerOnglet("sources")}
@@ -578,6 +594,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
             changerOnglet("sources");
             void ouvrir(sourceId, passageId);
           }}
+          onDessiner={(source) => void lancerCarte(source)}
           onPreparer={(source) => void lancerGuide(source)}
           onQuestion={(question) => {
             setAPoser({ cle: Date.now(), question });

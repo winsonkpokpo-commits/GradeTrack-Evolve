@@ -255,6 +255,32 @@ class GuideRead(GuideContenu):
     source_id: UUID
 
 
+class NotionCarte(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    titre: str = Field(min_length=1, max_length=100)
+    explication: str = Field(min_length=1, max_length=500)
+    passage_id: UUID | None = None
+
+
+class BrancheCarte(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    titre: str = Field(min_length=1, max_length=100)
+    notions: list[NotionCarte] = Field(min_length=1)
+
+
+class CarteContenu(BaseModel):
+    """Carte mentale d'une source, telle qu'enregistrée dans ``carnet_carte`` (0057)."""
+
+    branches: list[BrancheCarte] = Field(min_length=1)
+    partiel: bool = False
+
+
+class CarteRead(CarteContenu):
+    source_id: UUID
+
+
 class EchangePrecedent(BaseModel):
     """Tour précédent de la conversation, renvoyé par l'appareil : rien n'est gardé ici."""
 

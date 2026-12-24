@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpenText, Sparkles } from "lucide-react";
+import { BookOpenText, Network, ScrollText, Sparkles } from "lucide-react";
 
+import { CarteMentale } from "@/components/carnet/carte-mentale";
 import { BarreLecture, BoutonEcouter, enLecture, useSuivreLecture } from "@/components/carnet/lecteur-audio";
 import { boutonClair, boutonPrincipal, petitAction, petitNeutre } from "@/components/ui/boutons";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
 import type { SourceCarnet } from "@/lib/api/carnets";
-import type { GuideCours } from "@/lib/api/etude";
-import { useLecture, type Morceau } from "@/lib/audio/use-lecture";
+import type { CarteMentale as Carte, GuideCours } from "@/lib/api/etude";
+import { taireLecture, useLecture, type Morceau } from "@/lib/audio/use-lecture";
 
 /** Le guide dans l'ordre où il se lit ; chaque partie est annoncée une fois. */
 function morceauxGuide(guide: GuideCours | undefined): Morceau[] {
@@ -30,31 +31,42 @@ function morceauxGuide(guide: GuideCours | undefined): Morceau[] {
   ];
 }
 
+const VUES = [
+  { id: "resume", label: "Résumé", icone: ScrollText },
+  { id: "carte", label: "Carte", icone: Network },
+] as const;
+
 /** L'essentiel de chaque cours, préparé par l'IA : l'élève lit et appuie, il n'a rien à saisir. */
 export function GuidePanel({
   sources,
   guides,
+  cartes,
   occupe,
   onPreparer,
+  onDessiner,
   onPassage,
   onQuestion,
   onAjouter,
 }: {
   sources: SourceCarnet[];
   guides: GuideCours[];
+  cartes: Carte[];
   occupe: boolean;
   onPreparer: (source: SourceCarnet) => void;
+  onDessiner: (source: SourceCarnet) => void;
   onPassage: (sourceId: string, passageId: string) => void;
   onQuestion: (question: string) => void;
   onAjouter: () => void;
 }) {
   // Un lien sans note n'a pas de texte à lire.
   const cours = sources.filter((s) => s.nb_caracteres > 0);
+  const [vue, setVue] = useState<(typeof VUES)[number]["id"]>("resume");
   const [choix, setChoix] = useState<string | null>(null);
   const actuel =
     cours.find((s) => s.id === choix) ?? cours.find((s) => guides.some((g) => g.source_id === s.id)) ?? cours[0];
 
   const guide = guides.find((g) => g.source_id === actuel?.id);
+  const carte = cartes.find((c) => c.source_id === actuel?.id);
   const lecture = useLecture(morceauxGuide(guide), guide?.source_id ?? "");
   const lu = lecture.actuel?.cle ?? null;
   const zone = useSuivreLecture(lu);
@@ -103,7 +115,49 @@ export function GuidePanel({
         </div>
       ) : null}
 
-      {guide ? (
+      <div aria-label="Présentation" className="flex w-fit gap-1 rounded-2xl bg-indigo-50 p-1.5" role="group">
+        {VUES.map(({ id, label, icone: Icone }) => (
+          <button
+            aria-pressed={vue === id}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold text-indigo-900 hover:bg-indigo-100 aria-pressed:bg-indigo-900 aria-pressed:text-white"
+            key={id}
+            onClick={() => {
+              // Les commandes de lecture sont dans le résumé : la voix ne continue pas sans elles.
+              if (id !== vue) taireLecture();
+              setVue(id);
+            }}
+            type="button"
+          >
+            <Icone aria-hidden="true" className="h-4 w-4" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {vue === "carte" ? (
+        carte ? (
+          <CarteMentale
+            carte={carte}
+            key={actuel.id}
+            occupe={occupe}
+            onPassage={(id) => onPassage(actuel.id, id)}
+            onQuestion={onQuestion}
+            onRefaire={() => onDessiner(actuel)}
+            titre={actuel.titre}
+          />
+        ) : (
+          <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+            <h2 className="break-words text-2xl font-bold">{actuel.titre}</h2>
+            <p className="mt-2 max-w-prose">
+              L’IA lit ce cours et relie ses idées sur une carte. Vous appuyez sur une notion pour la voir expliquée.
+            </p>
+            <button className={`mt-4 ${boutonPrincipal}`} disabled={occupe} onClick={() => onDessiner(actuel)} type="button">
+              <Network aria-hidden="true" className="h-4 w-4" />
+              {occupe ? "Préparation en cours…" : "Dessiner la carte"}
+            </button>
+          </section>
+        )
+      ) : guide ? (
         <>
           <section
             aria-labelledby="titre-en-bref"

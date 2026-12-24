@@ -77,6 +77,7 @@ from (values
     ('0053', to_regclass('public.photo_eleve') is not null and to_regprocedure('public.lire_fiches_classe(uuid)') is not null, 'logo, photos, matricules et groupes des bulletins'),
     ('0054', to_regclass('public.carnet_guide') is not null, 'essentiel d''un cours prepare par l''IA'),
     ('0055', to_regprocedure('public.nom_et_prenom_inverses(text, text)') is not null, 'nom et prenom dans le bon ordre'),
-    ('0056', to_regclass('public.cours_classe') is not null and to_regprocedure('public.recuperer_cours_classe(uuid)') is not null, 'cours partages par le professeur')
+    ('0056', to_regclass('public.cours_classe') is not null and to_regprocedure('public.recuperer_cours_classe(uuid)') is not null, 'cours partages par le professeur'),
+    ('0057', to_regclass('public.carnet_carte') is not null, 'carte mentale d''un cours')
 ) as v(migration, present, verifie)
 order by migration;
