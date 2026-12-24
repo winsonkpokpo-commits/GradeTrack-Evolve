@@ -7,6 +7,7 @@ import {
   fetchNombreInvitationsParent,
   reclamerInvitationsParent,
 } from "@/lib/api/suivi";
+import { useT } from "@/lib/langue/contexte";
 
 type RoleCandidatParent = "eleve" | "parent";
 
@@ -15,6 +16,7 @@ export function ParentInvitationClaim({
 }: {
   role: RoleCandidatParent;
 }) {
+  const t = useT();
   const router = useRouter();
   const [nombre, setNombre] = useState<number | null>(null);
   const [chargement, setChargement] = useState(true);
@@ -26,10 +28,10 @@ export function ParentInvitationClaim({
     void fetchNombreInvitationsParent()
       .then(setNombre)
       .catch((cause) => {
-        setErreur(cause instanceof Error ? cause.message : "Chargement impossible.");
+        setErreur(cause instanceof Error ? cause.message : t("Chargement impossible."));
       })
       .finally(() => setChargement(false));
-  }, []);
+  }, [t]);
 
   async function reclamer() {
     setReclamation(true);
@@ -39,7 +41,7 @@ export function ParentInvitationClaim({
       const resultat = await reclamerInvitationsParent();
       if (resultat.nombreInvitations === 0) {
         setNombre(0);
-        setMessage("Aucune invitation Parent ne peut être réclamée pour ce compte.");
+        setMessage(t("Aucune invitation Parent ne peut être réclamée pour ce compte."));
         return;
       }
 
@@ -51,11 +53,11 @@ export function ParentInvitationClaim({
 
       setNombre(0);
       setMessage(
-        "Demande transmise. L’accès aux résultats attend encore l’acceptation de l’élève.",
+        t("Demande transmise. L’accès aux résultats attend encore l’acceptation de l’élève."),
       );
       router.refresh();
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : "Réclamation impossible.");
+      setErreur(cause instanceof Error ? cause.message : t("Réclamation impossible."));
     } finally {
       setReclamation(false);
     }
@@ -74,15 +76,15 @@ export function ParentInvitationClaim({
           id="parent-invitation-title"
           className="text-2xl font-bold"
         >
-          Invitation Parent
+          {t("Invitation Parent")}
         </h2>
         {nombre && nombre > 0 ? (
           <p className="mt-1 text-sm leading-6 text-slate-700">
             {nombre === 1
-              ? "Une invitation attend cette adresse e-mail."
-              : `${nombre} invitations attendent cette adresse e-mail.`}
+              ? t("Une invitation attend cette adresse e-mail.")
+              : t("{0} invitations attendent cette adresse e-mail.", nombre)}
             {role === "eleve"
-              ? " La conversion est possible uniquement si ce profil Élève est vierge."
+              ? t(" La conversion est possible uniquement si ce profil Élève est vierge.")
               : ""}
           </p>
         ) : null}
@@ -90,10 +92,7 @@ export function ParentInvitationClaim({
 
       {role === "eleve" && nombre && nombre > 0 ? (
         <p className="text-sm leading-6 text-slate-700">
-          En cas de conversion, les données existantes sont conservées, mais
-          l’espace Parent remplacera l’espace Élève comme accueil. Un compte
-          Élève ayant des notes, un trimestre ou une liaison scolaire ne peut pas
-          être converti : utilisez une adresse e-mail distincte.
+          {t("En cas de conversion, les données existantes sont conservées, mais l’espace Parent remplacera l’espace Élève comme accueil. Un compte Élève ayant des notes, un trimestre ou une liaison scolaire ne peut pas être converti : utilisez une adresse e-mail distincte.")}
         </p>
       ) : null}
 
@@ -105,15 +104,15 @@ export function ParentInvitationClaim({
           className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {reclamation
-            ? "Réclamation en cours..."
+            ? t("Réclamation en cours...")
             : role === "eleve"
-              ? "Convertir ce compte en Parent"
-              : "Réclamer l’invitation"}
+              ? t("Convertir ce compte en Parent")
+              : t("Réclamer l’invitation")}
         </button>
       ) : null}
 
-      {message ? <p className="text-sm text-emerald-800" role="status">{message}</p> : null}
-      {erreur ? <p className="text-sm text-rose-800" role="alert">{erreur}</p> : null}
+      {message ? <p className="text-sm text-emerald-800" role="status">{t(message)}</p> : null}
+      {erreur ? <p className="text-sm text-rose-800" role="alert">{t(erreur)}</p> : null}
     </section>
   );
 }

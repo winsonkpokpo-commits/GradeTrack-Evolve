@@ -14,32 +14,34 @@ import {
   type Message,
 } from "@/lib/api/messagerie";
 import { quand } from "@/lib/suivi/nouveautes";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const ACTUALISATION = 20_000;
 const LIENS: Record<string, string> = { pere: "père", mere: "mère", tuteur: "tuteur" };
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
-const heure = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
+const heure = (t: Traducteur, iso: string) => new Date(iso).toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" });
 const cle = (c: Conversation) => `${c.eleve_id}-${c.interlocuteur_id}`;
-const enfant = (c: Conversation) => c.eleve_prenom || c.eleve_nom || "l’élève";
-const personne = (c: Conversation) =>
-  [c.prenom, c.nom?.toUpperCase()].filter(Boolean).join(" ") || (c.je_suis_professeur ? "Parent" : "Professeur");
-const precision = (c: Conversation) =>
+const enfant = (t: Traducteur, c: Conversation) => c.eleve_prenom || c.eleve_nom || t("l’élève");
+const personne = (t: Traducteur, c: Conversation) =>
+  [c.prenom, c.nom?.toUpperCase()].filter(Boolean).join(" ") || (c.je_suis_professeur ? t("Parent") : t("Professeur"));
+const precision = (t: Traducteur, c: Conversation) =>
   c.je_suis_professeur
-    ? `${LIENS[c.lien ?? ""] ?? "parent"} de ${[c.eleve_prenom, c.eleve_nom].filter(Boolean).join(" ") || "l’élève"}${c.classe ? `, ${c.classe}` : ""}`
-    : [c.matieres.join(", "), `pour ${enfant(c)}`].filter(Boolean).join(", ");
-const modeles = (c: Conversation) =>
+    ? t("{0} de {1}{2}", t(LIENS[c.lien ?? ""] ?? "parent"), [c.eleve_prenom, c.eleve_nom].filter(Boolean).join(" ") || t("l’élève"), c.classe ? `, ${c.classe}` : "")
+    : [c.matieres.join(", "), t("pour {0}", enfant(t, c))].filter(Boolean).join(", ");
+const modeles = (t: Traducteur, c: Conversation) =>
   c.je_suis_professeur
     ? [
-        "Bonjour, peut-on se parler ?",
-        `Bonjour, le travail de ${enfant(c)} n’a pas été rendu.`,
-        `Bonjour, ${enfant(c)} progresse bien, bravo !`,
+        t("Bonjour, peut-on se parler ?"),
+        t("Bonjour, le travail de {0} n’a pas été rendu.", enfant(t, c)),
+        t("Bonjour, {0} progresse bien, bravo !", enfant(t, c)),
       ]
     : [
-        "Bonjour, peut-on se parler ?",
-        `Bonjour, comment aider ${enfant(c)} à la maison ?`,
-        `Bonjour, ${enfant(c)} ne pourra pas venir en cours demain.`,
+        t("Bonjour, peut-on se parler ?"),
+        t("Bonjour, comment aider {0} à la maison ?", enfant(t, c)),
+        t("Bonjour, {0} ne pourra pas venir en cours demain.", enfant(t, c)),
       ];
 
 /** Répète l'action tant que la page est affichée ; une coupure passagère ne dérange pas la lecture. */
@@ -64,6 +66,7 @@ function Avatar({ c }: { c: Conversation }) {
 
 /** Échanges entre un professeur et un parent, au sujet d'un élève. */
 export function Messagerie() {
+  const t = useT();
   const [liste, setListe] = useState<Conversation[] | null>(null);
   const [choix, setChoix] = useState<string | null>(null);
   const [recherche, setRecherche] = useState("");
@@ -75,28 +78,28 @@ export function Messagerie() {
     setErreur(null);
   }, []);
   useEffect(() => {
-    charger().catch((cause) => setErreur(message(cause)));
-  }, [charger]);
+    charger().catch((cause) => setErreur(message(t, cause)));
+  }, [charger, t]);
   useActualisation(charger);
 
   if (!liste) {
     return erreur ? (
       <div className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
-        <p>{erreur}</p>
+        <p>{t(erreur)}</p>
         <button
           className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 font-semibold text-slate-900"
           onClick={() => {
             setErreur(null);
-            charger().catch((cause) => setErreur(message(cause)));
+            charger().catch((cause) => setErreur(message(t, cause)));
           }}
           type="button"
         >
-          Réessayer
+          {t("Réessayer")}
         </button>
       </div>
     ) : (
       <p className="text-sm text-slate-700" role="status">
-        Chargement des messages…
+        {t("Chargement des messages…")}
       </p>
     );
   }
@@ -105,18 +108,17 @@ export function Messagerie() {
     return (
       <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-700">
         <MessageCircle aria-hidden="true" className="mx-auto mb-3 h-10 w-10 text-indigo-700" />
-        Personne à qui écrire pour l’instant. Un échange est possible quand un parent lié à l’élève et un professeur de sa
-        classe sont tous deux sur GradeTrack.
+        {t("Personne à qui écrire pour l’instant. Un échange est possible quand un parent lié à l’élève et un professeur de sa classe sont tous deux sur GradeTrack.")}
       </p>
     );
   }
 
   const choisie = liste.find((c) => cle(c) === choix) ?? null;
   const cherche = recherche.trim().toLowerCase();
-  const visibles = liste.filter((c) => `${personne(c)} ${precision(c)}`.toLowerCase().includes(cherche));
+  const visibles = liste.filter((c) => `${personne(t, c)} ${precision(t, c)}`.toLowerCase().includes(cherche));
   const groupes = [
-    { titre: "Conversations", lignes: visibles.filter((c) => c.id) },
-    { titre: "Écrire à", lignes: visibles.filter((c) => !c.id) },
+    { titre: t("Conversations"), lignes: visibles.filter((c) => c.id) },
+    { titre: t("Écrire à"), lignes: visibles.filter((c) => !c.id) },
   ].filter((g) => g.lignes.length);
 
   return (
@@ -124,15 +126,15 @@ export function Messagerie() {
       <div className={`space-y-4 rounded-3xl bg-indigo-50 p-3 ${choisie ? "hidden md:block" : ""}`}>
         {liste.length > 8 ? (
           <input
-            aria-label="Chercher un nom"
+            aria-label={t("Chercher un nom")}
             className="min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-slate-900"
             onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Chercher un nom"
+            placeholder={t("Chercher un nom")}
             type="search"
             value={recherche}
           />
         ) : null}
-        {groupes.length === 0 ? <p className="p-2 text-sm text-slate-700">Aucun nom ne correspond.</p> : null}
+        {groupes.length === 0 ? <p className="p-2 text-sm text-slate-700">{t("Aucun nom ne correspond.")}</p> : null}
         {groupes.map((g) => (
           <section key={g.titre}>
             <h2 className="px-2 text-sm font-semibold text-slate-700">{g.titre}</h2>
@@ -147,11 +149,11 @@ export function Messagerie() {
                   >
                     <Avatar c={c} />
                     <span className="min-w-0 flex-1 text-sm">
-                      <span className="block truncate font-semibold text-slate-900">{personne(c)}</span>
-                      <span className="block text-slate-700">{precision(c)}</span>
+                      <span className="block truncate font-semibold text-slate-900">{personne(t, c)}</span>
+                      <span className="block text-slate-700">{precision(t, c)}</span>
                       {c.dernier ? (
                         <span className={`block truncate ${c.non_lus ? "font-semibold text-slate-900" : "text-slate-600"}`}>
-                          {c.dernier.de_moi ? "Vous : " : ""}
+                          {c.dernier.de_moi ? t("Vous : ") : ""}
                           {c.dernier.texte}
                         </span>
                       ) : null}
@@ -159,7 +161,7 @@ export function Messagerie() {
                     {c.non_lus ? (
                       <span className="rounded-full bg-indigo-900 px-2 py-0.5 text-xs font-bold text-white">
                         {c.non_lus}{" "}
-                        <span className="sr-only">non lu{c.non_lus > 1 ? "s" : ""}</span>
+                        <span className="sr-only">{t("non lu{0}", c.non_lus > 1 ? "s" : "")}</span>
                       </span>
                     ) : null}
                   </button>
@@ -181,7 +183,7 @@ export function Messagerie() {
       ) : (
         <p className="hidden place-content-center rounded-3xl bg-sauge p-8 text-center text-lg font-semibold md:grid">
           <MessageCircle aria-hidden="true" className="mx-auto mb-3 h-10 w-10 " />
-          Choisissez une personne pour lire ou écrire.
+          {t("Choisissez une personne pour lire ou écrire.")}
         </p>
       )}
     </div>
@@ -201,6 +203,7 @@ function Fil({
   onChange: () => Promise<void>;
   onFermer: () => void;
 }) {
+  const t = useT();
   const [messages, setMessages] = useState<Message[] | null>(c.id ? null : []);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -235,8 +238,8 @@ function Fil({
     };
   }, []);
   useEffect(() => {
-    relire().catch((cause) => monte.current && setErreur(message(cause)));
-  }, [relire]);
+    relire().catch((cause) => monte.current && setErreur(message(t, cause)));
+  }, [relire, t]);
   useActualisation(relire);
 
   // Le dernier message est visible à l'ouverture et à chaque arrivée.
@@ -256,7 +259,7 @@ function Fil({
       onTexte("");
       await Promise.all([lire(id), onChange()]);
     } catch (cause) {
-      if (monte.current) setErreur(message(cause));
+      if (monte.current) setErreur(message(t, cause));
     } finally {
       if (monte.current) setEnvoi(false);
     }
@@ -265,7 +268,7 @@ function Fil({
   async function signaler(m: Message) {
     if (
       !window.confirm(
-        "Signaler ce message à la direction ? Elle lira ce message et les 3 qui le précèdent, rien d’autre.",
+        t("Signaler ce message à la direction ? Elle lira ce message et les 3 qui le précèdent, rien d’autre."),
       )
     )
       return;
@@ -274,7 +277,7 @@ function Fil({
       await signalerMessage(m.id);
       setMessages((l) => l && l.map((x) => (x.id === m.id ? { ...x, signale: true } : x)));
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
     }
   }
 
@@ -282,7 +285,7 @@ function Fil({
     <section className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white">
       <div className="flex items-center gap-3 border-b border-slate-200 p-3">
         <button
-          aria-label="Retour à la liste"
+          aria-label={t("Retour à la liste")}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-slate-100 md:hidden"
           onClick={onFermer}
           type="button"
@@ -292,14 +295,14 @@ function Fil({
         <Avatar c={c} />
         <div className="min-w-0">
           <h2 className="truncate text-xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
-            {personne(c)}
+            {personne(t, c)}
           </h2>
-          <p className="text-sm text-slate-700">{precision(c)}</p>
+          <p className="text-sm text-slate-700">{precision(t, c)}</p>
         </div>
       </div>
 
       <div
-        aria-label="Messages"
+        aria-label={t("Messages")}
         className="h-[26rem] max-h-[55dvh] space-y-2 overflow-y-auto bg-indigo-50 p-4"
         ref={zone}
         role="log"
@@ -307,19 +310,19 @@ function Fil({
       >
         {messages === null ? (
           erreur ? null : (
-            <p className="text-sm text-slate-700">Chargement…</p>
+            <p className="text-sm text-slate-700">{t("Chargement…")}</p>
           )
         ) : messages.length === 0 ? (
           <p className="mx-auto max-w-sm pt-8 text-center text-sm text-slate-700">
             <Lock aria-hidden="true" className="mx-auto mb-2 h-6 w-6" />
-            Vous seuls lisez cet échange. La direction ne voit que les messages signalés.
+            {t("Vous seuls lisez cet échange. La direction ne voit que les messages signalés.")}
           </p>
         ) : (
           messages.map((m, i) => {
-            const jour = quand(m.le);
+            const jour = quand(m.le, undefined, t);
             return (
               <div key={m.id}>
-                {i === 0 || quand(messages[i - 1].le) !== jour ? (
+                {i === 0 || quand(messages[i - 1].le, undefined, t) !== jour ? (
                   <p className="py-2 text-center text-xs font-semibold text-slate-600">{jour}</p>
                 ) : null}
                 <div className={`flex flex-col ${m.de_moi ? "items-end" : "items-start"}`}>
@@ -328,24 +331,24 @@ function Fil({
                       m.de_moi ? "rounded-br-sm bg-indigo-900 text-white" : "rounded-bl-sm border border-slate-300 bg-white text-slate-900"
                     }`}
                   >
-                    <span className="sr-only">{m.de_moi ? "Vous : " : `${personne(c)} : `}</span>
+                    <span className="sr-only">{m.de_moi ? t("Vous : ") : `${personne(t, c)} : `}</span>
                     {m.texte}
                   </p>
                   <p className="flex items-center gap-2 text-xs text-slate-600">
-                    <time dateTime={m.le}>{heure(m.le)}</time>
+                    <time dateTime={m.le}>{heure(t, m.le)}</time>
                     {m.de_moi ? null : m.signale ? (
                       <span className="inline-flex items-center gap-1 font-semibold text-red-800">
                         <Flag aria-hidden="true" className="h-3 w-3" />
-                        Signalé
+                        {t("Signalé")}
                       </span>
                     ) : (
                       <button
-                        aria-label={`Signaler le message : ${m.texte.slice(0, 40)}`}
+                        aria-label={t("Signaler le message : {0}", m.texte.slice(0, 40))}
                         className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 font-semibold text-slate-700 hover:bg-slate-50"
                         onClick={() => void signaler(m)}
                         type="button"
                       >
-                        Signaler
+                        {t("Signaler")}
                       </button>
                     )}
                   </p>
@@ -358,15 +361,14 @@ function Fil({
 
       {erreur ? (
         <p className="border-t border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {c.ouverte ? (
         <form className="space-y-3 border-t border-slate-200 p-3" onSubmit={(e) => void envoyer(e)}>
           {texte ? null : (
-            <div aria-label="Messages prêts" className="flex flex-wrap gap-2" role="group">
-              {modeles(c).map((m) => (
+            <div aria-label={t("Messages prêts")} className="flex flex-wrap gap-2" role="group">
+              {modeles(t, c).map((m) => (
                 <button
                   className="min-h-11 rounded-2xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-left text-sm font-medium text-indigo-900 hover:bg-indigo-100"
                   key={m}
@@ -383,11 +385,11 @@ function Fil({
           )}
           <div className="flex items-end gap-2">
             <textarea
-              aria-label="Votre message"
+              aria-label={t("Votre message")}
               className="max-h-40 min-h-12 flex-1 resize-none rounded-xl border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900 [field-sizing:content]"
               maxLength={1000}
               onChange={(e) => onTexte(e.target.value)}
-              placeholder="Votre message"
+              placeholder={t("Votre message")}
               ref={saisie}
               rows={1}
               value={texte}
@@ -398,14 +400,14 @@ function Fil({
               type="submit"
             >
               <Send aria-hidden="true" className="h-4 w-4" />
-              {envoi ? "Envoi…" : "Envoyer"}
+              {envoi ? t("Envoi…") : t("Envoyer")}
             </button>
           </div>
         </form>
       ) : (
         <p className="flex items-center gap-2 border-t border-slate-200 p-4 text-sm text-slate-700">
           <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
-          Lecture seule : ce professeur ou ce parent n’est plus lié à l’élève.
+          {t("Lecture seule : ce professeur ou ce parent n’est plus lié à l’élève.")}
         </p>
       )}
     </section>

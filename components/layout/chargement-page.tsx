@@ -1,10 +1,15 @@
+"use client";
+
+
+import { useT } from "@/lib/langue/contexte";
 /** Affiché dès le clic, le temps que la page arrive : même cadre, contenu en attente. */
 export function ChargementPage() {
+  const t = useT();
   const large = "mx-auto w-[min(77.5rem,100%-1.5rem)] sm:w-[min(77.5rem,100%-2.5rem)]";
   return (
     <div className="min-h-screen bg-white">
       <p className="sr-only" role="status">
-        Chargement de la page…
+        {t("Chargement de la page…")}
       </p>
       <div aria-hidden="true">
         <div

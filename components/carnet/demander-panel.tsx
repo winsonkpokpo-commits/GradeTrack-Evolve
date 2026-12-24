@@ -7,11 +7,13 @@ import { ReponseCitee } from "@/components/carnet/reponse-citee";
 import { petitNeutre } from "@/components/ui/boutons";
 import { demanderAuCarnet, type Citation, type ReponseCarnet } from "@/lib/api/etude";
 import { Eureka } from "@/components/ui/personnages";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 export type Echange = { id: number; question: string; reponse: ReponseCarnet | null; erreur: string | null };
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
 const EXEMPLES = [
@@ -46,6 +48,7 @@ export function DemanderPanel({
   /** Question choisie ailleurs (L'essentiel) : envoyée une fois par `cle`. */
   aPoser?: { cle: number; question: string } | null;
 }) {
+  const t = useT();
   const [question, setQuestion] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [annonce, setAnnonce] = useState("");
@@ -78,17 +81,17 @@ export function DemanderPanel({
       .slice(-TOURS_ENVOYES);
     onEchanges((actuels) => [...actuels, { id, question: texte, reponse: null, erreur: null }]);
     setEnvoi(true);
-    setAnnonce("Eureka lit vos sources…");
+    setAnnonce(t("Eureka lit vos sources…"));
     try {
       const reponse = await demanderAuCarnet(carnetId, texte, historique);
       onEchanges((actuels) => actuels.map((e) => (e.id === id ? { ...e, reponse } : e)));
       setAnnonce(
         reponse.interroge
-          ? "Eureka vous pose une question."
-          : reponse.trouve ? "Réponse prête." : "Réponse prête : rien trouvé dans vos sources.",
+          ? t("Eureka vous pose une question.")
+          : reponse.trouve ? t("Réponse prête.") : t("Réponse prête : rien trouvé dans vos sources."),
       );
     } catch (cause) {
-      const erreur = messageErreur(cause);
+      const erreur = messageErreur(t, cause);
       onEchanges((actuels) => actuels.map((e) => (e.id === id ? { ...e, erreur } : e)));
       setAnnonce(erreur);
     } finally {
@@ -128,7 +131,7 @@ export function DemanderPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-2xl font-bold" id="titre-demander">
             <MessageCircleQuestion className="h-5 w-5 text-indigo-600" aria-hidden="true" />
-            Demander à mon cours
+            {t("Demander à mon cours")}
           </h2>
           {echanges.length > 0 ? (
             <button
@@ -136,13 +139,13 @@ export function DemanderPanel({
               disabled={envoi}
               onClick={() => {
                 onEchanges(() => []);
-                setAnnonce("Nouvelle conversation.");
+                setAnnonce(t("Nouvelle conversation."));
                 champ.current?.focus();
               }}
               type="button"
             >
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-              Recommencer
+              {t("Recommencer")}
             </button>
           ) : null}
         </div>
@@ -150,8 +153,7 @@ export function DemanderPanel({
           <div className="mt-2 flex items-center gap-4">
             <Eureka className="w-20 sm:w-24" />
             <p className="max-w-prose text-slate-700">
-              Eureka est une IA. Elle répond à partir de vos sources et cite les passages. Seuls le texte du cours et
-              vos messages lui sont envoyés.
+              {t("Eureka est une IA. Elle répond à partir de vos sources et cite les passages. Seuls le texte du cours et vos messages lui sont envoyés.")}
             </p>
           </div>
         ) : null}
@@ -165,12 +167,11 @@ export function DemanderPanel({
                 onClick={() => void poser(exemple)}
                 type="button"
               >
-                {exemple}
-              </button>
+                {t(exemple)}</button>
             ))}
           </div>
         ) : (
-          <ol aria-label="Questions et réponses" className="mt-4 space-y-4" ref={liste}>
+          <ol aria-label={t("Questions et réponses")} className="mt-4 space-y-4" ref={liste}>
             {echanges.map((echange) => (
               <li className="scroll-mb-72 scroll-mt-28 sm:scroll-mb-48 space-y-2" key={echange.id}>
                 <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-2xl bg-indigo-900 px-4 py-2 text-white">
@@ -179,11 +180,11 @@ export function DemanderPanel({
                 {echange.reponse ? (
                   <ReponseCitee onCitation={onCitation} reponse={echange.reponse} />
                 ) : echange.erreur ? (
-                  <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{echange.erreur}</p>
+                  <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{t(echange.erreur)}</p>
                 ) : (
                   <p className="flex items-center gap-2 text-sm text-slate-700">
                     <Eureka active className="w-9" />
-                    Eureka lit vos sources…
+                    {t("Eureka lit vos sources…")}
                   </p>
                 )}
               </li>
@@ -192,7 +193,7 @@ export function DemanderPanel({
         )}
 
         {derniere?.trouve ? (
-          <div aria-label="Continuer" className="mt-3 flex flex-wrap gap-2" role="group">
+          <div aria-label={t("Continuer")} className="mt-3 flex flex-wrap gap-2" role="group">
             {(interroge ? SUITES_QUESTION : SUITES).map(({ label, message, icone: Icone }) => (
               <button
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-sauge px-4 py-2 font-semibold text-slate-900 hover:bg-emerald-200 disabled:opacity-60"
@@ -210,7 +211,7 @@ export function DemanderPanel({
 
         <form className="mt-4 flex items-end gap-2" onSubmit={envoyer} ref={formulaire}>
           <label className="sr-only" htmlFor="question-carnet">
-            {interroge ? "Votre réponse" : "Votre question"}
+            {interroge ? t("Votre réponse") : t("Votre question")}
           </label>
           <textarea
             className="min-h-[2.75rem] max-h-[10lh] w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 [field-sizing:content] focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
@@ -219,7 +220,7 @@ export function DemanderPanel({
             onChange={(event) => setQuestion(event.target.value)}
             onKeyDown={touche}
             placeholder={
-              interroge ? "Votre réponse…" : echanges.length ? "Continuer…" : "Posez une question…"
+              interroge ? t("Votre réponse…") : echanges.length ? t("Continuer…") : t("Posez une question…")
             }
             ref={champ}
             rows={1}
@@ -231,18 +232,17 @@ export function DemanderPanel({
             type="submit"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
-            {interroge ? "Répondre" : "Demander"}
+            {interroge ? t("Répondre") : t("Demander")}
           </button>
         </form>
         {restantes != null ? (
           <p className="mt-2 text-sm text-slate-700">
-            Il vous reste {restantes} demande{restantes > 1 ? "s" : ""} à Eureka aujourd’hui.
+            {t("Il vous reste {0} demande{1} à Eureka aujourd’hui.", restantes, restantes > 1 ? "s" : "")}
           </p>
         ) : null}
         {/* Une seule zone d'annonce pour les lecteurs d'écran. */}
         <p aria-live="polite" className="sr-only" role="status">
-          {annonce}
-        </p>
+          {t(annonce)}</p>
       </section>
     </div>
   );

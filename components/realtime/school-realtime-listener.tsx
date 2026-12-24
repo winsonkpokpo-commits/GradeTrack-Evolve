@@ -5,6 +5,7 @@ import { Bell, X } from "lucide-react";
 
 import { emettreMiseAJourNotes } from "@/lib/api/notes";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/lib/langue/contexte";
 
 type SchoolRealtimeListenerProps = {
   enabled: boolean;
@@ -15,6 +16,7 @@ export function SchoolRealtimeListener({
   enabled,
   onInvitationUpdate,
 }: SchoolRealtimeListenerProps) {
+  const t = useT();
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,14 +40,14 @@ export function SchoolRealtimeListener({
         { event: "*", schema: "public", table: "note" },
         () => {
           emettreMiseAJourNotes();
-          setToast("Vos notes ont été actualisées en temps réel.");
+          setToast(t("Vos notes ont été actualisées en temps réel."));
         },
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "emploi_du_temps" },
         () => {
-          setToast("L’emploi du temps scolaire officiel a été mis à jour.");
+          setToast(t("L’emploi du temps scolaire officiel a été mis à jour."));
         },
       )
       .on(
@@ -57,7 +59,7 @@ export function SchoolRealtimeListener({
         },
         () => {
           onInvitationUpdate?.();
-          setToast("Nouvelle mise à jour concernant vos invitations scolaires.");
+          setToast(t("Nouvelle mise à jour concernant vos invitations scolaires."));
         },
       )
       .subscribe();
@@ -67,7 +69,7 @@ export function SchoolRealtimeListener({
         void supabase.removeChannel(channel);
       }
     };
-  }, [enabled, onInvitationUpdate]);
+  }, [enabled, onInvitationUpdate, t]);
 
   useEffect(() => {
     if (!toast) return;
@@ -88,7 +90,7 @@ export function SchoolRealtimeListener({
       <button
         type="button"
         onClick={() => setToast(null)}
-        aria-label="Fermer la notification"
+        aria-label={t("Fermer la notification")}
         className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
       >
         <X className="h-3.5 w-3.5" />

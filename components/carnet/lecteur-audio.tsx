@@ -4,14 +4,16 @@ import { useEffect, useRef } from "react";
 import { Pause, Play, SkipBack, SkipForward, Turtle, Volume2, X } from "lucide-react";
 
 import type { Lecture } from "@/lib/audio/use-lecture";
+import { useT } from "@/lib/langue/contexte";
 
 /** Rien si l'appareil ne sait pas lire, ou si la lecture est déjà ouverte. */
 export function BoutonEcouter({ lecture, className, sujet }: { lecture: Lecture; className: string; sujet: string }) {
+  const t = useT();
   if (!lecture.disponible || lecture.position !== null || lecture.total === 0) return null;
   return (
-    <button aria-label={`Écouter ${sujet}`} className={className} onClick={lecture.commencer} type="button">
+    <button aria-label={t("Écouter {0}", sujet)} className={className} onClick={lecture.commencer} type="button">
       <Volume2 aria-hidden="true" className="h-4 w-4" />
-      Écouter
+      {t("Écouter")}
     </button>
   );
 }
@@ -21,6 +23,7 @@ const touche =
 
 /** Commandes toujours à portée du pouce, au-dessus du menu du téléphone. */
 export function BarreLecture({ lecture }: { lecture: Lecture }) {
+  const t = useT();
   const { actuel, position, total, enPause, lent, erreur } = lecture;
   const principal = useRef<HTMLButtonElement>(null);
   const ouverte = position !== null;
@@ -31,24 +34,23 @@ export function BarreLecture({ lecture }: { lecture: Lecture }) {
   if (position === null) return null;
   return (
     <section
-      aria-label="Lecture à voix haute"
+      aria-label={t("Lecture à voix haute")}
       className="sticky bottom-20 z-10 rounded-2xl bg-indigo-900 p-2 text-white shadow-lg lg:bottom-4"
     >
       {erreur ? (
         <p className="px-2 pb-2 pt-1 text-sm font-semibold" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-1">
         <p className="min-w-0 flex-1 basis-32 truncate px-2 text-sm font-semibold">
           {actuel?.titre}
           <span className="ml-2 font-normal">
-            {position + 1} sur {total}
+            {t("{0} sur {1}", position + 1, total)}
           </span>
         </p>
-        <div aria-label="Commandes" className="flex items-center gap-1" role="group">
+        <div aria-label={t("Commandes")} className="flex items-center gap-1" role="group">
           <button
-            aria-label="Précédent"
+            aria-label={t("Précédent")}
             className={touche}
             disabled={position === 0}
             onClick={() => lecture.aller(position - 1)}
@@ -57,7 +59,7 @@ export function BarreLecture({ lecture }: { lecture: Lecture }) {
             <SkipBack aria-hidden="true" className="h-5 w-5" />
           </button>
           <button
-            aria-label={enPause ? "Reprendre" : "Pause"}
+            aria-label={enPause ? t("Reprendre") : t("Pause")}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-indigo-900 hover:bg-sauge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             onClick={enPause ? lecture.reprendre : lecture.pause}
             ref={principal}
@@ -70,7 +72,7 @@ export function BarreLecture({ lecture }: { lecture: Lecture }) {
             )}
           </button>
           <button
-            aria-label="Suivant"
+            aria-label={t("Suivant")}
             className={touche}
             disabled={position === total - 1}
             onClick={() => lecture.aller(position + 1)}
@@ -79,16 +81,16 @@ export function BarreLecture({ lecture }: { lecture: Lecture }) {
             <SkipForward aria-hidden="true" className="h-5 w-5" />
           </button>
           <button
-            aria-label="Lire lentement"
+            aria-label={t("Lire lentement")}
             aria-pressed={lent}
             className={touche}
             onClick={lecture.changerVitesse}
-            title="Lire lentement"
+            title={t("Lire lentement")}
             type="button"
           >
             <Turtle aria-hidden="true" className="h-5 w-5" />
           </button>
-          <button aria-label="Arrêter la lecture" className={touche} onClick={lecture.arreter} type="button">
+          <button aria-label={t("Arrêter la lecture")} className={touche} onClick={lecture.arreter} type="button">
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>

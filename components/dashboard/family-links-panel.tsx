@@ -13,6 +13,7 @@ import {
   type DemandeParent,
   type ParentLie,
 } from "@/lib/api/suivi";
+import { useT } from "@/lib/langue/contexte";
 
 const TYPES_LIEN = [
   { value: "pere", label: "Père" },
@@ -22,6 +23,7 @@ const TYPES_LIEN = [
 ] as const;
 
 export function FamilyLinksPanel() {
+  const t = useT();
   const headingId = useId();
   const emailId = useId();
   const [email, setEmail] = useState("");
@@ -45,10 +47,10 @@ export function FamilyLinksPanel() {
   useEffect(() => {
     void Promise.all([fetchDemandesParent().then(setDemandes), chargerParentsActifs()])
       .catch((cause) => {
-        setErreur(cause instanceof Error ? cause.message : "Chargement impossible.");
+        setErreur(cause instanceof Error ? cause.message : t("Chargement impossible."));
       })
       .finally(() => setChargement(false));
-  }, []);
+  }, [t]);
 
   async function soumettreDemande(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,10 +70,10 @@ export function FamilyLinksPanel() {
       await demanderLienParent(email.trim(), lien);
       setEmail("");
       setMessage(
-        "Si une invitation est disponible pour cette adresse, son titulaire pourra se connecter avec Google et réclamer le lien. Les résultats resteront inaccessibles jusqu'à ton acceptation.",
+        t("Si une invitation est disponible pour cette adresse, son titulaire pourra se connecter avec Google et réclamer le lien. Les résultats resteront inaccessibles jusqu'à ton acceptation."),
       );
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : "Envoi impossible.");
+      setErreur(cause instanceof Error ? cause.message : t("Envoi impossible."));
     } finally {
       setEnvoi(false);
     }
@@ -85,10 +87,10 @@ export function FamilyLinksPanel() {
       setDemandes((actuelles) =>
         actuelles.filter((demande) => demande.utilisateurId !== utilisateurId),
       );
-      setMessage("Le lien Parent a été activé.");
+      setMessage(t("Le lien Parent a été activé."));
       await chargerParentsActifs();
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : "Acceptation impossible.");
+      setErreur(cause instanceof Error ? cause.message : t("Acceptation impossible."));
     }
   }
 
@@ -106,11 +108,11 @@ export function FamilyLinksPanel() {
       );
       setMessage(
         demandeEnAttente
-          ? "La demande a été refusée."
-          : "Ce parent n’a plus accès à tes résultats. Tu pourras l’inviter à nouveau.",
+          ? t("La demande a été refusée.")
+          : t("Ce parent n’a plus accès à tes résultats. Tu pourras l’inviter à nouveau."),
       );
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : "Retrait impossible.");
+      setErreur(cause instanceof Error ? cause.message : t("Retrait impossible."));
     } finally {
       setRevocationEnCours(null);
     }
@@ -123,23 +125,22 @@ export function FamilyLinksPanel() {
     >
       <div>
         <h2 id={headingId} className="text-xl font-bold text-slate-900">
-          Accès Parent
+          {t("Accès Parent")}
         </h2>
         <p className="mt-1 text-sm leading-6 text-slate-600">
-          L’accès aux résultats reste bloqué jusqu’à ton acceptation. Une demande
-          ne révèle aucune note avant cette étape.
+          {t("L’accès aux résultats reste bloqué jusqu’à ton acceptation. Une demande ne révèle aucune note avant cette étape.")}
         </p>
       </div>
 
-      {message ? <p className="text-sm text-emerald-700" role="status">{message}</p> : null}
-      {erreur ? <p className="text-sm text-rose-700" role="alert">{erreur}</p> : null}
+      {message ? <p className="text-sm text-emerald-700" role="status">{t(message)}</p> : null}
+      {erreur ? <p className="text-sm text-rose-700" role="alert">{t(erreur)}</p> : null}
 
       <div className="border-t border-slate-100 pt-4">
-        <h3 className="text-sm font-semibold text-slate-900">Demandes à confirmer</h3>
+        <h3 className="text-sm font-semibold text-slate-900">{t("Demandes à confirmer")}</h3>
         {chargement ? (
-          <p className="mt-2 text-sm text-slate-500" role="status">Chargement...</p>
+          <p className="mt-2 text-sm text-slate-500" role="status">{t("Chargement...")}</p>
         ) : demandes.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">Aucune demande en attente.</p>
+          <p className="mt-2 text-sm text-slate-500">{t("Aucune demande en attente.")}</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {demandes.map((demande) => (
@@ -159,16 +160,16 @@ export function FamilyLinksPanel() {
                     onClick={() => void accepter(demande.utilisateurId)}
                     className="min-h-11 rounded-lg border border-indigo-200 px-3 text-sm font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                   >
-                    Accepter l’accès
+                    {t("Accepter l’accès")}
                   </button>
                   <button
                     type="button"
                     disabled={revocationEnCours === demande.utilisateurId}
                     onClick={() => void retirer(demande.utilisateurId, true)}
-                    aria-label={`Refuser la demande de ${demande.prenom} ${demande.nom}`}
+                    aria-label={t("Refuser la demande de {0} {1}", demande.prenom, demande.nom)}
                     className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
                   >
-                    Refuser
+                    {t("Refuser")}
                   </button>
                 </div>
               </li>
@@ -178,9 +179,9 @@ export function FamilyLinksPanel() {
       </div>
 
       <div className="border-t border-slate-100 pt-4">
-        <h3 className="text-sm font-semibold text-slate-900">Parents ayant accès</h3>
+        <h3 className="text-sm font-semibold text-slate-900">{t("Parents ayant accès")}</h3>
         {chargement ? null : parentsActifs.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">Aucun parent n’a accès à tes résultats.</p>
+          <p className="mt-2 text-sm text-slate-500">{t("Aucun parent n’a accès à tes résultats.")}</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {parentsActifs.map((parent) => (
@@ -198,10 +199,10 @@ export function FamilyLinksPanel() {
                   type="button"
                   disabled={revocationEnCours === parent.utilisateurId}
                   onClick={() => void retirer(parent.utilisateurId, false)}
-                  aria-label={`Retirer l’accès de ${parent.prenom} ${parent.nom}`}
+                  aria-label={t("Retirer l’accès de {0} {1}", parent.prenom, parent.nom)}
                   className="min-h-11 rounded-lg border border-rose-200 px-3 text-sm font-medium text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:opacity-60"
                 >
-                  {revocationEnCours === parent.utilisateurId ? "Retrait..." : "Retirer l’accès"}
+                  {revocationEnCours === parent.utilisateurId ? t("Retrait...") : t("Retirer l’accès")}
                 </button>
               </li>
             ))}
@@ -212,7 +213,7 @@ export function FamilyLinksPanel() {
       <details className="group rounded-xl border border-slate-300">
         <summary className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl px-4 font-semibold text-slate-900 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 [&::-webkit-details-marker]:hidden">
           <UserPlus aria-hidden="true" className="h-5 w-5 text-indigo-700" />
-          Inviter un parent
+          {t("Inviter un parent")}
           <ChevronDown aria-hidden="true" className="ml-auto h-5 w-5 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="p-4 pt-2">
@@ -224,11 +225,10 @@ export function FamilyLinksPanel() {
           >
             <div>
               <label htmlFor={emailId} className="block text-sm font-medium text-slate-700">
-                Adresse e-mail du compte Parent
+                {t("Adresse e-mail du compte Parent")}
               </label>
               <p id={`${emailId}-hint`} className="mt-1 text-xs text-slate-500">
-                Le destinataire pourra créer son compte avec Google. Aucun résultat
-                ne sera partagé avant ton acceptation.
+                {t("Le destinataire pourra créer son compte avec Google. Aucun résultat ne sera partagé avant ton acceptation.")}
               </p>
               <input
                 id={emailId}
@@ -260,14 +260,14 @@ export function FamilyLinksPanel() {
               />
               {emailSoumis && !emailValide ? (
                 <p id={`${emailId}-error`} className="mt-1 text-sm text-rose-700">
-                  Erreur : entre une adresse e-mail valide.
+                  {t("Erreur : entre une adresse e-mail valide.")}
                 </p>
               ) : null}
             </div>
 
             <fieldset>
               <legend className="text-sm font-medium text-slate-700">
-                Lien avec l’élève
+                {t("Lien avec l’élève")}
               </legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {TYPES_LIEN.map((option) => (
@@ -283,8 +283,7 @@ export function FamilyLinksPanel() {
                       onChange={() => setLien(option.value)}
                       className="accent-indigo-600"
                     />
-                    {option.label}
-                  </label>
+                    {t(option.label)}</label>
                 ))}
               </div>
             </fieldset>
@@ -294,7 +293,7 @@ export function FamilyLinksPanel() {
               disabled={envoi}
               className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
             >
-              {envoi ? "Envoi..." : "Envoyer la demande"}
+              {envoi ? t("Envoi...") : t("Envoyer la demande")}
             </button>
           </form>
         </div>

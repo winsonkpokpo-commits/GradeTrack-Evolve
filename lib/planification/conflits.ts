@@ -1,5 +1,6 @@
 import type { EmploiDuTempsEleveCreneau } from "@/lib/api/ecole";
 import type { Disponibilite, Seance } from "@/lib/api/planification";
+import { enFrancais, type Traducteur } from "@/lib/langue/traduire";
 
 export type ConflitHoraire = {
   id: string;
@@ -45,13 +46,14 @@ export function detecterConflitsHoraires(
   officiels: EmploiDuTempsEleveCreneau[],
   disponibilites: Disponibilite[],
   seances: Seance[],
+  t: Traducteur = enFrancais,
 ): ConflitHoraire[] {
   if (officiels.length === 0) return [];
   const conflits: ConflitHoraire[] = [];
 
   for (const off of officiels) {
-    const jourNom = JOURS_COURTS[off.jour_semaine - 1] ?? `Jour ${off.jour_semaine}`;
-    const offLabel = `${off.matiere_nom ?? "Cours"} (${jourNom} ${off.heure_debut.slice(0, 5)}–${off.heure_fin.slice(0, 5)})`;
+    const jourNom = t(JOURS_COURTS[off.jour_semaine - 1] ?? `Jour ${off.jour_semaine}`);
+    const offLabel = `${t(off.matiere_nom ?? "Cours")} (${jourNom} ${off.heure_debut.slice(0, 5)}–${off.heure_fin.slice(0, 5)})`;
 
     for (const dispo of disponibilites) {
       const jourDispo =
@@ -71,7 +73,7 @@ export function detecterConflitsHoraires(
       ) {
         conflits.push({
           id: `dispo-${dispo.id}-${off.id}`,
-          sourceLabel: `Disponibilité ${jourNom} ${dispo.heure_debut.slice(0, 5)}–${dispo.heure_fin.slice(0, 5)}`,
+          sourceLabel: t("Disponibilité {0} {1}–{2}", jourNom, dispo.heure_debut.slice(0, 5), dispo.heure_fin.slice(0, 5)),
           officielLabel: offLabel,
           etablissementNom: `${off.etablissement_nom} (${off.classe_nom})`,
         });
@@ -92,7 +94,7 @@ export function detecterConflitsHoraires(
       ) {
         conflits.push({
           id: `seance-${seance.id}-${off.id}`,
-          sourceLabel: `Séance « ${seance.titre} » (${seance.date_session} ${seance.heure_debut.slice(0, 5)}–${seance.heure_fin.slice(0, 5)})`,
+          sourceLabel: t("Séance « {0} » ({1} {2}–{3})", seance.titre, seance.date_session, seance.heure_debut.slice(0, 5), seance.heure_fin.slice(0, 5)),
           officielLabel: offLabel,
           etablissementNom: `${off.etablissement_nom} (${off.classe_nom})`,
         });

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   BarChart3,
@@ -10,6 +12,7 @@ import {
   Menu,
   NotebookPen,
 } from "lucide-react";
+import { useT } from "@/lib/langue/contexte";
 
 export type StudentPage =
   | "progression"
@@ -58,18 +61,18 @@ export function StudentNavigation({
   pendingInvitationsCount = 0,
   onNavigate,
 }: StudentNavigationProps) {
+  const t = useT();
   if (variant === "barre") {
     return (
-      <nav aria-label="Navigation de l’espace élève">
+      <nav aria-label={t("Navigation de l’espace élève")}>
         <ul className="flex gap-0.5 xl:gap-1">
           {links.map(({ href, court, page }) => (
             <li key={page}>
               <Link href={href} aria-current={page === currentPage ? "page" : undefined} className={lienBarre}>
-                {court}
-                {page === "school" && pendingInvitationsCount > 0 ? (
+                {t(court)}{page === "school" && pendingInvitationsCount > 0 ? (
                   <span className="rounded-full bg-sable px-1.5 text-xs font-bold leading-5 text-indigo-900">
                     {pendingInvitationsCount}
-                    <span className="sr-only"> invitation{pendingInvitationsCount > 1 ? "s" : ""} en attente</span>
+                    <span className="sr-only">{" "}{t("invitation{0} en attente", pendingInvitationsCount > 1 ? "s" : "")}</span>
                   </span>
                 ) : null}
               </Link>
@@ -82,7 +85,7 @@ export function StudentNavigation({
 
   if (variant === "sidebar") {
     return (
-      <nav aria-label="Navigation de l’espace élève">
+      <nav aria-label={t("Navigation de l’espace élève")}>
         <ul className="space-y-1">
           {links.map(({ href, label, page, icon: Icon }) => {
             const current = page === currentPage;
@@ -104,7 +107,7 @@ export function StudentNavigation({
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="flex-1 truncate">{label}</span>
+                  <span className="flex-1 truncate">{t(label)}</span>
                   {page === "school" && pendingInvitationsCount > 0 ? (
                     <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sable px-1.5 text-xs font-bold text-indigo-900">
                       {pendingInvitationsCount}
@@ -120,7 +123,7 @@ export function StudentNavigation({
   }
 
   return (
-    <nav aria-label="Navigation de l’espace élève">
+    <nav aria-label={t("Navigation de l’espace élève")}>
       <ul className="flex flex-wrap gap-2">
         {links.map(({ href, label, page, icon: Icon }) => {
           const current = page === currentPage;
@@ -137,7 +140,7 @@ export function StudentNavigation({
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{label}</span>
+                <span>{t(label)}</span>
               </Link>
             </li>
           );
@@ -156,12 +159,13 @@ const raccourcis: { href: string; label: string; page: StudentPage; icon: typeof
 
 /** Barre du bas sur téléphone : les pages du quotidien, à portée de pouce. */
 export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPage; onMore: () => void }) {
+  const t = useT();
   const ailleurs = !raccourcis.some((r) => r.page === currentPage);
   const element =
     "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 pb-1 pt-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-700";
   return (
     <nav
-      aria-label="Raccourcis de l’espace élève"
+      aria-label={t("Raccourcis de l’espace élève")}
       className="barre-onglets-eleve fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden"
     >
       <ul className="mx-auto flex max-w-lg">
@@ -177,8 +181,7 @@ export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPag
                 href={href}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
-                {label}
-              </Link>
+                {t(label)}</Link>
             </li>
           );
         })}
@@ -189,7 +192,7 @@ export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPag
             type="button"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
-            Plus
+            {t("Plus")}
           </button>
         </li>
       </ul>

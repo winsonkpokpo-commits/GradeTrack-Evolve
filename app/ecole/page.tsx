@@ -11,6 +11,7 @@ import { SchoolConsentPanel } from "@/components/school/school-consent-panel";
 import { getRoleHomePath, ROLE_LABELS } from "@/lib/auth";
 import { lireCodeClasse } from "@/lib/ecole/lien-classe";
 import { getSessionUser } from "@/lib/session";
+import { traducteurServeur } from "@/lib/langue/serveur";
 
 export const metadata: Metadata = {
   title: "Espace scolaire | GradeTrack",
@@ -21,6 +22,7 @@ export default async function EcolePage({
 }: {
   searchParams: Promise<{ classe?: string | string[] }>;
 }) {
+  const t = await traducteurServeur();
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
@@ -35,11 +37,11 @@ export default async function EcolePage({
 
   return (
     <WorkspaceShell
-      title={mode === "eleve" ? "Mon école" : "Inviter des élèves"}
+      title={mode === "eleve" ? t("Mon école") : t("Inviter des élèves")}
       subtitle={
         mode === "eleve"
-          ? "Le travail à faire, les quiz, les bulletins et les absences."
-          : "Par e-mail, un élève à la fois. Pour toute la classe, utilisez le code de la classe."
+          ? t("Le travail à faire, les quiz, les bulletins et les absences.")
+          : t("Par e-mail, un élève à la fois. Pour toute la classe, utilisez le code de la classe.")
       }
       role={user.role}
       roleLabel={ROLE_LABELS[user.role]}

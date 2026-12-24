@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 
 import type { UserRole } from "@/lib/auth";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 export type CommandItem = {
   id: string;
@@ -30,70 +32,70 @@ export type CommandItem = {
   icon: typeof BarChart3;
 };
 
-function itemsForRole(role: UserRole): CommandItem[] {
+function itemsForRole(t: Traducteur, role: UserRole): CommandItem[] {
   if (role === "eleve") {
     return [
       {
         id: "nav-dashboard",
-        label: "Ma progression",
-        description: "Vue d’ensemble, graphiques, simulateur et conseils",
+        label: t("Ma progression"),
+        description: t("Vue d’ensemble, graphiques, simulateur et conseils"),
         href: "/dashboard",
-        section: "Navigation",
-        keywords: "dashboard progression moyenne graphique simulateur ia",
+        section: t("Navigation"),
+        keywords: t("dashboard progression moyenne graphique simulateur ia"),
         icon: BarChart3,
       },
       {
         id: "nav-notes",
-        label: "Mes notes",
-        description: "Consulter, filtrer, saisir et exporter vos évaluations",
+        label: t("Mes notes"),
+        description: t("Consulter, filtrer, saisir et exporter vos évaluations"),
         href: "/dashboard/notes",
-        section: "Navigation",
-        keywords: "notes saisir ajouter csv pdf bulletin",
+        section: t("Navigation"),
+        keywords: t("notes saisir ajouter csv pdf bulletin"),
         icon: FileSpreadsheet,
       },
       {
         id: "nav-planification",
-        label: "Planification",
-        description: "Disponibilités hebdomadaires, plans d’étude et séances",
+        label: t("Planification"),
+        description: t("Disponibilités hebdomadaires, plans d’étude et séances"),
         href: "/dashboard/planification",
-        section: "Navigation",
-        keywords: "planification agenda creneaux seances revisions",
+        section: t("Navigation"),
+        keywords: t("planification agenda creneaux seances revisions"),
         icon: CalendarClock,
       },
       {
         id: "nav-ressources",
-        label: "Ressources extrascolaires",
-        description: "Catalogue filtrable par thème et avis utiles",
+        label: t("Ressources extrascolaires"),
+        description: t("Catalogue filtrable par thème et avis utiles"),
         href: "/dashboard/ressources",
-        section: "Navigation",
-        keywords: "ressources cours exercices liens themes",
+        section: t("Navigation"),
+        keywords: t("ressources cours exercices liens themes"),
         icon: BookOpen,
       },
       {
         id: "nav-carnets",
-        label: "Mes carnets",
-        description: "Cours, liens et PDF par chapitre, recherche dans le texte",
+        label: t("Mes carnets"),
+        description: t("Cours, liens et PDF par chapitre, recherche dans le texte"),
         href: "/dashboard/carnets",
-        section: "Navigation",
-        keywords: "carnet notebook cours pdf sources recherche notes",
+        section: t("Navigation"),
+        keywords: t("carnet notebook cours pdf sources recherche notes"),
         icon: NotebookPen,
       },
       {
         id: "nav-revisions",
-        label: "Révisions du jour",
-        description: "Fiches à revoir aujourd’hui dans tous vos carnets",
+        label: t("Révisions du jour"),
+        description: t("Fiches à revoir aujourd’hui dans tous vos carnets"),
         href: "/dashboard/revisions",
-        section: "Navigation",
-        keywords: "revision fiches flashcards memoriser quiz repetition",
+        section: t("Navigation"),
+        keywords: t("revision fiches flashcards memoriser quiz repetition"),
         icon: Layers,
       },
       {
         id: "nav-ecole",
-        label: "Mon école & consentement",
-        description: "Invitations scolaires et liaisons actives",
+        label: t("Mon école & consentement"),
+        description: t("Invitations scolaires et liaisons actives"),
         href: "/ecole",
-        section: "Établissement",
-        keywords: "ecole invitation consentement liaison classe",
+        section: t("Établissement"),
+        keywords: t("ecole invitation consentement liaison classe"),
         icon: GraduationCap,
       },
     ];
@@ -103,20 +105,20 @@ function itemsForRole(role: UserRole): CommandItem[] {
     return [
       {
         id: "nav-admin-etab",
-        label: "Administration établissement",
-        description: "Examiner les demandes d’accès administrateur",
+        label: t("Administration établissement"),
+        description: t("Examiner les demandes d’accès administrateur"),
         href: "/administration",
-        section: "Établissement",
-        keywords: "administration demandes acces approbation",
+        section: t("Établissement"),
+        keywords: t("administration demandes acces approbation"),
         icon: Building2,
       },
       {
         id: "nav-ecole",
-        label: "Invitations et liaisons scolaires",
-        description: "Inviter des élèves et gérer les liaisons actives",
+        label: t("Invitations et liaisons scolaires"),
+        description: t("Inviter des élèves et gérer les liaisons actives"),
         href: "/ecole",
-        section: "Scolarité",
-        keywords: "ecole invitations classes liaisons elever revoquer",
+        section: t("Scolarité"),
+        keywords: t("ecole invitations classes liaisons elever revoquer"),
         icon: GraduationCap,
       },
     ];
@@ -126,20 +128,20 @@ function itemsForRole(role: UserRole): CommandItem[] {
     return [
       {
         id: "nav-classe",
-        label: "Mes classes",
-        description: "Vue d’ensemble des classes et suivi pédagogique",
+        label: t("Mes classes"),
+        description: t("Vue d’ensemble des classes et suivi pédagogique"),
         href: "/classe",
-        section: "Navigation",
-        keywords: "classe professeur accueil",
+        section: t("Navigation"),
+        keywords: t("classe professeur accueil"),
         icon: Users,
       },
       {
         id: "nav-ecole",
-        label: "Inviter des élèves",
-        description: "Envoyer des invitations et suivre le consentement",
+        label: t("Inviter des élèves"),
+        description: t("Envoyer des invitations et suivre le consentement"),
         href: "/ecole",
-        section: "Scolarité",
-        keywords: "ecole invitations liaisons classes",
+        section: t("Scolarité"),
+        keywords: t("ecole invitations liaisons classes"),
         icon: GraduationCap,
       },
     ];
@@ -149,11 +151,11 @@ function itemsForRole(role: UserRole): CommandItem[] {
     return [
       {
         id: "nav-suivi",
-        label: "Suivi de mon enfant",
-        description: "Tableau de bord parent",
+        label: t("Suivi de mon enfant"),
+        description: t("Tableau de bord parent"),
         href: "/suivi",
-        section: "Navigation",
-        keywords: "parent suivi enfant resultats",
+        section: t("Navigation"),
+        keywords: t("parent suivi enfant resultats"),
         icon: Users,
       },
     ];
@@ -162,24 +164,25 @@ function itemsForRole(role: UserRole): CommandItem[] {
   return [
     {
       id: "nav-admin-sys",
-      label: "Administration système",
-      description: "Supervision globale de la plateforme",
+      label: t("Administration système"),
+      description: t("Supervision globale de la plateforme"),
       href: "/admin",
-      section: "Système",
-      keywords: "admin systeme supervision",
+      section: t("Système"),
+      keywords: t("admin systeme supervision"),
       icon: ShieldCheck,
     },
   ];
 }
 
 export function CommandPalette({ role }: { role: UserRole }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const items = useMemo(() => itemsForRole(role), [role]);
+  const items = useMemo(() => itemsForRole(t, role), [role, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -222,8 +225,8 @@ export function CommandPalette({ role }: { role: UserRole }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Ouvrir la recherche rapide"
-        title="Recherche rapide (Ctrl + K)"
+        aria-label={t("Ouvrir la recherche rapide")}
+        title={t("Recherche rapide (Ctrl + K)")}
         className="grid h-11 w-11 place-items-center rounded-xl text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
         <Search className="h-5 w-5" aria-hidden="true" />
@@ -234,7 +237,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
           className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/55 p-4 pt-16 backdrop-blur-sm sm:pt-24"
           role="dialog"
           aria-modal="true"
-          aria-label="Palette de commandes"
+          aria-label={t("Palette de commandes")}
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
@@ -270,13 +273,13 @@ export function CommandPalette({ role }: { role: UserRole }) {
                     navigateTo(filtered[selectedIndex].href);
                   }
                 }}
-                placeholder="Aller à une page ou fonctionnalité…"
+                placeholder={t("Aller à une page ou fonctionnalité…")}
                 className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Fermer la recherche rapide"
+                aria-label={t("Fermer la recherche rapide")}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
@@ -286,7 +289,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
             <div className="max-h-80 overflow-y-auto p-2">
               {filtered.length === 0 ? (
                 <p className="px-3 py-8 text-center text-sm text-slate-500">
-                  Aucun résultat pour « {query} ».
+                  {t("Aucun résultat pour « {0} ».", query)}
                 </p>
               ) : (
                 <ul className="space-y-1">
@@ -337,8 +340,8 @@ export function CommandPalette({ role }: { role: UserRole }) {
             </div>
 
             <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2 text-xs text-slate-500">
-              <span>↑↓ Naviguer · Entrée Ouvrir</span>
-              <span>Échap Fermer</span>
+              <span>{t("↑↓ Naviguer · Entrée Ouvrir")}</span>
+              <span>{t("Échap Fermer")}</span>
             </div>
           </div>
         </div>

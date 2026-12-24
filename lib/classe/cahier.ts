@@ -2,14 +2,15 @@ import type { DocumentFamille, Travail } from "@/lib/api/cahier";
 import { ajouterLien, ajouterTexte, creerCarnet, fetchCarnets } from "@/lib/api/carnets";
 import { recupererCours } from "@/lib/api/cours";
 import { jourLong, maintenant } from "@/lib/classe/appel";
+import { enFrancais, type Traducteur } from "@/lib/langue/traduire";
 
 /** « pour aujourd’hui », « pour demain », « en retard », puis la date. */
-export function echeance(iso: string, aujourdhui = maintenant().jour): string {
+export function echeance(iso: string, aujourdhui = maintenant().jour, t: Traducteur = enFrancais): string {
   const ecart = Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${aujourdhui}T12:00:00Z`)) / 86_400_000);
-  if (ecart < 0) return `en retard, c’était pour ${jourLong(iso)}`;
-  if (ecart === 0) return "pour aujourd’hui";
-  if (ecart === 1) return "pour demain";
-  return `pour ${jourLong(iso)}`;
+  if (ecart < 0) return t("en retard, c’était pour {0}", jourLong(iso, t));
+  if (ecart === 0) return t("pour aujourd’hui");
+  if (ecart === 1) return t("pour demain");
+  return t("pour {0}", jourLong(iso, t));
 }
 
 /** Travaux encore utiles : un travail fait disparaît une fois sa date passée. */
@@ -18,13 +19,13 @@ export function travauxUtiles(travaux: Travail[], aujourdhui = maintenant().jour
 }
 
 /** « résumé, 8 fiches et 6 questions » */
-export function contenuCours({ cours }: Pick<DocumentFamille, "cours">): string {
+export function contenuCours({ cours }: Pick<DocumentFamille, "cours">, t: Traducteur = enFrancais): string {
   if (!cours) return "";
   const suite = [
-    cours.nb_fiches ? `${cours.nb_fiches} fiche${cours.nb_fiches > 1 ? "s" : ""}` : "",
-    cours.nb_questions ? `${cours.nb_questions} question${cours.nb_questions > 1 ? "s" : ""}` : "",
+    cours.nb_fiches ? t("{0} fiche{1}", cours.nb_fiches, cours.nb_fiches > 1 && "s") : "",
+    cours.nb_questions ? t("{0} question{1}", cours.nb_questions, cours.nb_questions > 1 && "s") : "",
   ].filter(Boolean);
-  return suite.length ? `résumé, ${suite.join(" et ")}` : "résumé";
+  return suite.length ? t("résumé, {0}", suite.join(t(" et "))) : t("résumé");
 }
 
 /** Range le document dans le carnet de sa matière, créé au besoin. */

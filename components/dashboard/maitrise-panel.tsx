@@ -13,16 +13,18 @@ import {
   retirerObjectif,
   type MaitriseMatiere,
 } from "@/lib/api/maitrise";
+import { useT } from "@/lib/langue/contexte";
 
 /** Objectifs proposés en un geste. */
 const RAPIDES = [10, 12, 14, 16];
 
 /** Dans un cahier ouvert : objectif, note à viser, fiches et carnets de la matière. */
 export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onChange: (message: string) => Promise<void> }) {
+  const t = useT();
   const id = useId();
   const champ = useRef<HTMLInputElement>(null);
   const [edition, setEdition] = useState(false);
-  const [valeur, setValeur] = useState(ligne.objectif !== null ? formaterNote(ligne.objectif) : "");
+  const [valeur, setValeur] = useState(ligne.objectif !== null ? formaterNote(ligne.objectif, t.locale) : "");
   const [invalide, setInvalide] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -48,12 +50,12 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
     setErreur(null);
     try {
       await fixerObjectif(ligne.matiere_id, note);
-      setValeur(formaterNote(note));
+      setValeur(formaterNote(note, t.locale));
       setInvalide(false);
       setEdition(false);
-      await onChange(`Objectif de ${ligne.matiere_nom} fixé à ${formaterNote(note)}.`);
+      await onChange(t("Objectif de {0} fixé à {1}.", t(ligne.matiere_nom), formaterNote(note, t.locale)));
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : "Enregistrement impossible.");
+      setErreur(err instanceof Error ? err.message : t("Enregistrement impossible."));
     } finally {
       setEnvoi(false);
     }
@@ -66,26 +68,26 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
       await retirerObjectif(ligne.matiere_id);
       setValeur("");
       setEdition(false);
-      await onChange(`Objectif de ${ligne.matiere_nom} retiré.`);
+      await onChange(t("Objectif de {0} retiré.", t(ligne.matiere_nom)));
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : "Suppression impossible.");
+      setErreur(err instanceof Error ? err.message : t("Suppression impossible."));
     } finally {
       setEnvoi(false);
     }
   }
 
   return (
-    <section aria-label={`Objectif et fiches en ${ligne.matiere_nom}`}>
+    <section aria-label={t("Objectif et fiches en {0}", t(ligne.matiere_nom))}>
       {edition ? (
-        <form className="flex flex-wrap items-end gap-2 rounded-xl bg-indigo-50 p-3" onSubmit={enregistrer} aria-label={`Objectif en ${ligne.matiere_nom}`}>
-          <div className="grid w-full grid-cols-4 gap-2" role="group" aria-label="Choisir en un geste">
+        <form className="flex flex-wrap items-end gap-2 rounded-xl bg-indigo-50 p-3" onSubmit={enregistrer} aria-label={t("Objectif en {0}", t(ligne.matiere_nom))}>
+          <div className="grid w-full grid-cols-4 gap-2" role="group" aria-label={t("Choisir en un geste")}>
             {RAPIDES.map((n) => (
               <button
                 key={n}
                 type="button"
                 disabled={envoi}
                 onClick={() => void fixer(n)}
-                aria-label={`Viser ${n} sur 20`}
+                aria-label={t("Viser {0} sur 20", n)}
                 className="min-h-11 rounded-xl border border-indigo-300 bg-white text-base font-bold text-indigo-800 hover:border-indigo-700 hover:bg-indigo-100 disabled:opacity-60"
               >
                 {n}
@@ -94,7 +96,7 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={`${id}-objectif`} className="text-sm font-medium text-slate-700">
-              Moyenne visée (sur 20)
+              {t("Moyenne visée (sur 20)")}
             </label>
             <input
               ref={champ}
@@ -104,7 +106,7 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
               inputMode="decimal"
               enterKeyHint="done"
               autoComplete="off"
-              placeholder="Exemple : 12"
+              placeholder={t("Exemple : 12")}
               value={valeur}
               aria-invalid={invalide}
               aria-describedby={invalide ? `${id}-erreur` : undefined}
@@ -116,14 +118,14 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
             />
           </div>
           <button type="submit" disabled={envoi} className="min-h-11 rounded-xl bg-indigo-700 px-4 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60">
-            Enregistrer l’objectif
+            {t("Enregistrer l’objectif")}
           </button>
           <button type="button" onClick={() => setEdition(false)} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-slate-700 hover:bg-indigo-100">
-            Annuler
+            {t("Annuler")}
           </button>
           {invalide ? (
             <p id={`${id}-erreur`} className="w-full text-sm text-rose-700">
-              Erreur : écrivez une note entre 0 et 20, par exemple 12 ou 12,5.
+              {t("Erreur : écrivez une note entre 0 et 20, par exemple 12 ou 12,5.")}
             </p>
           ) : null}
         </form>
@@ -132,8 +134,8 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
           {ligne.objectif !== null ? <Jauge moyenne={ligne.moyenne} objectif={ligne.objectif} atteint={ligne.objectif_atteint === true} /> : null}
           {conseil ? (
             <p className={ligne.objectif_atteint ? "text-emerald-800" : "text-slate-800"}>
-              {ligne.objectif_atteint ? "Objectif atteint. " : null}
-              {conseil}
+              {ligne.objectif_atteint ? t("Objectif atteint. ") : null}
+              {t(conseil)}
             </p>
           ) : null}
           {ligne.objectif === null ? (
@@ -143,7 +145,7 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
               className={`w-full ${boutonAction}`}
             >
               <Target aria-hidden="true" className="h-4 w-4" />
-              Fixer un objectif
+              {t("Fixer un objectif")}
             </button>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -153,7 +155,7 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-50 px-4 font-semibold text-indigo-800 ring-1 ring-indigo-200 hover:bg-indigo-100"
               >
                 <Pencil aria-hidden="true" className="h-4 w-4" />
-                Modifier l’objectif
+                {t("Modifier l’objectif")}
               </button>
               <button
                 type="button"
@@ -162,20 +164,19 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
-                Retirer l’objectif
+                {t("Retirer l’objectif")}
               </button>
             </div>
           )}
         </div>
       )}
-      {erreur ? <p className="mt-2 text-sm text-rose-700">{erreur}</p> : null}
+      {erreur ? <p className="mt-2 text-sm text-rose-700">{t(erreur)}</p> : null}
 
       <div className="mt-5 text-sm text-slate-700">
         {ligne.fiches_total > 0 ? (
           <>
             <label htmlFor={`${id}-fiches`} className="block">
-              {ligne.fiches_maitrisees} fiche{ligne.fiches_maitrisees > 1 ? "s" : ""} maîtrisée
-              {ligne.fiches_maitrisees > 1 ? "s" : ""} sur {ligne.fiches_total}
+              {t("{0} fiche{1} maîtrisée{2} sur {3}", ligne.fiches_maitrisees, ligne.fiches_maitrisees > 1 ? "s" : "", ligne.fiches_maitrisees > 1 ? "s" : "", ligne.fiches_total)}
             </label>
             <progress id={`${id}-fiches`} className="mt-1 w-full" max={ligne.fiches_total} value={ligne.fiches_maitrisees} />
           </>
@@ -184,17 +185,17 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
           <p className="mt-3">
             <Link className={`w-full ${boutonAction}`} href="/dashboard/revisions">
               <Layers aria-hidden="true" className="h-4 w-4 shrink-0" />
-              {ligne.fiches_a_reviser} fiche{ligne.fiches_a_reviser > 1 ? "s" : ""} à réviser aujourd’hui
+              {t("{0} fiche{1} à réviser aujourd’hui", ligne.fiches_a_reviser, ligne.fiches_a_reviser > 1 ? "s" : "")}
             </Link>
           </p>
         ) : null}
         {ligne.dernier_quiz ? (
           <p className="mt-2">
-            Dernier quiz : {ligne.dernier_quiz.nb_correctes}/{ligne.dernier_quiz.nb_questions}
+            {t("Dernier quiz : {0}/{1}", ligne.dernier_quiz.nb_correctes, ligne.dernier_quiz.nb_questions)}
           </p>
         ) : null}
         {ligne.carnets.length > 0 ? (
-          <ul aria-label={`Carnets de ${ligne.matiere_nom}`} className="mt-3 flex flex-wrap gap-2">
+          <ul aria-label={t("Carnets de {0}", t(ligne.matiere_nom))} className="mt-3 flex flex-wrap gap-2">
             {ligne.carnets.map((c) => (
               <li className="min-w-0" key={c.id}>
                 <Link className={`max-w-full ${petitNeutre}`} href={`/dashboard/carnets/${encodeURIComponent(c.id)}`}>
@@ -208,9 +209,9 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
           <div className="mt-3">
             <Link className={`w-full ${boutonAction}`} href="/dashboard/carnets">
               <NotebookPen aria-hidden="true" className="h-4 w-4 shrink-0" />
-              Créer un carnet pour cette matière
+              {t("Créer un carnet pour cette matière")}
             </Link>
-            <p className="mt-1.5 text-center text-xs text-slate-600">Eureka en tirera fiches et quiz.</p>
+            <p className="mt-1.5 text-center text-xs text-slate-600">{t("Eureka en tirera fiches et quiz.")}</p>
           </div>
         )}
       </div>
@@ -220,11 +221,12 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
 
 /** La moyenne sur 20 et le repère de l'objectif. Les deux nombres sont aussi écrits. */
 function Jauge({ moyenne, objectif, atteint }: { moyenne: number | null; objectif: number; atteint: boolean }) {
+  const t = useT();
   return (
     <div>
       <p className="flex items-center gap-1.5 font-semibold text-slate-900">
         <Target aria-hidden="true" className="h-4 w-4 text-indigo-700" />
-        Objectif : {formaterNote(objectif)}/20
+        {t("Objectif : {0}/20", formaterNote(objectif, t.locale))}
       </p>
       <div aria-hidden="true" className="relative mt-2 h-3 rounded-full bg-slate-200">
         <div

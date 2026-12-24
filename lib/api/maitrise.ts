@@ -39,8 +39,8 @@ export function lireNoteSur20(texte: string): number | null {
   return valeur >= 0 && valeur <= 20 ? valeur : null;
 }
 
-export function formaterNote(valeur: number): string {
-  return valeur.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+export function formaterNote(valeur: number, locale = "fr-FR"): string {
+  return valeur.toLocaleString(locale, { maximumFractionDigits: 2 });
 }
 
 /** Phrase de conseil pour le prochain devoir, selon l'objectif. */

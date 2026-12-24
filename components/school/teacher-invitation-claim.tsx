@@ -10,12 +10,14 @@ import {
   type InvitationProfesseurRecue,
 } from "@/lib/api/ecole";
 import { getRoleHomePath } from "@/lib/auth";
+import { useT } from "@/lib/langue/contexte";
 
 /**
  * Invitations à enseigner adressées à l'e-mail vérifié du compte connecté.
  * Rien n'est affiché s'il n'y en a aucune.
  */
 export function TeacherInvitationClaim() {
+  const t = useT();
   const router = useRouter();
   const [invitations, setInvitations] = useState<InvitationProfesseurRecue[]>([]);
   const [enCours, setEnCours] = useState<string | null>(null);
@@ -26,9 +28,9 @@ export function TeacherInvitationClaim() {
     void fetchInvitationsProfesseurRecues()
       .then(setInvitations)
       .catch((cause) => {
-        setErreur(cause instanceof Error ? cause.message : "Chargement impossible.");
+        setErreur(cause instanceof Error ? cause.message : t("Chargement impossible."));
       });
-  }, []);
+  }, [t]);
 
   async function accepter(invitation: InvitationProfesseurRecue) {
     setEnCours(invitation.id);
@@ -39,7 +41,7 @@ export function TeacherInvitationClaim() {
       router.replace(getRoleHomePath("professeur"));
       router.refresh();
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : "Acceptation impossible.");
+      setErreur(cause instanceof Error ? cause.message : t("Acceptation impossible."));
     } finally {
       setEnCours(null);
     }
@@ -52,9 +54,9 @@ export function TeacherInvitationClaim() {
     try {
       await refuserInvitationProfesseur(invitation.id);
       setInvitations((actuelles) => actuelles.filter((i) => i.id !== invitation.id));
-      setMessage(`Invitation de ${invitation.etablissement_nom} refusée.`);
+      setMessage(t("Invitation de {0} refusée.", invitation.etablissement_nom));
     } catch (cause) {
-      setErreur(cause instanceof Error ? cause.message : "Refus impossible.");
+      setErreur(cause instanceof Error ? cause.message : t("Refus impossible."));
     } finally {
       setEnCours(null);
     }
@@ -69,14 +71,11 @@ export function TeacherInvitationClaim() {
     >
       <div>
         <h2 id="teacher-invitation-title" className="text-2xl font-bold">
-          Invitation à enseigner
+          {t("Invitation à enseigner")}
         </h2>
         {invitations.length > 0 ? (
           <p className="mt-1 text-sm leading-6 text-slate-700">
-            En acceptant, ce compte devient un compte Professeur et l’espace
-            Professeur remplace l’espace Élève. Un compte Élève qui contient déjà
-            des notes, des périodes ou une liaison scolaire ne peut pas être
-            converti : utilisez une adresse e-mail distincte.
+            {t("En acceptant, ce compte devient un compte Professeur et l’espace Professeur remplace l’espace Élève. Un compte Élève qui contient déjà des notes, des périodes ou une liaison scolaire ne peut pas être converti : utilisez une adresse e-mail distincte.")}
           </p>
         ) : null}
       </div>
@@ -93,7 +92,7 @@ export function TeacherInvitationClaim() {
                   {invitation.etablissement_nom} — {invitation.classe_nom}
                 </p>
                 {invitation.specialite ? (
-                  <p className="text-slate-500">Spécialité : {invitation.specialite}</p>
+                  <p className="text-slate-500">{t("Spécialité : {0}", invitation.specialite)}</p>
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -101,19 +100,19 @@ export function TeacherInvitationClaim() {
                   type="button"
                   disabled={enCours !== null}
                   onClick={() => void accepter(invitation)}
-                  aria-label={`Accepter l’invitation de ${invitation.etablissement_nom}`}
+                  aria-label={t("Accepter l’invitation de {0}", invitation.etablissement_nom)}
                   className="min-h-11 rounded-lg bg-indigo-900 px-3 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
                 >
-                  {enCours === invitation.id ? "Traitement..." : "Accepter"}
+                  {enCours === invitation.id ? t("Traitement...") : t("Accepter")}
                 </button>
                 <button
                   type="button"
                   disabled={enCours !== null}
                   onClick={() => void refuser(invitation)}
-                  aria-label={`Refuser l’invitation de ${invitation.etablissement_nom}`}
+                  aria-label={t("Refuser l’invitation de {0}", invitation.etablissement_nom)}
                   className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
                 >
-                  Refuser
+                  {t("Refuser")}
                 </button>
               </div>
             </li>
@@ -121,8 +120,8 @@ export function TeacherInvitationClaim() {
         </ul>
       ) : null}
 
-      {message ? <p className="text-sm text-emerald-800" role="status">{message}</p> : null}
-      {erreur ? <p className="text-sm text-rose-800" role="alert">{erreur}</p> : null}
+      {message ? <p className="text-sm text-emerald-800" role="status">{t(message)}</p> : null}
+      {erreur ? <p className="text-sm text-rose-800" role="alert">{t(erreur)}</p> : null}
     </section>
   );
 }

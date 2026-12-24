@@ -11,13 +11,16 @@ import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
 import type { Ressource } from "@/lib/api/ressources";
 import { carnetsPour, codeDeMatiere, lienDeRessource, memeAdresse } from "@/lib/ressources/carnet";
 import { LIBELLES_MATIERES } from "@/lib/ressources/referentiel";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-const messageErreur = (cause: unknown) => (cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.");
+const messageErreur = (t: Traducteur, cause: unknown) => (cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue."));
 const rangee =
   "flex min-h-14 w-full items-center gap-3 rounded-2xl p-2 pr-4 text-left font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60";
 
 /** Choix du carnet qui reçoit une ressource. Monté à l'ouverture, retiré par `onFermer`. */
 export function AjouterAuCarnet({ ressource, onFermer }: { ressource: Ressource; onFermer: () => void }) {
+  const t = useT();
   const dialogue = useRef<HTMLDialogElement>(null);
   const [carnets, setCarnets] = useState<Carnet[] | null>(null);
   const [matieres, setMatieres] = useState<MatiereOption[]>([]);
@@ -35,15 +38,15 @@ export function AjouterAuCarnet({ ressource, onFermer }: { ressource: Ressource;
         setCarnets(liste);
       })
       .catch((cause: unknown) => {
-        if (actif) setErreur(messageErreur(cause));
+        if (actif) setErreur(messageErreur(t, cause));
       });
     return () => {
       actif = false;
     };
-  }, []);
+  }, [t]);
 
   const matiere = matieres.find((m) => ressource.matieres.includes(codeDeMatiere(m.id, matieres) ?? ""));
-  const titreNouveau = matiere?.nom ?? LIBELLES_MATIERES[ressource.matieres[0]] ?? "Mes ressources";
+  const titreNouveau = matiere?.nom ?? LIBELLES_MATIERES[ressource.matieres[0]] ?? t("Mes ressources");
 
   async function ajouter(existant: Carnet | null) {
     setErreur(null);
@@ -63,7 +66,7 @@ export function AjouterAuCarnet({ ressource, onFermer }: { ressource: Ressource;
       if (!deja) await ajouterLien(carnet.id, lienDeRessource(ressource));
       setFait({ carnet, deja });
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -77,20 +80,19 @@ export function AjouterAuCarnet({ ressource, onFermer }: { ressource: Ressource;
       ref={dialogue}
     >
       <h2 className="text-2xl font-bold" id="titre-ajouter-au-carnet">
-        {fait ? "C’est dans votre carnet" : "Dans quel carnet ?"}
+        {fait ? t("C’est dans votre carnet") : t("Dans quel carnet ?")}
       </h2>
       <p className="mt-1 text-sm text-slate-700">{ressource.titre}</p>
 
       {erreur ? (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {fait ? (
         <p className="mt-4 flex items-center gap-2 rounded-2xl bg-sauge p-4 font-semibold text-indigo-900" role="status">
           <Check aria-hidden="true" className="h-5 w-5 shrink-0" />
-          {fait.deja ? `Déjà dans « ${fait.carnet.titre} »` : `Ajoutée à « ${fait.carnet.titre} »`}
+          {fait.deja ? t("Déjà dans « {0} »", fait.carnet.titre) : t("Ajoutée à « {0} »", fait.carnet.titre)}
         </p>
       ) : carnets ? (
         <ul className="mt-4 max-h-[50vh] space-y-2 overflow-y-auto p-1">
@@ -113,23 +115,23 @@ export function AjouterAuCarnet({ ressource, onFermer }: { ressource: Ressource;
               <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white">
                 <Plus className="h-5 w-5" />
               </span>
-              <span className="min-w-0 break-words">Nouveau carnet « {titreNouveau} »</span>
+              <span className="min-w-0 break-words">{t("Nouveau carnet « {0} »", titreNouveau)}</span>
             </button>
           </li>
         </ul>
       ) : erreur ? null : (
         <p className="mt-4 text-sm font-medium text-slate-700" role="status">
-          Chargement de vos carnets…
+          {t("Chargement de vos carnets…")}
         </p>
       )}
 
       <div className="mt-5 flex flex-wrap justify-end gap-3">
         <button className={boutonNeutre} onClick={() => dialogue.current?.close()} type="button">
-          {fait ? "Fermer" : "Annuler"}
+          {fait ? t("Fermer") : t("Annuler")}
         </button>
         {fait ? (
           <Link className={boutonPrincipal} href={`/dashboard/carnets/${fait.carnet.id}`}>
-            Ouvrir le carnet
+            {t("Ouvrir le carnet")}
           </Link>
         ) : null}
       </div>

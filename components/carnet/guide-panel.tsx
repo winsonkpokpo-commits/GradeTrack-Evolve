@@ -10,22 +10,24 @@ import { TexteEnLigne } from "@/components/ui/texte-riche";
 import type { SourceCarnet } from "@/lib/api/carnets";
 import type { CarteMentale as Carte, GuideCours } from "@/lib/api/etude";
 import { taireLecture, useLecture, type Morceau } from "@/lib/audio/use-lecture";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 /** Le guide dans l'ordre où il se lit ; chaque partie est annoncée une fois. */
-function morceauxGuide(guide: GuideCours | undefined): Morceau[] {
+function morceauxGuide(t: Traducteur, guide: GuideCours | undefined): Morceau[] {
   if (!guide) return [];
   return [
-    { cle: "resume", titre: "En bref", texte: guide.resume, silence: 800 },
+    { cle: "resume", titre: t("En bref"), texte: guide.resume, silence: 800 },
     ...guide.points.map((p, n) => ({
       cle: `point-${n}`,
-      titre: `Point clé ${n + 1}`,
+      titre: t("Point clé {0}", n + 1),
       texte: `${n === 0 ? "Points clés. " : ""}${p.texte}`,
       silence: 800,
     })),
-    ...guide.termes.map((t, n) => ({
+    ...guide.termes.map((mot, n) => ({
       cle: `terme-${n}`,
-      titre: t.terme,
-      texte: `${n === 0 ? "Mots à connaître. " : ""}${t.terme} : ${t.definition}`,
+      titre: mot.terme,
+      texte: `${n === 0 ? "Mots à connaître. " : ""}${mot.terme} : ${mot.definition}`,
       silence: 800,
     })),
   ];
@@ -58,6 +60,7 @@ export function GuidePanel({
   onQuestion: (question: string) => void;
   onAjouter: () => void;
 }) {
+  const t = useT();
   // Un lien sans note n'a pas de texte à lire.
   const cours = sources.filter((s) => s.nb_caracteres > 0);
   const [vue, setVue] = useState<(typeof VUES)[number]["id"]>("resume");
@@ -67,19 +70,19 @@ export function GuidePanel({
 
   const guide = guides.find((g) => g.source_id === actuel?.id);
   const carte = cartes.find((c) => c.source_id === actuel?.id);
-  const lecture = useLecture(morceauxGuide(guide), guide?.source_id ?? "");
+  const lecture = useLecture(morceauxGuide(t, guide), guide?.source_id ?? "");
   const lu = lecture.actuel?.cle ?? null;
   const zone = useSuivreLecture(lu);
 
   if (!actuel) {
     return (
       <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
-        <h2 className="text-2xl font-bold">L’essentiel</h2>
+        <h2 className="text-2xl font-bold">{t("L’essentiel")}</h2>
         <p className="mt-2 max-w-prose">
-          Ajoutez un cours : Eureka en tire un résumé, les points clés et les mots à connaître.
+          {t("Ajoutez un cours : Eureka en tire un résumé, les points clés et les mots à connaître.")}
         </p>
         <button className={`mt-4 ${boutonPrincipal}`} onClick={onAjouter} type="button">
-          Ajouter un cours
+          {t("Ajouter un cours")}
         </button>
       </section>
     );
@@ -87,20 +90,20 @@ export function GuidePanel({
   const passage = (id: string | null, sujet: string) =>
     id ? (
       <button
-        aria-label={`Voir dans le cours : ${sujet}`}
+        aria-label={t("Voir dans le cours : {0}", sujet)}
         className={`shrink-0 ${petitAction}`}
         onClick={() => onPassage(actuel.id, id)}
         type="button"
       >
         <BookOpenText aria-hidden="true" className="h-3.5 w-3.5" />
-        Voir
+        {t("Voir")}
       </button>
     ) : null;
 
   return (
     <div className="space-y-4" ref={zone}>
       {cours.length > 1 ? (
-        <div aria-label="Choisir un cours" className="flex flex-wrap gap-2" role="group">
+        <div aria-label={t("Choisir un cours")} className="flex flex-wrap gap-2" role="group">
           {cours.map((source) => (
             <button
               aria-pressed={source.id === actuel.id}
@@ -115,7 +118,7 @@ export function GuidePanel({
         </div>
       ) : null}
 
-      <div aria-label="Présentation" className="flex w-fit gap-1 rounded-2xl bg-indigo-50 p-1.5" role="group">
+      <div aria-label={t("Présentation")} className="flex w-fit gap-1 rounded-2xl bg-indigo-50 p-1.5" role="group">
         {VUES.map(({ id, label, icone: Icone }) => (
           <button
             aria-pressed={vue === id}
@@ -129,8 +132,7 @@ export function GuidePanel({
             type="button"
           >
             <Icone aria-hidden="true" className="h-4 w-4" />
-            {label}
-          </button>
+            {t(label)}</button>
         ))}
       </div>
 
@@ -149,11 +151,11 @@ export function GuidePanel({
           <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
             <h2 className="break-words text-2xl font-bold">{actuel.titre}</h2>
             <p className="mt-2 max-w-prose">
-              Eureka lit ce cours et relie ses idées sur une carte. Vous appuyez sur une notion pour la voir expliquée.
+              {t("Eureka lit ce cours et relie ses idées sur une carte. Vous appuyez sur une notion pour la voir expliquée.")}
             </p>
             <button className={`mt-4 ${boutonPrincipal}`} disabled={occupe} onClick={() => onDessiner(actuel)} type="button">
               <Network aria-hidden="true" className="h-4 w-4" />
-              {occupe ? "Préparation en cours…" : "Dessiner la carte"}
+              {occupe ? t("Préparation en cours…") : t("Dessiner la carte")}
             </button>
           </section>
         )
@@ -166,14 +168,14 @@ export function GuidePanel({
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="min-w-0 break-words text-2xl font-bold" id="titre-en-bref">
-                {actuel.titre} en bref
+                {t("{0} en bref", actuel.titre)}
               </h2>
-              <BoutonEcouter className={boutonClair} lecture={lecture} sujet="l’essentiel" />
+              <BoutonEcouter className={boutonClair} lecture={lecture} sujet={t("l’essentiel")} />
             </div>
             <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-8"><TexteEnLigne texte={guide.resume} /></p>
             {guide.partiel ? (
               <p className="mt-3 text-sm text-indigo-100">
-                Ce cours est long : Eureka en a lu des extraits, répartis du début à la fin.
+                {t("Ce cours est long : Eureka en a lu des extraits, répartis du début à la fin.")}
               </p>
             ) : null}
           </section>
@@ -181,9 +183,9 @@ export function GuidePanel({
           {guide.questions.length > 0 ? (
             <section aria-labelledby="titre-questions-guide" className="rounded-3xl bg-sauge p-5 sm:p-7">
               <h2 className="text-2xl font-bold" id="titre-questions-guide">
-                Pour mieux comprendre
+                {t("Pour mieux comprendre")}
               </h2>
-              <p className="mt-1">Appuyez sur une question, la réponse vient de votre cours.</p>
+              <p className="mt-1">{t("Appuyez sur une question, la réponse vient de votre cours.")}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {guide.questions.map((question) => (
                   <button
@@ -202,7 +204,7 @@ export function GuidePanel({
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <section aria-labelledby="titre-points" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
               <h2 className="text-2xl font-bold" id="titre-points">
-                Points clés
+                {t("Points clés")}
               </h2>
               <ol className="mt-3 space-y-2">
                 {guide.points.map((point, n) => (
@@ -227,7 +229,7 @@ export function GuidePanel({
             {guide.termes.length > 0 ? (
               <section aria-labelledby="titre-termes" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
                 <h2 className="text-2xl font-bold" id="titre-termes">
-                  Mots à connaître
+                  {t("Mots à connaître")}
                 </h2>
                 <dl className="mt-3 space-y-2">
                   {guide.termes.map((terme, n) => (
@@ -248,9 +250,9 @@ export function GuidePanel({
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <p>Eureka est une IA et peut se tromper : votre cours fait foi.</p>
+            <p>{t("Eureka est une IA et peut se tromper : votre cours fait foi.")}</p>
             <button className={petitNeutre} disabled={occupe} onClick={() => onPreparer(actuel)} type="button">
-              Refaire
+              {t("Refaire")}
             </button>
           </div>
           <BarreLecture lecture={lecture} />
@@ -259,7 +261,7 @@ export function GuidePanel({
         <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
           <h2 className="break-words text-2xl font-bold">{actuel.titre}</h2>
           <p className="mt-2 max-w-prose">
-            Eureka lit ce cours et en tire un résumé, les points clés, les mots à connaître et des questions.
+            {t("Eureka lit ce cours et en tire un résumé, les points clés, les mots à connaître et des questions.")}
           </p>
           <button
             className={`mt-4 ${boutonPrincipal}`}
@@ -268,7 +270,7 @@ export function GuidePanel({
             type="button"
           >
             <Sparkles aria-hidden="true" className="h-4 w-4" />
-            {occupe ? "Préparation en cours…" : "Préparer l’essentiel"}
+            {occupe ? t("Préparation en cours…") : t("Préparer l’essentiel")}
           </button>
         </section>
       )}

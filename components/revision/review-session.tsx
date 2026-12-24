@@ -7,9 +7,11 @@ import { CheckCircle2, Layers, NotebookPen, RotateCcw } from "lucide-react";
 import { boutonAction, boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchRevisions, reviserFiche, type FicheAReviser, type ResultatRevision } from "@/lib/api/etude";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
 /**
@@ -17,6 +19,7 @@ function messageErreur(erreur: unknown): string {
  * puis dit s'il savait. Une fiche « à revoir » revient en fin de séance.
  */
 export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onTerminee?: () => void }) {
+  const t = useT();
   const [file, setFile] = useState<FicheAReviser[]>([]);
   const [total, setTotal] = useState(0);
   const [faites, setFaites] = useState(0);
@@ -37,11 +40,11 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
       setSues(0);
       setReponseVisible(false);
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setChargement(false);
     }
-  }, [carnetId]);
+  }, [carnetId, t]);
 
   useEffect(() => {
     void charger();
@@ -62,7 +65,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
       setReponseVisible(false);
       if (suivantes.length === 0) onTerminee?.();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -71,7 +74,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
   if (chargement) {
     return (
       <p className="text-sm font-medium text-slate-700" role="status">
-        Chargement des fiches à réviser…
+        {t("Chargement des fiches à réviser…")}
       </p>
     );
   }
@@ -79,23 +82,22 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
   const fiche = file[0];
 
   return (
-    <section aria-label="Séance de révision" className="space-y-4">
+    <section aria-label={t("Séance de révision")} className="space-y-4">
       {erreur ? (
         <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {!fiche ? (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center" role="status">
           <CheckCircle2 className="mx-auto h-8 w-8 text-sauge-fonce" aria-hidden="true" />
           <p className="mt-2 font-titre text-2xl font-bold">
-            {total === 0 ? "Aucune fiche à réviser aujourd’hui." : "Séance terminée !"}
+            {total === 0 ? t("Aucune fiche à réviser aujourd’hui.") : t("Séance terminée !")}
           </p>
           <p className="mt-1 text-slate-800">
             {total === 0
-              ? "Les fiches reviennent ici le jour où il faut les revoir."
-              : `${sues} réponse${sues > 1 ? "s" : ""} sue${sues > 1 ? "s" : ""} sur ${faites} révision${faites > 1 ? "s" : ""}.`}
+              ? t("Les fiches reviennent ici le jour où il faut les revoir.")
+              : t("{0} réponse{1} sue{2} sur {3} révision{4}.", sues, sues > 1 ? "s" : "", sues > 1 ? "s" : "", faites, faites > 1 ? "s" : "")}
           </p>
           {total > 0 ? (
             <button
@@ -104,7 +106,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
               type="button"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Vérifier s’il en reste
+              {t("Vérifier s’il en reste")}
             </button>
           ) : null}
         </div>
@@ -112,7 +114,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
         <div className="mx-auto max-w-3xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-lg font-bold" role="status">
-              {file.length} fiche{file.length > 1 ? "s" : ""} restante{file.length > 1 ? "s" : ""}
+              {t("{0} fiche{1} restante{2}", file.length, file.length > 1 ? "s" : "", file.length > 1 ? "s" : "")}
             </p>
             {carnetId ? null : (
               <Link className={boutonAction} href={`/dashboard/carnets/${fiche.carnet_id}`}>
@@ -130,28 +132,28 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
                   <span className={`h-2 w-8 rounded-full ${n <= fiche.boite ? "bg-sauge-clair" : "bg-indigo-700"}`} key={n} />
                 ))}
               </div>
-              <p className="mt-2 text-sm text-indigo-100">Niveau {fiche.boite} sur 5</p>
+              <p className="mt-2 text-sm text-indigo-100">{t("Niveau {0} sur 5", fiche.boite)}</p>
             </div>
           </div>
           {reponseVisible ? (
             <>
-              <div aria-label="Réponse" className="whitespace-pre-line break-words rounded-3xl bg-sauge p-6 text-lg leading-8 sm:px-10" role="group">
+              <div aria-label={t("Réponse")} className="whitespace-pre-line break-words rounded-3xl bg-sauge p-6 text-lg leading-8 sm:px-10" role="group">
                 <TexteEnLigne texte={fiche.verso} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <button className={`${boutonNeutre} min-h-14 !text-base`} disabled={envoi} onClick={() => void noter("rate")} type="button">
                   <RotateCcw aria-hidden="true" className="h-5 w-5" />
-                  À revoir
+                  {t("À revoir")}
                 </button>
                 <button className={`${boutonPrincipal} min-h-14 !text-base`} disabled={envoi} onClick={() => void noter("su")} type="button">
                   <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
-                  Je savais
+                  {t("Je savais")}
                 </button>
               </div>
             </>
           ) : (
             <button className={`${boutonPrincipal} min-h-14 w-full !text-base`} onClick={() => setReponseVisible(true)} type="button">
-              Voir la réponse
+              {t("Voir la réponse")}
             </button>
           )}
         </div>
@@ -166,6 +168,7 @@ export function ReviewSession({ carnetId, onTerminee }: { carnetId?: string; onT
  * invite à ajouter un cours. En cas d'erreur, il s'efface sans gêner la page.
  */
 export function RevisionsDuJourCard() {
+  const t = useT();
   const [etat, setEtat] = useState<number | "chargement" | "erreur">("chargement");
   const [annonce, setAnnonce] = useState("");
 
@@ -173,7 +176,7 @@ export function RevisionsDuJourCard() {
     let actif = true;
     // Le texte arrive après la zone : sinon le lecteur d'écran ne l'annonce pas.
     const minuteur = setTimeout(() => {
-      if (actif) setAnnonce("Chargement des révisions du jour…");
+      if (actif) setAnnonce(t("Chargement des révisions du jour…"));
     }, 100);
     fetchRevisions()
       .then((revisions) => {
@@ -190,14 +193,13 @@ export function RevisionsDuJourCard() {
       actif = false;
       clearTimeout(minuteur);
     };
-  }, []);
+  }, [t]);
 
   if (etat === "erreur") return null;
 
   const statut = (
     <p className="sr-only" role="status">
-      {annonce}
-    </p>
+      {t(annonce)}</p>
   );
 
   if (etat === "chargement") {
@@ -218,16 +220,16 @@ export function RevisionsDuJourCard() {
       {statut}
       <Link className="group mt-3 block rounded-xl" href={aReviser ? "/dashboard/revisions" : "/dashboard/carnets"}>
         <strong className="block text-xl font-bold leading-snug">
-          {aReviser ? `${etat} fiche${etat > 1 ? "s" : ""} à réviser aujourd’hui` : "Rien à réviser aujourd’hui"}
+          {aReviser ? t("{0} fiche{1} à réviser aujourd’hui", etat, etat > 1 ? "s" : "") : t("Rien à réviser aujourd’hui")}
         </strong>
         <span className="mt-1 block max-w-[40ch] text-pretty text-indigo-50">
           {aReviser
-            ? "Quelques minutes suffisent."
-            : "Ajoutez un cours dans un carnet : les fiches se préparent toutes seules."}
+            ? t("Quelques minutes suffisent.")
+            : t("Ajoutez un cours dans un carnet : les fiches se préparent toutes seules.")}
         </span>
         <span className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 font-bold text-indigo-900 transition-colors group-hover:bg-sauge">
           {aReviser ? <Layers aria-hidden="true" className="h-5 w-5" /> : <NotebookPen aria-hidden="true" className="h-5 w-5" />}
-          {aReviser ? "Réviser maintenant" : "Ouvrir mes carnets"}
+          {aReviser ? t("Réviser maintenant") : t("Ouvrir mes carnets")}
         </span>
       </Link>
     </div>

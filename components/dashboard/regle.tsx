@@ -1,17 +1,22 @@
+"use client";
+
+
+import { useT } from "@/lib/langue/contexte";
 /** De 0 à 20, sur fond bleu nuit : où l'on est (barre), où l'on veut arriver (trait blanc). */
 export function Regle({ moyenne, objectif }: { moyenne: number | null; objectif: number }) {
+  const t = useT();
   const place = (n: number) => `${(Math.max(0, Math.min(20, n)) / 20) * 100}%`;
   return (
     <div
       role="img"
-      aria-label={`${moyenne === null ? "Pas encore de moyenne" : `Moyenne ${moyenne.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} sur 20`}, objectif ${objectif.toLocaleString("fr-FR")} sur 20`}
+      aria-label={t("{0}, objectif {1} sur 20", moyenne === null ? t("Pas encore de moyenne") : t("Moyenne {0} sur 20", moyenne.toLocaleString(t.locale, { maximumFractionDigits: 2 })), objectif.toLocaleString(t.locale))}
     >
       <div className="relative h-7 text-sm font-semibold">
         <span
           className="absolute whitespace-nowrap"
           style={{ left: place(objectif), translate: objectif > 17 ? "-100%" : "-50%" }}
         >
-          Objectif {objectif.toLocaleString("fr-FR")}
+          {t("Objectif {0}", objectif.toLocaleString(t.locale))}
         </span>
       </div>
       <div className="relative h-3 rounded-full bg-indigo-700">

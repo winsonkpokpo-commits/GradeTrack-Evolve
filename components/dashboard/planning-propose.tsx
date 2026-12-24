@@ -15,10 +15,12 @@ import {
 } from "@/lib/api/planning";
 import { jourLong } from "@/lib/classe/appel";
 import { ecarterSeances, seancesEcartees } from "@/lib/planification/ecartees";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-const heure = (valeur: string) => valeur.slice(0, 5).replace(":", " h ");
+const heure = (t: Traducteur, valeur: string) => (t.langue === "en" ? valeur.slice(0, 5) : valeur.slice(0, 5).replace(":", " h "));
 const cle = (s: SeanceProposee) => `${s.date_session} ${s.heure_debut}`;
-const erreurDe = (cause: unknown) => (cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.");
+const erreurDe = (t: Traducteur, cause: unknown) => (cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue."));
 
 function parJour(seances: SeanceProposee[]): [string, SeanceProposee[]][] {
   const jours = new Map<string, SeanceProposee[]>();
@@ -38,6 +40,7 @@ export function PlanningPropose({
   /** Un plan vient d'être créé ou détaillé. */
   onChange: (planId: string) => Promise<void>;
 }) {
+  const t = useT();
   const [proposition, setProposition] = useState<Proposition | null>(null);
   const [retirees, setRetirees] = useState<Set<string>>(new Set());
   const [etat, setEtat] = useState<"lecture" | "pret" | "envoi" | "etapes" | "valide" | "ecarte" | "panne">("lecture");
@@ -70,7 +73,7 @@ export function PlanningPropose({
   if (etat === "panne") {
     return (
       <p className="rounded-2xl bg-sable p-4 text-indigo-900" role="status">
-        La semaine proposée n’a pas pu être chargée. Actualisez la page dans un instant.
+        {t("La semaine proposée n’a pas pu être chargée. Actualisez la page dans un instant.")}
       </p>
     );
   }
@@ -82,9 +85,9 @@ export function PlanningPropose({
         <Eureka active={etat === "etapes"} className="w-20 sm:w-24" />
         <div role="status">
           <h2 className="text-2xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
-            {etat === "ecarte" ? "D’accord, pas cette semaine" : "Votre semaine est prête"}
+            {etat === "ecarte" ? t("D’accord, pas cette semaine") : t("Votre semaine est prête")}
           </h2>
-          <p className="mt-1">{bilan}</p>
+          <p className="mt-1">{t(bilan)}</p>
         </div>
       </section>
     );
@@ -117,7 +120,7 @@ export function PlanningPropose({
     try {
       planId = (await validerPlanning(gardees)).id;
     } catch (cause) {
-      setErreur(erreurDe(cause));
+      setErreur(erreurDe(t, cause));
       setEtat("pret");
       return;
     }
@@ -128,14 +131,14 @@ export function PlanningPropose({
       proposition.date_debut,
       proposition.date_fin,
     );
-    terminer("etapes", "Séances enregistrées. Eureka écrit les étapes de chacune…");
+    terminer("etapes", t("Séances enregistrées. Eureka écrit les étapes de chacune…"));
     await onChange(planId).catch(() => undefined);
     try {
       await detaillerPlanning(planId);
       await onChange(planId);
-      setBilan("Chaque séance a ses étapes, dans « Mes plans d’étude ».");
+      setBilan(t("Chaque séance a ses étapes, dans « Mes plans d’étude »."));
     } catch {
-      setBilan("Vos séances sont enregistrées. Eureka n’a pas pu écrire les étapes cette fois.");
+      setBilan(t("Vos séances sont enregistrées. Eureka n’a pas pu écrire les étapes cette fois."));
     }
     setEtat("valide");
   }
@@ -143,7 +146,7 @@ export function PlanningPropose({
   function refuser() {
     if (!proposition) return;
     ecarterSeances([...seances.map((s) => s.titre), ...sansPlace], proposition.date_debut, proposition.date_fin);
-    terminer("ecarte", "Vous pouvez toujours ajouter vos séances vous-même, plus bas.");
+    terminer("ecarte", t("Vous pouvez toujours ajouter vos séances vous-même, plus bas."));
   }
 
   return (
@@ -152,11 +155,11 @@ export function PlanningPropose({
         <Eureka className="w-20 sm:w-28" />
         <div>
           <h2 className="text-2xl font-bold sm:text-3xl" id="titre-proposition">
-            {seances.length ? "Une semaine toute prête" : "Il manque un moment libre"}
+            {seances.length ? t("Une semaine toute prête") : t("Il manque un moment libre")}
           </h2>
           {seances.length ? (
             <p className="mt-1 max-w-prose text-pretty">
-              GradeTrack l’a préparée avec votre travail à rendre et vos résultats. Décochez ce que vous ne voulez pas.
+              {t("GradeTrack l’a préparée avec votre travail à rendre et vos résultats. Décochez ce que vous ne voulez pas.")}
             </p>
           ) : null}
         </div>
@@ -164,8 +167,7 @@ export function PlanningPropose({
 
       {proposition.creneaux_supposes && seances.length ? (
         <p className="mt-4 max-w-prose text-pretty">
-          Vous n’avez pas indiqué vos moments libres : les séances sont le soir et le samedi matin. Pour changer,
-          ajoutez-les dans « Quand je suis libre ».
+          {t("Vous n’avez pas indiqué vos moments libres : les séances sont le soir et le samedi matin. Pour changer, ajoutez-les dans « Quand je suis libre ».")}
         </p>
       ) : null}
 
@@ -173,7 +175,7 @@ export function PlanningPropose({
         <ol className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {parJour(seances).map(([jour, liste]) => (
             <li key={jour}>
-              <h3 className="mb-2 font-bold first-letter:uppercase">{jourLong(jour)}</h3>
+              <h3 className="mb-2 font-bold first-letter:uppercase">{jourLong(jour, t)}</h3>
               <ul className="space-y-2">
                 {liste.map((s) => {
                   const gardee = !retirees.has(cle(s));
@@ -186,11 +188,11 @@ export function PlanningPropose({
                       >
                         <PastilleMatiere nom={s.matiere} />
                         <span className="min-w-0 flex-1">
-                          <span className="block break-words font-bold">{s.matiere}</span>
+                          <span className="block break-words font-bold">{t(s.matiere)}</span>
                           <span className="block tabular-nums">
-                            {heure(s.heure_debut)} à {heure(s.heure_fin)}
+                            {t("{0} à {1}", heure(t, s.heure_debut), heure(t, s.heure_fin))}
                           </span>
-                          <span className="block text-sm text-slate-800">{s.raison}</span>
+                          <span className="block text-sm text-slate-800">{t(s.raison)}</span>
                         </span>
                         <input
                           checked={gardee}
@@ -211,10 +213,10 @@ export function PlanningPropose({
 
       {sansPlace.length ? (
         <div className="mt-5 rounded-2xl bg-white p-4">
-          <p className="font-bold">Aucun moment libre avant la date pour :</p>
+          <p className="font-bold">{t("Aucun moment libre avant la date pour :")}</p>
           <ul className="mt-1 list-disc pl-5">
-            {sansPlace.map((t) => (
-              <li key={t}>{t}</li>
+            {sansPlace.map((titre) => (
+              <li key={titre}>{t(titre)}</li>
             ))}
           </ul>
         </div>
@@ -222,8 +224,7 @@ export function PlanningPropose({
 
       {erreur ? (
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-red-900" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -236,20 +237,19 @@ export function PlanningPropose({
           >
             <CalendarCheck aria-hidden="true" className="h-4 w-4" />
             {etat === "envoi"
-              ? "Enregistrement…"
+              ? t("Enregistrement…")
               : gardees.length === 1
-                ? "Valider ma séance"
-                : `Valider mes ${gardees.length} séances`}
+                ? t("Valider ma séance")
+                : t("Valider mes {0} séances", gardees.length)}
           </button>
         ) : null}
         <button className={boutonNeutre} disabled={etat === "envoi"} onClick={refuser} type="button">
-          Pas cette fois
+          {t("Pas cette fois")}
         </button>
       </div>
       {seances.length ? (
         <p className="mt-3 max-w-prose text-pretty text-sm">
-          Après validation, Eureka écrit les étapes. Elle reçoit les matières, les durées et le travail à faire, jamais
-          vos notes. Cela compte pour une de vos 20 demandes du jour.
+          {t("Après validation, Eureka écrit les étapes. Elle reçoit les matières, les durées et le travail à faire, jamais vos notes. Cela compte pour une de vos 20 demandes du jour.")}
         </p>
       ) : null}
     </section>

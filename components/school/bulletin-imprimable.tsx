@@ -28,7 +28,7 @@ function LigneMatiere({ ligne: m }: { ligne: LigneBulletin }) {
       {m.professeur ? <span className="block text-[0.85em] font-normal">{m.professeur}</span> : null}
     </th>
     <td>{afficherMoyenne(m.interrogations)}</td>
-    <td className="whitespace-nowrap">{m.devoirs.length ? m.devoirs.map(afficherMoyenne).join(" · ") : "—"}</td>
+    <td className="whitespace-nowrap">{m.devoirs.length ? m.devoirs.map((n) => afficherMoyenne(n)).join(" · ") : "—"}</td>
     <td>{afficherMoyenne(m.composition)}</td>
     <td className="font-semibold">{m.etat === "dispense" ? "Disp." : afficherMoyenne(m.moyenne)}</td>
     <td>{nombre.format(m.coefficient)}</td>

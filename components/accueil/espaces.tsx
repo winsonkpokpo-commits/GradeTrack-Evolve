@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { Etudiante } from "@/components/ui/personnages";
+import { useT } from "@/lib/langue/contexte";
 
 type Ligne = { icone: LucideIcon; titre: string; detail: string; note?: string };
 
@@ -75,6 +76,7 @@ const ESPACES: { nom: string; photo?: string; cadrage?: string; fond: string; ti
 
 /** Un onglet par rôle. Flèches gauche et droite pour passer de l'un à l'autre. */
 export function Espaces() {
+  const t = useT();
   const [actif, setActif] = useState(0);
   const onglets = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -89,7 +91,7 @@ export function Espaces() {
 
   return (
     <>
-      <div aria-label="Les espaces" className="mb-4 grid grid-cols-2 gap-2 sm:flex" onKeyDown={touche} role="tablist">
+      <div aria-label={t("Les espaces")} className="mb-4 grid grid-cols-2 gap-2 sm:flex" onKeyDown={touche} role="tablist">
         {ESPACES.map(({ nom }, n) => (
           <button
             aria-selected={n === actif}
@@ -106,9 +108,8 @@ export function Espaces() {
             tabIndex={n === actif ? 0 : -1}
             type="button"
           >
-            {nom}
-            {n === ESPACES.length - 1 ? (
-              <span className="ml-2 rounded-full bg-sable px-2.5 py-0.5 text-sm text-indigo-900">À venir</span>
+            {t(nom)}{n === ESPACES.length - 1 ? (
+              <span className="ml-2 rounded-full bg-sable px-2.5 py-0.5 text-sm text-indigo-900">{t("À venir")}</span>
             ) : null}
           </button>
         ))}
@@ -122,8 +123,8 @@ export function Espaces() {
           tabIndex={0}
         >
           <div className="self-center px-5 py-7 sm:p-11">
-            <h3 className="font-titre text-2xl font-bold tracking-tight sm:text-3xl">{e.titre}</h3>
-            <p className="mt-3 max-w-prose text-pretty text-lg">{e.texte}</p>
+            <h3 className="font-titre text-2xl font-bold tracking-tight sm:text-3xl">{t(e.titre)}</h3>
+            <p className="mt-3 max-w-prose text-pretty text-lg">{t(e.texte)}</p>
             {e.lignes.length ? <ul className="mt-6 divide-y divide-slate-200 rounded-2xl bg-white px-4">
               {e.lignes.map(({ icone: Icone, titre, detail, note }) => (
                 <li className="flex items-center gap-3.5 py-3" key={titre}>
@@ -131,10 +132,10 @@ export function Espaces() {
                     <Icone className="h-5 w-5" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{titre}</span>
-                    <span className="block text-sm text-slate-700">{detail}</span>
+                    <span className="block font-semibold">{t(titre)}</span>
+                    <span className="block text-sm text-slate-700">{t(detail)}</span>
                   </span>
-                  {note ? <span className="font-titre text-xl font-bold">{note}</span> : null}
+                  {note ? <span className="font-titre text-xl font-bold">{t(note)}</span> : null}
                 </li>
               ))}
             </ul> : null}

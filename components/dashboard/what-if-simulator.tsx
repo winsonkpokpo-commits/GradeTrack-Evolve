@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { RotateCcw, TrendingDown, TrendingUp } from "lucide-react";
 
 import type { MatiereOption, NoteDetail } from "@/lib/api/notes";
+import { useT } from "@/lib/langue/contexte";
+import { parLocale } from "@/lib/langue/formats";
 
 type WhatIfSimulatorProps = {
   matieres: MatiereOption[];
@@ -11,10 +13,10 @@ type WhatIfSimulatorProps = {
   moyenneActuelle: number | null;
 };
 
-const nombreFr = new Intl.NumberFormat("fr-FR", {
+const nombreFr = parLocale((locale) => new Intl.NumberFormat(locale, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-});
+}));
 
 function calculerMoyenne(liste: { valeur: number; coefficient: number }[]): number | null {
   const totalCoef = liste.reduce((acc, item) => acc + item.coefficient, 0);
@@ -30,6 +32,7 @@ export function WhatIfSimulator({
   notes,
   moyenneActuelle,
 }: WhatIfSimulatorProps) {
+  const t = useT();
   const [matiereId, setMatiereId] = useState<string>(matieres[0]?.id ?? "");
   const [noteSimulee, setNoteSimulee] = useState<number>(15);
   const [coefSimule, setCoefSimule] = useState<number>(2);
@@ -77,10 +80,10 @@ export function WhatIfSimulator({
               id="what-if-title"
               className="text-2xl font-bold"
             >
-              Et si j’avais…
+              {t("Et si j’avais…")}
             </h2>
             <p className="mt-1 text-sm text-slate-700">
-              L’effet d’une prochaine note sur votre moyenne.
+              {t("L’effet d’une prochaine note sur votre moyenne.")}
             </p>
           </div>
         </div>
@@ -90,7 +93,7 @@ export function WhatIfSimulator({
             setNoteSimulee(15);
             setCoefSimule(2);
           }}
-          aria-label="Réinitialiser la simulation"
+          aria-label={t("Réinitialiser la simulation")}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-600 transition hover:bg-white hover:text-indigo-900"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -104,7 +107,7 @@ export function WhatIfSimulator({
               htmlFor="sim-matiere"
               className="mb-1 block text-sm font-medium text-slate-700"
             >
-              Matière
+              {t("Matière")}
             </label>
             <select
               id="sim-matiere"
@@ -114,7 +117,7 @@ export function WhatIfSimulator({
             >
               {matieres.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.nom}
+                  {t(m.nom)}
                 </option>
               ))}
             </select>
@@ -125,10 +128,10 @@ export function WhatIfSimulator({
           <div>
             <div className="mb-1 flex items-center justify-between text-sm">
               <label htmlFor="sim-note" className="font-medium text-slate-700">
-                Note
+                {t("Note")}
               </label>
               <span className="font-bold tabular-nums text-slate-900">
-                {noteSimulee.toLocaleString("fr-FR")} / 20
+                {noteSimulee.toLocaleString(t.locale)} / 20
               </span>
             </div>
             <input
@@ -146,11 +149,10 @@ export function WhatIfSimulator({
           <div>
             <div className="mb-1 flex items-center justify-between text-sm">
               <label htmlFor="sim-coef" className="font-medium text-slate-700">
-                Coefficient
+                {t("Coefficient")}
               </label>
               <span className="font-bold tabular-nums text-slate-800">
-                ×{coefSimule}
-              </span>
+                ×{coefSimule}</span>
             </div>
             <input
               id="sim-coef"
@@ -187,12 +189,12 @@ export function WhatIfSimulator({
       <div className="mt-4 rounded-xl bg-indigo-50 p-4 text-slate-900">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm text-slate-700">Votre moyenne deviendrait</p>
+            <p className="text-sm text-slate-700">{t("Votre moyenne deviendrait")}</p>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-bold tabular-nums">
                 {simulation.nouvelleGenerale === null
                   ? "—"
-                  : `${nombreFr.format(simulation.nouvelleGenerale)} / 20`}
+                  : `${nombreFr(t).format(simulation.nouvelleGenerale)} / 20`}
               </span>
             </div>
           </div>
@@ -210,27 +212,25 @@ export function WhatIfSimulator({
               ) : (
                 <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              {simulation.deltaGeneral >= 0 ? "+" : ""}
-              {nombreFr.format(simulation.deltaGeneral)} pts
+              {t("{0}{1} pts", simulation.deltaGeneral >= 0 ? "+" : "", nombreFr(t).format(simulation.deltaGeneral))}
             </span>
           ) : null}
         </div>
 
         {selectedMatiereId && simulation.moyenneMatiereApres !== null ? (
           <p className="mt-2.5 border-t border-indigo-200 pt-2.5 text-sm text-slate-700">
-            En{" "}
+            {t("En")}{" "}
             <span className="font-semibold text-slate-900">
-              {matieres.find((m) => m.id === selectedMatiereId)?.nom}
+              {t(matieres.find((m) => m.id === selectedMatiereId)?.nom ?? "")}
             </span>
-            , de{" "}
+            {t(", de")}{" "}
             <span className="tabular-nums">
               {simulation.moyenneMatiereAvant === null
-                ? "aucune note"
-                : `${nombreFr.format(simulation.moyenneMatiereAvant)}`}
-            </span>{" "}
-            à{" "}
+                ? t("aucune note")
+                : `${nombreFr(t).format(simulation.moyenneMatiereAvant)}`}
+            </span>{" "}{t("à")}{" "}
             <span className="font-semibold tabular-nums text-slate-900">
-              {nombreFr.format(simulation.moyenneMatiereApres)} / 20
+              {nombreFr(t).format(simulation.moyenneMatiereApres)} / 20
             </span>
           </p>
         ) : null}

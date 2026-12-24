@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { login, type AuthState } from "@/lib/actions/auth";
+import { useT } from "@/lib/langue/contexte";
 
 /** Sur téléphone, le formulaire est sous la présentation : on y amène l’élève. */
 function amenerALecran(element: HTMLElement | null) {
@@ -26,6 +27,7 @@ const authErrorMessages: Record<string, string> = {
 };
 
 export function LoginForm() {
+  const t = useT();
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [compteSupprime, setCompteSupprime] = useState(false);
@@ -50,7 +52,7 @@ export function LoginForm() {
           role="status"
           className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800"
         >
-          Votre compte et toutes ses données ont été supprimés.
+          {t("Votre compte et toutes ses données ont été supprimés.")}
         </p>
       ) : null}
       {classeScannee ? (
@@ -59,7 +61,7 @@ export function LoginForm() {
           role="status"
           className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-sm text-indigo-950"
         >
-          Connectez-vous, ou créez un compte élève : la classe scannée s’affichera ensuite.
+          {t("Connectez-vous, ou créez un compte élève : la classe scannée s’affichera ensuite.")}
         </p>
       ) : null}
       {authError ? (
@@ -75,8 +77,7 @@ export function LoginForm() {
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
         >
-          {state.error}
-        </p>
+          {t(state.error)}</p>
       ) : null}
 
       <div>
@@ -84,7 +85,7 @@ export function LoginForm() {
           htmlFor="email"
           className="mb-1.5 block text-sm font-medium text-slate-700"
         >
-          Adresse e-mail
+          {t("Adresse e-mail")}
         </label>
         <div className="relative">
           <Mail
@@ -109,7 +110,7 @@ export function LoginForm() {
           htmlFor="password"
           className="mb-1.5 block text-sm font-medium text-slate-700"
         >
-          Mot de passe
+          {t("Mot de passe")}
         </label>
         <div className="relative">
           <Lock
@@ -128,7 +129,7 @@ export function LoginForm() {
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
             aria-label={
-              showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"
+              showPassword ? t("Masquer le mot de passe") : t("Afficher le mot de passe")
             }
             className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
           >
@@ -137,7 +138,7 @@ export function LoginForm() {
             ) : (
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{showPassword ? "Masquer" : "Afficher"}</span>
+            <span>{showPassword ? t("Masquer") : t("Afficher")}</span>
           </button>
         </div>
       </div>
@@ -147,23 +148,23 @@ export function LoginForm() {
         disabled={pending}
         className="min-h-11 w-full rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? "Connexion…" : "Se connecter"}
+        {pending ? t("Connexion…") : t("Se connecter")}
       </button>
 
       <a
         href="/auth/google"
         className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
-        Continuer avec Google
+        {t("Continuer avec Google")}
       </a>
 
       <p className="pt-1 text-center text-sm text-slate-500">
-        Pas encore de compte ?{" "}
+        {t("Pas encore de compte ?")}{" "}
         <Link
           href="/inscription"
           className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
         >
-          Créer un compte
+          {t("Créer un compte")}
         </Link>
       </p>
     </form>

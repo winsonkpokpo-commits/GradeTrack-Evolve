@@ -29,6 +29,8 @@ import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
 import { getPlansEtude, getSeances, type Seance } from "@/lib/api/planification";
 import { WhatIfSimulator } from "@/components/dashboard/what-if-simulator";
 import { FormulaireSaisieNote } from "@/components/notes/FormulaireSaisieNote";
+import { useT } from "@/lib/langue/contexte";
+import { parLocale } from "@/lib/langue/formats";
 
 type DashboardData = {
   matieres: MatiereOption[];
@@ -50,22 +52,23 @@ function moyennePonderee(notes: NoteDetail[]): number | null {
   );
 }
 
-const nombreFr = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-const dateFr = new Intl.DateTimeFormat("fr-FR", {
+const nombreFr = parLocale((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }));
+const dateFr = parLocale((locale) => new Intl.DateTimeFormat(locale, {
   day: "2-digit",
   month: "short",
-});
-const dateLongFr = new Intl.DateTimeFormat("fr-FR", {
+}));
+const dateLongFr = parLocale((locale) => new Intl.DateTimeFormat(locale, {
   day: "2-digit",
   month: "short",
   year: "numeric",
-});
+}));
 
 /**
  * La moyenne et tout ce qui en découle. `accueil` prend place à côté de la moyenne, `children` juste
  * dessous ; ils restent montés pendant que les notes se chargent.
  */
 export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNode; children?: ReactNode }) {
+  const t = useT();
   const [data, setData] = useState<DashboardData | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [trimestreFiltre, setTrimestreFiltre] = useState<string>("");
@@ -141,7 +144,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
           setErreur(
             cause instanceof Error
               ? cause.message
-              : "Le chargement des notes a échoué.",
+              : t("Le chargement des notes a échoué."),
           );
         }
       });
@@ -158,7 +161,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
       actif = false;
       unsub();
     };
-  }, [chargerTout]);
+  }, [chargerTout, t]);
 
   const notesFiltrees = useMemo(() => {
     if (!data) return [];
@@ -240,13 +243,13 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
         role="alert"
         className="rounded-3xl border border-red-200 bg-red-50 p-6"
       >
-        <h2 className="font-semibold text-red-900">Progression indisponible</h2>
-        <p className="mt-2 text-sm text-red-800">{erreur}</p>
+        <h2 className="font-semibold text-red-900">{t("Progression indisponible")}</h2>
+        <p className="mt-2 text-sm text-red-800">{t(erreur)}</p>
         <Link
           className={`mt-4 ${boutonErreur}`}
           href="/dashboard/notes"
         >
-          Accéder à mes notes
+          {t("Accéder à mes notes")}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </section>,
@@ -257,7 +260,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
     return page(
       <div className="min-h-72 rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
         <p role="status" className="font-medium">
-          Chargement de vos résultats…
+          {t("Chargement de vos résultats…")}
         </p>
       </div>,
     );
@@ -266,16 +269,16 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
   if (data.notes.length === 0) {
     return page(
       <section className="flex flex-col rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
-        <h2 className="text-2xl font-bold">Commencez votre suivi</h2>
+        <h2 className="text-2xl font-bold">{t("Commencez votre suivi")}</h2>
         <p className="mt-3 max-w-prose text-pretty text-indigo-50">
           {data.liaisonActive
-            ? "Vos moyennes s’afficheront ici dès que vos professeurs auront publié une note."
-            : "Écrivez une première note : votre moyenne et vos matières se remplissent toutes seules."}
+            ? t("Vos moyennes s’afficheront ici dès que vos professeurs auront publié une note.")
+            : t("Écrivez une première note : votre moyenne et vos matières se remplissent toutes seules.")}
         </p>
         {data.liaisonActive ? null : (
           <button type="button" onClick={() => setQuickAddOpen(true)} className={`mt-6 self-start ${boutonClair}`}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Saisir une note
+            {t("Saisir une note")}
           </button>
         )}
       </section>,
@@ -313,10 +316,10 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
     <section aria-labelledby="ma-moyenne" className="flex flex-col rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="ma-moyenne" className="text-2xl font-bold">
-          Ma moyenne
+          {t("Ma moyenne")}
         </h2>
         <label htmlFor="dashboard-trimestre" className="sr-only">
-          Période
+          {t("Période")}
         </label>
         <select
           id="dashboard-trimestre"
@@ -327,20 +330,20 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
           }}
           className="min-h-11 max-w-full rounded-xl border border-indigo-400 bg-indigo-800 px-3 text-sm font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
         >
-          <option value="">Toute l’année</option>
-          {data.trimestres.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.nom}
+          <option value="">{t("Toute l’année")}</option>
+          {data.trimestres.map((trimestre) => (
+            <option key={trimestre.id} value={trimestre.id}>
+              {t(trimestre.nom)}
             </option>
           ))}
         </select>
       </div>
 
       {moyenneGenerale === null ? (
-        <p className="mt-3 font-titre text-4xl font-bold">Aucune note</p>
+        <p className="mt-3 font-titre text-4xl font-bold">{t("Aucune note")}</p>
       ) : (
         <p className="mt-2 font-titre text-7xl font-bold tabular-nums tracking-tighter">
-          {nombreFr.format(moyenneGenerale)}
+          {nombreFr(t).format(moyenneGenerale)}
           <span className="text-xl tracking-normal text-indigo-200"> / 20</span>
         </p>
       )}
@@ -351,7 +354,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
           ) : (
             <TrendingDown className="h-5 w-5 shrink-0" aria-hidden="true" />
           )}
-          {tendanceDelta > 0 ? "En hausse" : "En baisse"} de {nombreFr.format(Math.abs(tendanceDelta))}
+          {t("{0} de {1}", tendanceDelta > 0 ? t("En hausse") : t("En baisse"), nombreFr(t).format(Math.abs(tendanceDelta)))}
         </p>
       ) : null}
 
@@ -359,7 +362,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
         <Regle moyenne={moyenneGenerale} objectif={objectif} />
         {editingObjectif ? (
           <label className="mt-3 block text-sm font-medium">
-            Définir mon objectif de moyenne
+            {t("Définir mon objectif de moyenne")}
             <input
               type="range"
               min="8"
@@ -375,7 +378,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
           {data.liaisonActive ? null : (
             <button type="button" onClick={() => setQuickAddOpen(true)} className={boutonClair}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Saisir une note
+              {t("Saisir une note")}
             </button>
           )}
           <button
@@ -385,10 +388,10 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
             className={boutonNuit}
           >
             <Target className="h-4 w-4" aria-hidden="true" />
-            {editingObjectif ? "Garder cet objectif" : "Changer l’objectif"}
+            {editingObjectif ? t("Garder cet objectif") : t("Changer l’objectif")}
           </button>
           <Link href="/dashboard/notes" className={boutonNuit}>
-            Toutes mes notes
+            {t("Toutes mes notes")}
           </Link>
         </div>
       </div>
@@ -396,34 +399,34 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
     <>
       <div className="grid gap-4 md:grid-cols-2">
         <section className="flex items-center gap-4 rounded-3xl bg-indigo-50 p-5 sm:p-6">
-          {derniereNote ? <PastilleMatiere nom={matieresMap.get(derniereNote.matiereId)?.nom ?? "Matière"} /> : null}
+          {derniereNote ? <PastilleMatiere nom={matieresMap.get(derniereNote.matiereId)?.nom ?? t("Matière")} /> : null}
           <div className="min-w-0 flex-1">
-            <h2 className="font-sans text-base font-bold tracking-normal">Dernière note</h2>
+            <h2 className="font-sans text-base font-bold tracking-normal">{t("Dernière note")}</h2>
             <p className="break-words text-slate-700">
               {derniereNote
-                ? (matieresMap.get(derniereNote.matiereId)?.nom ?? "Matière")
-                : "Aucune sur cette période"}
+                ? t(matieresMap.get(derniereNote.matiereId)?.nom ?? "Matière")
+                : t("Aucune sur cette période")}
             </p>
           </div>
           {derniereNote ? (
             <p className="font-titre text-3xl font-bold tabular-nums">
-              {nombreFr.format(derniereNote.valeur)}
+              {nombreFr(t).format(derniereNote.valeur)}
               <span className="font-sans text-base font-medium text-slate-700">/20</span>
             </p>
           ) : null}
         </section>
         <section className="flex flex-wrap items-center gap-4 rounded-3xl bg-terre p-5 sm:p-6">
           <div className="min-w-0 flex-1 basis-48">
-            <h2 className="font-sans text-base font-bold tracking-normal">Prochaine séance d’étude</h2>
+            <h2 className="font-sans text-base font-bold tracking-normal">{t("Prochaine séance d’étude")}</h2>
             <p className="break-words text-slate-800">
               {data.prochaineSeance
-                ? `${data.prochaineSeance.titre}, ${dateLongFr.format(new Date(`${data.prochaineSeance.date_session}T12:00:00`))}, de ${data.prochaineSeance.heure_debut.slice(0, 5)} à ${data.prochaineSeance.heure_fin.slice(0, 5)}`
-                : "Aucune de prévue"}
+                ? t("{0}, {1}, de {2} à {3}", t(data.prochaineSeance.titre), dateLongFr(t).format(new Date(`${data.prochaineSeance.date_session}T12:00:00`)), data.prochaineSeance.heure_debut.slice(0, 5), data.prochaineSeance.heure_fin.slice(0, 5))
+                : t("Aucune de prévue")}
             </p>
           </div>
           <Link href="/dashboard/planification" className={boutonPrincipal}>
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
-            {data.prochaineSeance ? "Voir mon planning" : "Planifier une séance"}
+            {data.prochaineSeance ? t("Voir mon planning") : t("Planifier une séance")}
           </Link>
         </section>
       </div>
@@ -432,34 +435,32 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
 
       <div className="grid items-start gap-4 xl:grid-cols-3">
         <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7 xl:col-span-2">
-          <h2 className="text-2xl font-bold">Évolution de mes notes</h2>
+          <h2 className="text-2xl font-bold">{t("Évolution de mes notes")}</h2>
           {progression.length < 2 ? (
               <p className="mt-6 rounded-xl bg-white p-4 text-sm text-slate-700">
-                Ajoutez une autre note pour afficher votre évolution.
+                {t("Ajoutez une autre note pour afficher votre évolution.")}
               </p>
             ) : (
               <div className="mt-5 space-y-3">
                 {activePoint ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm">
                     <div className="flex items-center gap-2">
-                      <PastilleMatiere nom={matieresMap.get(activePoint.note.matiereId)?.nom ?? "Matière"} petite />
+                      <PastilleMatiere nom={matieresMap.get(activePoint.note.matiereId)?.nom ?? t("Matière")} petite />
                       <span className="font-semibold text-slate-900">
-                        {matieresMap.get(activePoint.note.matiereId)?.nom ??
-                          "Matière"}
+                        {t(matieresMap.get(activePoint.note.matiereId)?.nom ?? "Matière")}
                       </span>
                       <span className="text-slate-700">
-                        {activePoint.note.typeEvaluation} (coef.{" "}
-                        {activePoint.note.coefficient})
+                        {t("{0} (coef. {1})", t(activePoint.note.typeEvaluation), activePoint.note.coefficient)}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 tabular-nums">
                       <span className="text-slate-700">
-                        {dateLongFr.format(
+                        {dateLongFr(t).format(
                           new Date(`${activePoint.note.dateEvaluation}T12:00:00`),
                         )}
                       </span>
                       <span className="font-bold text-indigo-700">
-                        {nombreFr.format(activePoint.note.valeur)} / 20
+                        {nombreFr(t).format(activePoint.note.valeur)} / 20
                       </span>
                     </div>
                   </div>
@@ -467,12 +468,12 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
 
                 <svg
                   role="img"
-                  aria-label="Évolution chronologique des notes sur 20"
+                  aria-label={t("Évolution chronologique des notes sur 20")}
                   ref={mesurer}
                   viewBox={`0 0 ${largeur} 270`}
                   className="h-[270px] w-full overflow-visible text-[13px]"
                 >
-                  <title>Évolution chronologique des notes sur 20</title>
+                  <title>{t("Évolution chronologique des notes sur 20")}</title>
                   {[0, 5, 10, 15, 20].map((valeur) => {
                     const y = hauteurDe(valeur);
                     return (
@@ -538,7 +539,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
                           tabIndex={0}
                           onFocus={() => setHoveredIndex(index)}
                         >
-                          <title>{`${dateFr.format(new Date(`${note.dateEvaluation}T12:00:00`))} : ${nombreFr.format(note.valeur)} sur 20`}</title>
+                          <title>{t("{0} : {1} sur 20", dateFr(t).format(new Date(`${note.dateEvaluation}T12:00:00`)), nombreFr(t).format(note.valeur))}</title>
                         </circle>
                       </g>
                     );
@@ -546,7 +547,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
                 </svg>
 
                 <p className="text-sm text-slate-700">
-                  Touchez un point pour voir la note. Le trait vert en pointillé est votre moyenne.
+                  {t("Touchez un point pour voir la note. Le trait vert en pointillé est votre moyenne.")}
                 </p>
               </div>
             )}
@@ -564,12 +565,13 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
 }
 
 function QuickAddDrawer({ onClose }: { onClose: () => void }) {
+  const t = useT();
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Saisie rapide d’une note"
+      aria-label={t("Saisie rapide d’une note")}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -578,16 +580,16 @@ function QuickAddDrawer({ onClose }: { onClose: () => void }) {
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              Saisie rapide d’une note
+              {t("Saisie rapide d’une note")}
             </h2>
             <p className="text-xs text-slate-500">
-              Le tableau de bord se met à jour automatiquement après l’ajout.
+              {t("Le tableau de bord se met à jour automatiquement après l’ajout.")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer la saisie rapide"
+            aria-label={t("Fermer la saisie rapide")}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />

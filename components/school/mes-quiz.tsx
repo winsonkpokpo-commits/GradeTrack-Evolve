@@ -6,17 +6,20 @@ import { CheckCircle2, ChevronRight, Trophy, XCircle } from "lucide-react";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchMesQuiz, ouvrirQuiz, rendreQuiz, type Copie, type MonQuiz } from "@/lib/api/quiz-classe";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const principal =
   "inline-flex min-h-11 items-center gap-1 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-60";
 const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 
 /** Quiz envoyés par les professeurs. L'élève y répond ici ; son parent voit seulement le score. */
 export function MesQuiz({ eleveId }: { eleveId?: string }) {
+  const t = useT();
   const [quiz, setQuiz] = useState<MonQuiz[]>([]);
   const [copie, setCopie] = useState<Copie | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -26,11 +29,11 @@ export function MesQuiz({ eleveId }: { eleveId?: string }) {
     let actif = true;
     fetchMesQuiz(eleveId)
       .then((liste) => actif && setQuiz(liste))
-      .catch(() => actif && setErreur("Les quiz n’ont pas pu être chargés. Actualisez la page dans un instant."));
+      .catch(() => actif && setErreur(t("Les quiz n’ont pas pu être chargés. Actualisez la page dans un instant.")));
     return () => {
       actif = false;
     };
-  }, [eleveId]);
+  }, [eleveId, t]);
 
   async function ouvrir(id: string) {
     setErreur(null);
@@ -38,7 +41,7 @@ export function MesQuiz({ eleveId }: { eleveId?: string }) {
     try {
       setCopie(await ouvrirQuiz(id));
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
     } finally {
       setOuverture(null);
     }
@@ -46,14 +49,13 @@ export function MesQuiz({ eleveId }: { eleveId?: string }) {
 
   const alerte = erreur ? (
     <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="alert">
-      {erreur}
-    </p>
+      {t(erreur)}</p>
   ) : null;
   if (quiz.length === 0) return alerte;
 
   return (
     <section className="space-y-4 rounded-3xl bg-sable p-5 sm:p-7">
-      <h2 className="text-2xl font-bold">Quiz des professeurs</h2>
+      <h2 className="text-2xl font-bold">{t("Quiz des professeurs")}</h2>
       {alerte}
       {copie ? (
         copie.bonnes === null ? (
@@ -78,23 +80,23 @@ export function MesQuiz({ eleveId }: { eleveId?: string }) {
                 <p className="min-w-0 break-words text-sm">
                   <span className="block font-semibold text-slate-900">{q.titre}</span>
                   <span className="text-slate-700">
-                    {q.matiere}, {q.nb_questions} question{q.nb_questions > 1 ? "s" : ""}
+                    {t("{0}, {1} question{2}", t(q.matiere), q.nb_questions, q.nb_questions > 1 ? "s" : "")}
                   </span>
                 </p>
               </div>
               <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-slate-900">
-                  {q.bonnes === null ? (eleveId ? "Pas encore fait" : "Nouveau quiz") : `${q.bonnes} sur ${q.nb_questions}`}
+                  {q.bonnes === null ? (eleveId ? t("Pas encore fait") : t("Nouveau quiz")) : t("{0} sur {1}", q.bonnes, q.nb_questions)}
                 </p>
                 {eleveId ? null : (
                   <button
-                    aria-label={`${q.bonnes === null ? "Commencer" : "Revoir"} ${q.titre}`}
+                    aria-label={`${q.bonnes === null ? t("Commencer") : t("Revoir")} ${q.titre}`}
                     className={q.bonnes === null ? principal : secondaire}
                     disabled={ouverture !== null}
                     onClick={() => void ouvrir(q.id)}
                     type="button"
                   >
-                    {q.bonnes === null ? "Commencer" : "Revoir"}
+                    {q.bonnes === null ? t("Commencer") : t("Revoir")}
                   </button>
                 )}
               </div>
@@ -116,6 +118,7 @@ function Passage({
   onRendu: (copie: Copie) => void;
   onQuitter: () => void;
 }) {
+  const t = useT();
   const [numero, setNumero] = useState(0);
   const [reponses, setReponses] = useState<Record<string, number>>({});
   const [envoi, setEnvoi] = useState(false);
@@ -128,7 +131,7 @@ function Passage({
   useEffect(() => titre.current?.focus(), [numero]);
 
   async function rendre() {
-    if (oubliees && !window.confirm(`${oubliees} question${oubliees > 1 ? "s" : ""} sans réponse. Rendre quand même ?`)) return;
+    if (oubliees && !window.confirm(t("{0} question{1} sans réponse. Rendre quand même ?", oubliees, oubliees > 1 ? "s" : ""))) return;
     setEnvoi(true);
     setErreur(null);
     try {
@@ -140,7 +143,7 @@ function Passage({
       );
     } catch (cause) {
       // Les réponses restent à l'écran : rien à refaire après une coupure.
-      setErreur(message(cause));
+      setErreur(message(t, cause));
       setEnvoi(false);
     }
   }
@@ -148,7 +151,7 @@ function Passage({
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <label className="block text-sm font-semibold text-slate-900">
-        {copie.titre} : question {numero + 1} sur {copie.questions.length}
+        {t("{0} : question {1} sur {2}", copie.titre, numero + 1, copie.questions.length)}
         <progress className="mt-2 block w-full" max={copie.questions.length} value={numero + 1} />
       </label>
       <h3 className="text-xl font-semibold text-slate-900 focus:outline-none" id="quiz-question" ref={titre} tabIndex={-1}>
@@ -170,26 +173,25 @@ function Passage({
       </div>
       {erreur ? (
         <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
       <div className="flex flex-wrap justify-between gap-2">
         <button className={secondaire} disabled={envoi} onClick={numero ? () => setNumero(numero - 1) : onQuitter} type="button">
-          {numero ? "Précédente" : "Plus tard"}
+          {numero ? t("Précédente") : t("Plus tard")}
         </button>
         {derniere ? (
           <button className={principal} disabled={envoi} onClick={() => void rendre()} type="button">
-            {envoi ? "Envoi…" : "Voir mon résultat"}
+            {envoi ? t("Envoi…") : t("Voir mon résultat")}
           </button>
         ) : (
           <button className={principal} onClick={() => setNumero(numero + 1)} type="button">
-            Suivante
+            {t("Suivante")}
             <ChevronRight aria-hidden="true" className="h-4 w-4" />
           </button>
         )}
       </div>
       <p className="text-sm text-slate-700">
-        On répond une seule fois. Votre professeur voit votre résultat, mais il ne compte pas dans la moyenne.
+        {t("On répond une seule fois. Votre professeur voit votre résultat, mais il ne compte pas dans la moyenne.")}
       </p>
     </div>
   );
@@ -207,6 +209,7 @@ function Lettre({ n, choisie }: { n: number; choisie: boolean }) {
 }
 
 function Correction({ copie, onFermer }: { copie: Copie; onFermer: () => void }) {
+  const t = useT();
   const titre = useRef<HTMLHeadingElement>(null);
   useEffect(() => titre.current?.focus(), []);
   const total = copie.questions.length;
@@ -217,10 +220,10 @@ function Correction({ copie, onFermer }: { copie: Copie; onFermer: () => void })
         <Trophy aria-hidden="true" className="h-10 w-10 shrink-0 text-indigo-700" />
         <div>
           <h3 className="text-2xl font-bold text-slate-900 focus:outline-none" ref={titre} tabIndex={-1}>
-            {bonnes} sur {total}
+            {t("{0} sur {1}", bonnes, total)}
           </h3>
           <p className="text-sm text-slate-800">
-            {bonnes === total ? "Tout est juste, bravo !" : bonnes * 2 >= total ? "Bien ! Regardez ce qui reste à revoir." : "Relisez les explications, puis le cours."}
+            {bonnes === total ? t("Tout est juste, bravo !") : bonnes * 2 >= total ? t("Bien ! Regardez ce qui reste à revoir.") : t("Relisez les explications, puis le cours.")}
           </p>
         </div>
       </div>
@@ -234,10 +237,10 @@ function Correction({ copie, onFermer }: { copie: Copie; onFermer: () => void })
               <div className="min-w-0 space-y-1 break-words text-slate-900">
                 <p className="font-semibold"><TexteEnLigne texte={q.enonce} /></p>
                 {juste ? null : (
-                  <p>Votre réponse, fausse : <TexteEnLigne texte={q.reponse ? q.choix[q.reponse - 1] : "aucune"} /></p>
+                  <p>{t("Votre réponse, fausse :")}{" "}<TexteEnLigne texte={q.reponse ? q.choix[q.reponse - 1] : "aucune"} /></p>
                 )}
                 <p>
-                  {juste ? "Juste" : "Bonne réponse"} : <strong><TexteEnLigne texte={q.bonne ? q.choix[q.bonne - 1] : ""} /></strong>
+                  {juste ? t("Juste") : t("Bonne réponse")} : <strong><TexteEnLigne texte={q.bonne ? q.choix[q.bonne - 1] : ""} /></strong>
                 </p>
                 {q.explication ? <p className="text-slate-800"><TexteEnLigne texte={q.explication} /></p> : null}
               </div>
@@ -246,7 +249,7 @@ function Correction({ copie, onFermer }: { copie: Copie; onFermer: () => void })
         })}
       </ol>
       <button className={secondaire} onClick={onFermer} type="button">
-        Retour aux quiz
+        {t("Retour aux quiz")}
       </button>
     </div>
   );

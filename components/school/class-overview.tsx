@@ -377,7 +377,7 @@ function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number |
                   <>
                     <td data-label="Interros">{afficherMoyenne(detail?.interrogations)}</td>
                     <td data-label="Devoirs">
-                      {detail?.devoirs.length ? detail.devoirs.map(afficherMoyenne).join(" · ") : "—"}
+                      {detail?.devoirs.length ? detail.devoirs.map((n) => afficherMoyenne(n)).join(" · ") : "—"}
                     </td>
                     <td data-label="Compo">{afficherMoyenne(detail?.composition)}</td>
                   </>

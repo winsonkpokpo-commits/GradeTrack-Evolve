@@ -5,6 +5,7 @@ import { Camera, Images, RotateCcw, ScanText, Trash2 } from "lucide-react";
 
 import { boutonNeutre, boutonPrincipal, petitNeutre } from "@/components/ui/boutons";
 import { preparerPhoto } from "@/lib/documents/photo";
+import { useT } from "@/lib/langue/contexte";
 
 export const PHOTOS_MAX = 5;
 
@@ -29,6 +30,7 @@ export function photosPretes(pages: PagePhoto[]): boolean {
 
 /** Les pages photographiées d'un cours. Tout reste dans la page ouverte : rien n'est gardé. */
 export function usePhotosCours(lirePage: (photo: Blob) => Promise<{ titre: string; texte: string }>) {
+  const t = useT();
   const lecteur = useRef(lirePage);
   useEffect(() => {
     lecteur.current = lirePage;
@@ -54,7 +56,7 @@ export function usePhotosCours(lirePage: (photo: Blob) => Promise<{ titre: strin
         const echec = (cause: unknown) =>
           changer(cle, {
             etat: "erreur",
-            erreur: cause instanceof Error ? cause.message : "Cette photo n’a pas pu être lue.",
+            erreur: cause instanceof Error ? cause.message : t("Cette photo n’a pas pu être lue."),
           });
         try {
           // Une photo à la fois en mémoire ; les lectures, elles, avancent ensemble.
@@ -70,15 +72,14 @@ export function usePhotosCours(lirePage: (photo: Blob) => Promise<{ titre: strin
         }
       }
       await Promise.all(envois);
-    },
-    [changer],
+    }, [changer, t],
   );
 
   function ajouter(fichiers: File[]) {
     const place = PHOTOS_MAX - pages.length;
     setAvis(
       fichiers.length > place
-        ? `${PHOTOS_MAX} photos au plus par cours. Ajoutez les suivantes dans un deuxième cours.`
+        ? t("{0} photos au plus par cours. Ajoutez les suivantes dans un deuxième cours.", PHOTOS_MAX)
         : null,
     );
     const nouvelles = fichiers.slice(0, place).map((fichier): PagePhoto => {
@@ -122,38 +123,38 @@ function Page({
   ecrire,
   retirer,
 }: { page: PagePhoto; numero: number } & Pick<ReturnType<typeof usePhotosCours>, "relire" | "ecrire" | "retirer">) {
+  const t = useT();
   const douteux = page.texte.split("[?]").length - 1;
   return (
     <li className="grid gap-3 rounded-2xl bg-white p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <a href={page.apercu} target="_blank" rel="noreferrer" className="self-start overflow-hidden rounded-xl">
         {/* eslint-disable-next-line @next/next/no-img-element -- image locale, jamais envoyée au site */}
-        <img alt={`Votre photo, page ${numero}, à agrandir`} className="max-h-80 w-full bg-indigo-50 object-contain" src={page.apercu} />
+        <img alt={t("Votre photo, page {0}, à agrandir", numero)} className="max-h-80 w-full bg-indigo-50 object-contain" src={page.apercu} />
       </a>
       <div className="flex min-w-0 flex-col gap-2">
         {page.etat === "lecture" ? (
           <p className="flex flex-1 items-center gap-2 font-semibold" role="status">
             <ScanText aria-hidden="true" className="h-5 w-5 shrink-0 motion-safe:animate-pulse" />
-            Lecture de la page {numero}…
+            {t("Lecture de la page {0}…", numero)}
           </p>
         ) : (
           <>
             {page.erreur ? (
               <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900" role="alert">
-                {page.erreur}
-              </p>
+                {t(page.erreur)}</p>
             ) : null}
             {douteux > 0 ? (
               <p className="self-start rounded-lg bg-sable px-2.5 py-1 text-sm font-semibold">
-                {douteux > 1 ? `${douteux} passages à vérifier, marqués [?]` : "1 passage à vérifier, marqué [?]"}
+                {douteux > 1 ? t("{0} passages à vérifier, marqués [?]", douteux) : t("1 passage à vérifier, marqué [?]")}
               </p>
             ) : null}
             <label className="flex flex-1 flex-col gap-1.5 text-sm font-semibold text-slate-700">
-              <span>Texte de la page {numero}</span>
+              <span>{t("Texte de la page {0}", numero)}</span>
               <textarea
                 className="max-h-[32rem] min-h-48 w-full flex-1 rounded-xl [field-sizing:content] border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
                 maxLength={50000}
                 onChange={(event) => ecrire(page, event.target.value)}
-                placeholder="Relisez la photo, ou écrivez le texte ici."
+                placeholder={t("Relisez la photo, ou écrivez le texte ici.")}
                 value={page.texte}
               />
             </label>
@@ -161,15 +162,15 @@ function Page({
         )}
         <div className="flex flex-wrap gap-2">
           {page.etat === "erreur" ? (
-            <button aria-label={`Relire la page ${numero}`} className={petitNeutre} onClick={() => relire(page)} type="button">
+            <button aria-label={t("Relire la page {0}", numero)} className={petitNeutre} onClick={() => relire(page)} type="button">
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-              Relire
+              {t("Relire")}
             </button>
           ) : null}
           {page.etat === "lecture" ? null : (
-            <button aria-label={`Retirer la page ${numero}`} className={petitNeutre} onClick={() => retirer(page)} type="button">
+            <button aria-label={t("Retirer la page {0}", numero)} className={petitNeutre} onClick={() => retirer(page)} type="button">
               <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-              Retirer
+              {t("Retirer")}
             </button>
           )}
         </div>
@@ -187,6 +188,7 @@ export function PhotosCours({
   retirer,
   quota,
 }: Omit<ReturnType<typeof usePhotosCours>, "vider"> & { quota: string }) {
+  const t = useT();
   const appareil = useRef<HTMLInputElement>(null);
   const galerie = useRef<HTMLInputElement>(null);
   const plein = pages.length >= PHOTOS_MAX;
@@ -202,8 +204,8 @@ export function PhotosCours({
     <div className="space-y-3">
       <p className="max-w-prose text-pretty text-slate-800">
         {pages.length === 0
-          ? "Photographiez le cours, une page à la fois, à plat et bien éclairé. GradeTrack recopie le texte."
-          : "Comparez avec votre photo et corrigez si besoin : vos fiches viendront de ce texte."}
+          ? t("Photographiez le cours, une page à la fois, à plat et bien éclairé. GradeTrack recopie le texte.")
+          : t("Comparez avec votre photo et corrigez si besoin : vos fiches viendront de ce texte.")}
       </p>
       {pages.length ? (
         <ul className="space-y-3">
@@ -214,11 +216,10 @@ export function PhotosCours({
       ) : null}
       {avis ? (
         <p className="rounded-xl bg-sable p-3 text-sm font-medium" role="status">
-          {avis}
-        </p>
+          {t(avis)}</p>
       ) : null}
-      <input accept="image/*" aria-label="Prendre une photo" capture="environment" hidden onChange={choisir} ref={appareil} type="file" />
-      <input accept="image/*" aria-label="Choisir des photos" hidden multiple onChange={choisir} ref={galerie} type="file" />
+      <input accept="image/*" aria-label={t("Prendre une photo")} capture="environment" hidden onChange={choisir} ref={appareil} type="file" />
+      <input accept="image/*" aria-label={t("Choisir des photos")} hidden multiple onChange={choisir} ref={galerie} type="file" />
       {plein ? null : (
         <div className="flex flex-wrap gap-2">
           {/* Sur ordinateur, « prendre une photo » n'ouvrirait que les fichiers. */}
@@ -228,16 +229,16 @@ export function PhotosCours({
             type="button"
           >
             <Camera aria-hidden="true" className="h-4 w-4" />
-            {pages.length ? "Page suivante" : "Prendre une photo"}
+            {pages.length ? t("Page suivante") : t("Prendre une photo")}
           </button>
           <button className={boutonNeutre} onClick={() => galerie.current?.click()} type="button">
             <Images aria-hidden="true" className="h-4 w-4" />
-            Choisir des photos
+            {t("Choisir des photos")}
           </button>
         </div>
       )}
       <p className="max-w-prose text-pretty text-sm text-slate-700">
-        Eureka lit la photo, puis GradeTrack l’oublie : seul le texte est gardé. Cadrez le cours, sans nom ni visage. {quota}
+        {t("Eureka lit la photo, puis GradeTrack l’oublie : seul le texte est gardé. Cadrez le cours, sans nom ni visage. {0}", quota)}
       </p>
     </div>
   );

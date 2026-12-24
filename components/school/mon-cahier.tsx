@@ -10,20 +10,23 @@ import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { cocherTravail, fetchMonCahier, type DocumentFamille, type MonCahier as Donnees, type Travail } from "@/lib/api/cahier";
 import { jourLong } from "@/lib/classe/appel";
 import { ajouterAuCarnet, contenuCours, echeance, parEcheance, travauxUtiles } from "@/lib/classe/cahier";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const carte = "rounded-3xl bg-indigo-50 p-5 sm:p-7";
 const resume = "min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900";
 const bouton =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 
 /**
  * Travail à faire, et avec `complet` les séances et documents. Rien tant que les professeurs
  * n'ont rien écrit. Ce que l'élève coche quitte la liste ; son parent lit seulement.
  */
 export function MonCahier({ eleveId, complet = false }: { eleveId?: string; complet?: boolean }) {
+  const t = useT();
   const [donnees, setDonnees] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState(false);
   const [refus, setRefus] = useState<string | null>(null);
@@ -45,7 +48,7 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
   if (erreur) {
     return (
       <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
-        Le travail à faire n’a pas pu être chargé. Actualisez la page dans un instant.
+        {t("Le travail à faire n’a pas pu être chargé. Actualisez la page dans un instant.")}
       </p>
     );
   }
@@ -75,7 +78,7 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
       // Le bouton pressé disparaît : le clavier et le lecteur d'écran restent ici.
       titre.current?.focus();
     } catch (cause) {
-      setRefus(message(cause));
+      setRefus(message(t, cause));
     } finally {
       setSortant(null);
     }
@@ -88,11 +91,11 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
     <section className={carte}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h2 className="text-2xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
-          Travail à faire
+          {t("Travail à faire")}
         </h2>
         {aFaire.length ? (
           <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-indigo-900">
-            {aFaire.length} à faire
+            {t("{0} à faire", aFaire.length)}
           </span>
         ) : null}
       </div>
@@ -101,19 +104,18 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
           <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-medium text-slate-900">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 aria-hidden="true" className="h-5 w-5 text-emerald-700" />
-              {dernier.matiere} : c’est fait !
+              {t("{0} : c’est fait !", t(dernier.matiere))}
             </span>
             <button className={petitNeutre} onClick={() => void cocher({ ...dernier, fait: true })} type="button">
               <Undo2 aria-hidden="true" className="h-4 w-4" />
-              Annuler
+              {t("Annuler")}
             </button>
           </p>
         ) : null}
       </div>
       {refus ? (
         <p className="mt-2 text-sm font-medium text-rose-800" role="alert">
-          {refus}
-        </p>
+          {t(refus)}</p>
       ) : null}
       {aFaire.length ? (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -133,28 +135,28 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
       ) : (
         <p className="mt-2 flex items-center gap-2 text-sm text-slate-700">
           <PartyPopper aria-hidden="true" className="h-5 w-5 text-emerald-700" />
-          {faits.length ? "Tout est fait, bravo !" : "Rien à rendre pour l’instant."}
+          {faits.length ? t("Tout est fait, bravo !") : t("Rien à rendre pour l’instant.")}
         </p>
       )}
       {faits.length ? (
         <details className="mt-3">
-          <summary className={resume}>Déjà fait ({faits.length})</summary>
+          <summary className={resume}>{t("Déjà fait ({0})", faits.length)}</summary>
           <ul className="grid gap-2 sm:grid-cols-2">
-            {faits.map((t) => (
-              <li className="flex items-center gap-3 rounded-2xl bg-white p-3 text-sm" key={t.id}>
+            {faits.map((travail) => (
+              <li className="flex items-center gap-3 rounded-2xl bg-white p-3 text-sm" key={travail.id}>
                 <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-700" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-slate-900">{t.matiere}</span>
-                  <span className="block break-words text-slate-700">{t.travail}</span>
+                  <span className="block font-semibold text-slate-900">{t(travail.matiere)}</span>
+                  <span className="block break-words text-slate-700">{travail.travail}</span>
                 </span>
                 {eleveId ? null : (
                   <button
-                    aria-label={`Remettre à faire : ${t.matiere}, ${t.travail}`}
+                    aria-label={t("Remettre à faire : {0}, {1}", t(travail.matiere), travail.travail)}
                     className={petitNeutre}
-                    onClick={() => void cocher(t)}
+                    onClick={() => void cocher(travail)}
                     type="button"
                   >
-                    Remettre
+                    {t("Remettre")}
                   </button>
                 )}
               </li>
@@ -164,7 +166,7 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
       ) : null}
       {complet && donnees.documents.length ? (
         <details className="mt-3">
-          <summary className={resume}>Documents des professeurs ({donnees.documents.length})</summary>
+          <summary className={resume}>{t("Documents des professeurs ({0})", donnees.documents.length)}</summary>
           <ul className="grid gap-3 sm:grid-cols-2">
             {donnees.documents.map((d) => (
               <LigneDocument document={d} key={d.id} pourEleve={!eleveId} />
@@ -174,15 +176,14 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
       ) : null}
       {complet && donnees.seances.length ? (
         <details>
-          <summary className={resume}>Ce qui a été fait en classe ({donnees.seances.length})</summary>
+          <summary className={resume}>{t("Ce qui a été fait en classe ({0})", donnees.seances.length)}</summary>
           <ul className="space-y-3">
             {donnees.seances.map((s) => (
               <li className="flex gap-3 text-sm" key={s.id}>
                 <PastilleMatiere nom={s.matiere} />
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900">
-                    {s.matiere}, {jourLong(s.jour)}
-                  </p>
+                    {t(s.matiere)}, {jourLong(s.jour, t)}</p>
                   <p className="whitespace-pre-line break-words text-slate-700">{s.contenu}</p>
                 </div>
               </li>
@@ -196,23 +197,24 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
 
 /** Feuille de calendrier et mot simple : « Demain ». */
 function EnTeteJour({ cle }: { cle: string }) {
+  const t = useT();
   if (cle === "retard") {
     return (
       <h3 className="flex items-center gap-3 text-sm font-semibold text-red-800">
         <span className="grid h-12 w-12 place-items-center rounded-xl bg-red-800 text-white">
           <AlarmClock aria-hidden="true" className="h-6 w-6" />
         </span>
-        En retard
+        {t("En retard")}
       </h3>
     );
   }
   const date = new Date(`${cle}T12:00:00`);
-  const mot = echeance(cle).replace(/^pour /, "");
+  const mot = echeance(cle, undefined, t).replace(/^pour /, "");
   return (
     <h3 className="flex items-center gap-3 text-sm font-semibold text-slate-900">
       <span aria-hidden="true" className="w-12 overflow-hidden rounded-xl border border-indigo-900 bg-white text-center">
         <span className="block bg-indigo-900 text-xs leading-4 text-white">
-          {date.toLocaleDateString("fr-FR", { month: "short" })}
+          {date.toLocaleDateString(t.locale, { month: "short" })}
         </span>
         <span className="block text-lg leading-7">{date.getDate()}</span>
       </span>
@@ -221,17 +223,18 @@ function EnTeteJour({ cle }: { cle: string }) {
   );
 }
 
-function Carte({ travail: t, coche, onCocher }: { travail: Travail; coche: boolean; onCocher?: () => void }) {
+function Carte({ travail, coche, onCocher }: { travail: Travail; coche: boolean; onCocher?: () => void }) {
+  const t = useT();
   return (
     <div className={"flex items-center gap-3 rounded-2xl bg-white p-3"}>
-      <PastilleMatiere nom={t.matiere} />
+      <PastilleMatiere nom={travail.matiere} />
       <span className="min-w-0 flex-1 text-sm">
-        <span className="block font-semibold text-slate-900">{t.matiere}</span>
-        <span className="block whitespace-pre-line break-words text-slate-800">{t.travail}</span>
+        <span className="block font-semibold text-slate-900">{t(travail.matiere)}</span>
+        <span className="block whitespace-pre-line break-words text-slate-800">{travail.travail}</span>
       </span>
       {onCocher ? (
         <button
-          aria-label={`C’est fait : ${t.matiere}, ${t.travail}`}
+          aria-label={t("C’est fait : {0}, {1}", t(travail.matiere), travail.travail)}
           className="group -m-1 grid h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
           disabled={coche}
           onClick={onCocher}
@@ -253,6 +256,7 @@ function Carte({ travail: t, coche, onCocher }: { travail: Travail; coche: boole
 }
 
 function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pourEleve: boolean }) {
+  const t = useT();
   const [etat, setEtat] = useState<"envoi" | { carnetId: string } | { erreur: string } | null>(null);
   const dejaAjoute = document.cours?.carnet_id ?? null;
   const carnetId = etat && typeof etat === "object" && "carnetId" in etat ? etat.carnetId : dejaAjoute;
@@ -262,7 +266,7 @@ function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pou
     try {
       setEtat({ carnetId: await ajouterAuCarnet(document) });
     } catch (cause) {
-      setEtat({ erreur: message(cause) });
+      setEtat({ erreur: message(t, cause) });
     }
   }
 
@@ -273,41 +277,38 @@ function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pou
         <p className="min-w-0 break-words">
           {document.url ? null : <span className="block font-semibold text-slate-900">{document.titre}</span>}
           <span className="text-slate-700">
-            {document.matiere}
-            {document.cours ? ` : ${contenuCours(document)}` : ""}
-          </span>
+            {t(document.matiere)}{document.cours ? ` : ${contenuCours(document, t)}` : ""}</span>
         </p>
       </div>
       {document.url ? (
         <ApercuLien matiere={document.matiere} titre={document.titre} url={document.url} />
       ) : (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2.5 font-medium text-slate-900">Lire le texte</summary>
+          <summary className="min-h-11 cursor-pointer py-2.5 font-medium text-slate-900">{t("Lire le texte")}</summary>
           <p className="whitespace-pre-line break-words text-slate-700">{document.contenu}</p>
         </details>
       )}
       {!pourEleve ? null : carnetId ? (
         <p role="status">
-          {dejaAjoute ? null : "Ajouté. "}
+          {dejaAjoute ? null : t("Ajouté. ")}
           <Link className={boutonAction} href={`/dashboard/carnets/${carnetId}`}>
-            Ouvrir le carnet de {document.matiere}
+            {t("Ouvrir le carnet de {0}", t(document.matiere))}
           </Link>
         </p>
       ) : (
         <button
-          aria-label={`Ajouter à mon carnet : ${document.titre}`}
+          aria-label={t("Ajouter à mon carnet : {0}", document.titre)}
           className={bouton}
           disabled={etat === "envoi"}
           onClick={() => void ajouter()}
           type="button"
         >
-          {etat === "envoi" ? "Ajout…" : "Ajouter à mon carnet"}
+          {etat === "envoi" ? t("Ajout…") : t("Ajouter à mon carnet")}
         </button>
       )}
       {etat && typeof etat === "object" && "erreur" in etat ? (
         <p className="font-medium text-rose-800" role="alert">
-          {etat.erreur}
-        </p>
+          {t(etat.erreur)}</p>
       ) : null}
     </li>
   );

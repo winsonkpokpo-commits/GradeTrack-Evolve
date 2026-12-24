@@ -5,8 +5,10 @@ import { useActionState, useState } from "react";
 import { Building2, Eye, EyeOff, GraduationCap } from "lucide-react";
 
 import { signup, type AuthState } from "@/lib/actions/auth";
+import { useT } from "@/lib/langue/contexte";
 
 export function SignupForm() {
+  const t = useT();
   const [showPassword, setShowPassword] = useState(false);
   const [typeCompte, setTypeCompte] = useState<"eleve" | "admin_etablissement">(
     "eleve",
@@ -26,21 +28,19 @@ export function SignupForm() {
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
         >
-          {state.error}
-        </p>
+          {t(state.error)}</p>
       ) : null}
       {state?.success ? (
         <p
           role="status"
           className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700"
         >
-          {state.success}
-        </p>
+          {t(state.success)}</p>
       ) : null}
 
       <fieldset className="space-y-2.5">
         <legend className="mb-2 text-sm font-semibold text-slate-800">
-          Type de compte
+          {t("Type de compte")}
         </legend>
         <label
           className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
@@ -60,10 +60,10 @@ export function SignupForm() {
           <span className="flex-1">
             <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
               <GraduationCap className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-              Élève
+              {t("Élève")}
             </span>
             <span className="mt-0.5 block text-xs leading-5 text-slate-600">
-              Suivez vos notes et organisez vos révisions.
+              {t("Suivez vos notes et organisez vos révisions.")}
             </span>
           </span>
         </label>
@@ -86,24 +86,23 @@ export function SignupForm() {
           <span className="flex-1">
             <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
               <Building2 className="h-4 w-4 text-cyan-600" aria-hidden="true" />
-              Administration d’établissement
+              {t("Administration d’établissement")}
             </span>
             <span className="mt-0.5 block text-xs leading-5 text-slate-600">
-              Créez une école ou demandez à rejoindre une école existante.
-              Aucun dossier élève n’est accessible sans son acceptation.
+              {t("Créez une école ou demandez à rejoindre une école existante. Aucun dossier élève n’est accessible sans son acceptation.")}
             </span>
           </span>
         </label>
         <p className="flex items-center gap-2 px-3.5 text-sm text-slate-700">
-          <span className="rounded-full bg-sable px-2.5 py-0.5 font-bold text-indigo-900">À venir</span>
-          Étudiant à l’université
+          <span className="rounded-full bg-sable px-2.5 py-0.5 font-bold text-indigo-900">{t("À venir")}</span>
+          {t("Étudiant à l’université")}
         </p>
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="nom" className="mb-1.5 block text-sm font-medium text-slate-700">
-            Nom
+            {t("Nom")}
           </label>
           <input
             id="nom"
@@ -117,7 +116,7 @@ export function SignupForm() {
 
         <div>
           <label htmlFor="prenom" className="mb-1.5 block text-sm font-medium text-slate-700">
-            Prénom
+            {t("Prénom")}
           </label>
           <input
             id="prenom"
@@ -132,7 +131,7 @@ export function SignupForm() {
 
       <div>
         <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700">
-          Adresse e-mail
+          {t("Adresse e-mail")}
         </label>
         <input
           id="email"
@@ -147,7 +146,7 @@ export function SignupForm() {
 
       <div>
         <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
-          Mot de passe
+          {t("Mot de passe")}
         </label>
         <div className="relative">
           <input
@@ -163,7 +162,7 @@ export function SignupForm() {
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
             aria-label={
-              showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"
+              showPassword ? t("Masquer le mot de passe") : t("Afficher le mot de passe")
             }
             className="absolute inset-y-1.5 right-1.5 inline-flex items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
           >
@@ -172,7 +171,7 @@ export function SignupForm() {
             ) : (
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{showPassword ? "Masquer" : "Afficher"}</span>
+            <span>{showPassword ? t("Masquer") : t("Afficher")}</span>
           </button>
         </div>
       </div>
@@ -183,10 +182,10 @@ export function SignupForm() {
         className="min-h-11 w-full rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending
-          ? "Création du compte…"
+          ? t("Création du compte…")
           : typeCompte === "eleve"
-            ? "Créer mon compte élève"
-            : "Continuer comme admin"}
+            ? t("Créer mon compte élève")
+            : t("Continuer comme admin")}
       </button>
 
       <a
@@ -194,17 +193,17 @@ export function SignupForm() {
         className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
         {typeCompte === "eleve"
-          ? "Créer un compte élève avec Google"
-          : "Créer un compte administrateur avec Google"}
+          ? t("Créer un compte élève avec Google")
+          : t("Créer un compte administrateur avec Google")}
       </a>
 
       <p className="pt-1 text-center text-sm text-slate-500">
-        Déjà un compte ?{" "}
+        {t("Déjà un compte ?")}{" "}
         <Link
           href="/login"
           className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
         >
-          Se connecter
+          {t("Se connecter")}
         </Link>
       </p>
     </form>

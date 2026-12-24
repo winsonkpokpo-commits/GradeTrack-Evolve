@@ -1,4 +1,7 @@
+"use client";
+
 import { ChevronDown } from "lucide-react";
+import { useT } from "@/lib/langue/contexte";
 
 const QUESTIONS: [string, string][] = [
   [
@@ -53,18 +56,18 @@ const QUESTIONS: [string, string][] = [
 
 /** Les questions fréquentes. Plusieurs réponses peuvent rester ouvertes. */
 export function Questions() {
+  const t = useT();
   return (
     <div className="divide-y divide-slate-200 rounded-3xl bg-white px-4 sm:px-6">
       {QUESTIONS.map(([question, reponse]) => (
         <details className="group" key={question}>
           <summary className="flex min-h-14 cursor-pointer items-center gap-4 rounded-xl py-3 text-lg font-bold hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700 [&::-webkit-details-marker]:hidden">
-            {question}
-            <ChevronDown
+            {t(question)}<ChevronDown
               aria-hidden="true"
               className="ml-auto h-5 w-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
             />
           </summary>
-          <p className="max-w-prose pb-5 text-pretty">{reponse}</p>
+          <p className="max-w-prose pb-5 text-pretty">{t(reponse)}</p>
         </details>
       ))}
     </div>

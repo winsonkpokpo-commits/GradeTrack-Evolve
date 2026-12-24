@@ -1,15 +1,20 @@
 import type { AnomalieMoyenne } from "@/lib/api/moyennes";
+import { enFrancais, type Traducteur } from "@/lib/langue/traduire";
 
 const deuxDecimales = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Moyenne officielle, toujours avec deux décimales, comme sur un bulletin. */
-export function afficherMoyenne(valeur: number | null | undefined): string {
-  return valeur === null || valeur === undefined ? "—" : deuxDecimales.format(valeur);
+export function afficherMoyenne(valeur: number | null | undefined, t: Traducteur = enFrancais): string {
+  return valeur === null || valeur === undefined ? "—" : t.langue === "en" ? valeur.toFixed(2) : deuxDecimales.format(valeur);
 }
 
 /** « 1er », « 2e ex » : ex signale les ex æquo. */
-export function afficherRang(rang: number | null, exAequo: boolean): string {
+export function afficherRang(rang: number | null, exAequo: boolean, t: Traducteur = enFrancais): string {
   if (rang === null) return "—";
+  if (t.langue === "en") {
+    const fin = rang % 100 > 10 && rang % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][rang % 10] ?? "th");
+    return `${rang}${fin}${exAequo ? " (tied)" : ""}`;
+  }
   return `${rang}${rang === 1 ? "er" : "e"}${exAequo ? " ex" : ""}`;
 }
 

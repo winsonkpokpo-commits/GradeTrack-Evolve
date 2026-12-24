@@ -26,17 +26,19 @@ import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
 import { fetchNotesProvenance } from "@/lib/api/provenance";
 import { construireCsvNotes } from "@/lib/notes/exports";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
+import { useT } from "@/lib/langue/contexte";
+import { parLocale } from "@/lib/langue/formats";
 
-const formatDate = new Intl.DateTimeFormat("fr-FR", {
+const formatDate = parLocale((locale) => new Intl.DateTimeFormat(locale, {
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
-});
+}));
 
-const formatNombre = new Intl.NumberFormat("fr-FR", {
+const formatNombre = parLocale((locale) => new Intl.NumberFormat(locale, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-});
+}));
 
 type TriNotes = "date_desc" | "note_desc" | "note_asc" | "matiere_asc";
 
@@ -51,6 +53,7 @@ function badgeNoteColor(valeur: number): string {
  * Liste des notes de l'élève connecté, avec recherche, tri, vue groupée et exports.
  */
 export function ListeNotes() {
+  const t = useT();
   const [matieres, setMatieres] = useState<MatiereOption[]>([]);
   const [trimestres, setTrimestres] = useState<TrimestreOption[]>([]);
   const [notes, setNotes] = useState<NoteDetail[]>([]);
@@ -100,12 +103,12 @@ export function ListeNotes() {
       setErreur(
         erreurChargement instanceof Error
           ? erreurChargement.message
-          : "Erreur inconnue.",
+          : t("Erreur inconnue."),
       );
     } finally {
       setChargement(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void chargerMenus();
@@ -146,7 +149,8 @@ export function ListeNotes() {
     const filtrees = !terme
       ? notes
       : notes.filter((n) => {
-          const matiere = nomMatiere(n.matiereId).toLowerCase();
+          const nom = nomMatiere(n.matiereId);
+          const matiere = `${nom} ${t(nom)}`.toLowerCase();
           const type = n.typeEvaluation.toLowerCase();
           const comm = (n.commentaire ?? "").toLowerCase();
           return (
@@ -171,7 +175,7 @@ export function ListeNotes() {
           return b.dateEvaluation.localeCompare(a.dateEvaluation);
       }
     });
-  }, [nomMatiere, notes, rechercheTexte, tri]);
+  }, [nomMatiere, notes, rechercheTexte, t, tri]);
 
   const stats = useMemo(() => {
     const totalCoef = notesAffichees.reduce((acc, n) => acc + n.coefficient, 0);
@@ -235,12 +239,12 @@ export function ListeNotes() {
       setErreurSuppression(
         erreurSuppression instanceof Error
           ? erreurSuppression.message
-          : "Impossible de supprimer cette note.",
+          : t("Impossible de supprimer cette note."),
       );
     } finally {
       setSuppressionEnCours(false);
     }
-  }, [noteASupprimer, suppressionEnCours]);
+  }, [noteASupprimer, suppressionEnCours, t]);
 
   const telechargerCsv = useCallback(() => {
     const lignes = notesAffichees.map((note) => ({
@@ -275,7 +279,7 @@ export function ListeNotes() {
     <section className="space-y-4">
       {/* Header + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold">Toutes mes notes</h2>
+        <h2 className="text-2xl font-bold">{t("Toutes mes notes")}</h2>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
@@ -290,7 +294,7 @@ export function ListeNotes() {
               }`}
             >
               <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Toutes
+              {t("Toutes")}
             </button>
             <button
               type="button"
@@ -303,7 +307,7 @@ export function ListeNotes() {
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-              Par matière
+              {t("Par matière")}
             </button>
           </div>
 
@@ -314,17 +318,17 @@ export function ListeNotes() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 min-h-11 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Exporter CSV
+            {t("Exporter CSV")}
           </button>
           <button
             type="button"
             onClick={() => window.print()}
             disabled={exportDesactive}
-            aria-label="Imprimer ou enregistrer les notes en PDF"
+            aria-label={t("Imprimer ou enregistrer les notes en PDF")}
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-900 px-3 min-h-11 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            Imprimer / PDF
+            {t("Imprimer / PDF")}
           </button>
         </div>
       </div>
@@ -333,7 +337,7 @@ export function ListeNotes() {
       <div className="grid grid-cols-2 gap-3 rounded-3xl bg-indigo-50 p-4 sm:p-5 lg:grid-cols-[2fr_1fr_1fr_1fr] lg:items-end">
         <div className="relative col-span-2 lg:col-span-1">
           <label htmlFor="recherche-notes" className="sr-only">
-            Rechercher dans les notes
+            {t("Rechercher dans les notes")}
           </label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600"
@@ -344,7 +348,7 @@ export function ListeNotes() {
             type="search"
             value={rechercheTexte}
             onChange={(e) => setRechercheTexte(e.target.value)}
-            placeholder="Rechercher matière, type…"
+            placeholder={t("Rechercher matière, type…")}
             className="min-h-11 w-full rounded-lg border border-slate-400 bg-white py-2 pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-indigo-600 focus:outline-none"
           />
         </div>
@@ -354,7 +358,7 @@ export function ListeNotes() {
             htmlFor="filtre-matiere"
             className="mb-1 block text-sm font-medium text-slate-700"
           >
-            Matière
+            {t("Matière")}
           </label>
           <select
             id="filtre-matiere"
@@ -362,10 +366,10 @@ export function ListeNotes() {
             onChange={(event) => setFiltreMatiereId(event.target.value)}
             className="min-h-11 w-full rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none"
           >
-            <option value="">Toutes</option>
+            <option value="">{t("Toutes")}</option>
             {matieres.map((matiere) => (
               <option key={matiere.id} value={matiere.id}>
-                {matiere.nom}
+                {t(matiere.nom)}
               </option>
             ))}
           </select>
@@ -376,7 +380,7 @@ export function ListeNotes() {
             htmlFor="filtre-trimestre"
             className="mb-1 block text-sm font-medium text-slate-700"
           >
-            Trimestre
+            {t("Trimestre")}
           </label>
           <select
             id="filtre-trimestre"
@@ -384,10 +388,10 @@ export function ListeNotes() {
             onChange={(event) => setFiltreTrimestreId(event.target.value)}
             className="min-h-11 w-full rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none"
           >
-            <option value="">Tous</option>
+            <option value="">{t("Tous")}</option>
             {trimestres.map((trimestre) => (
               <option key={trimestre.id} value={trimestre.id}>
-                {trimestre.nom}
+                {t(trimestre.nom)}
               </option>
             ))}
           </select>
@@ -398,7 +402,7 @@ export function ListeNotes() {
             htmlFor="tri-notes"
             className="mb-1 block text-sm font-medium text-slate-700"
           >
-            Trier par
+            {t("Trier par")}
           </label>
           <select
             id="tri-notes"
@@ -406,10 +410,10 @@ export function ListeNotes() {
             onChange={(e) => setTri(e.target.value as TriNotes)}
             className="min-h-11 w-full rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none"
           >
-            <option value="date_desc">Plus récentes</option>
-            <option value="note_desc">Note décroissante</option>
-            <option value="note_asc">Note croissante</option>
-            <option value="matiere_asc">Matière (A→Z)</option>
+            <option value="date_desc">{t("Plus récentes")}</option>
+            <option value="note_desc">{t("Note décroissante")}</option>
+            <option value="note_asc">{t("Note croissante")}</option>
+            <option value="matiere_asc">{t("Matière (A→Z)")}</option>
           </select>
         </div>
       </div>
@@ -418,24 +422,24 @@ export function ListeNotes() {
       {!chargement && !erreur && notesAffichees.length > 0 ? (
         <div className="flex flex-wrap items-end gap-x-12 gap-y-4 rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
           <div>
-            <p className="font-semibold">Moyenne de ces notes</p>
+            <p className="font-semibold">{t("Moyenne de ces notes")}</p>
             <p className="font-titre text-5xl font-bold tabular-nums">
               {stats.moyenne === null
                 ? "—"
-                : `${formatNombre.format(stats.moyenne)} / 20`}
+                : `${formatNombre(t).format(stats.moyenne)} / 20`}
             </p>
           </div>
           <div>
-            <p className="text-indigo-100">Évaluations</p>
+            <p className="text-indigo-100">{t("Évaluations")}</p>
             <p className="text-2xl font-bold tabular-nums">
               {notesAffichees.length}
             </p>
           </div>
           <div>
-            <p className="text-indigo-100">De la plus basse à la plus haute</p>
+            <p className="text-indigo-100">{t("De la plus basse à la plus haute")}</p>
             <p className="text-2xl font-bold tabular-nums">
               {stats.min !== null && stats.max !== null
-                ? `${formatNombre.format(stats.min)} – ${formatNombre.format(stats.max)}`
+                ? `${formatNombre(t).format(stats.min)} – ${formatNombre(t).format(stats.max)}`
                 : "—"}
             </p>
           </div>
@@ -443,8 +447,7 @@ export function ListeNotes() {
       ) : null}
 
       <p className="text-sm text-slate-700">
-        Le bouton PDF ouvre la boîte d’impression du navigateur, où vous pouvez
-        choisir « Enregistrer au format PDF ».
+        {t("Le bouton PDF ouvre la boîte d’impression du navigateur, où vous pouvez choisir « Enregistrer au format PDF ».")}
       </p>
 
       {erreur ? (
@@ -452,7 +455,7 @@ export function ListeNotes() {
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          <p>{erreur}</p>
+          <p>{t(erreur)}</p>
           <button
             type="button"
             disabled={chargement}
@@ -464,20 +467,20 @@ export function ListeNotes() {
             }
             className={`mt-3 ${boutonErreur}`}
           >
-            Réessayer
+            {t("Réessayer")}
           </button>
         </div>
       ) : null}
 
       {chargement ? (
         <div className="space-y-2">
-          <p className="text-sm text-slate-700">Chargement des notes…</p>
+          <p className="text-sm text-slate-700">{t("Chargement des notes…")}</p>
           <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
           <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
         </div>
       ) : erreur !== null ? null : notesAffichees.length === 0 ? (
         <p className="rounded-xl border border-slate-200/80 bg-slate-50 p-6 text-center text-sm text-slate-700">
-          Aucune note pour le moment avec ces filtres.
+          {t("Aucune note pour le moment avec ces filtres.")}
         </p>
       ) : vue === "matieres" ? (
         <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -495,7 +498,7 @@ export function ListeNotes() {
                   </span>
                 </div>
                 <span className="whitespace-nowrap font-titre text-2xl font-bold tabular-nums">
-                  {avg === null ? "—" : `${formatNombre.format(avg)} / 20`}
+                  {avg === null ? "—" : `${formatNombre(t).format(avg)} / 20`}
                 </span>
               </div>
               <ul className="divide-y divide-slate-200 rounded-2xl bg-white">
@@ -507,7 +510,7 @@ export function ListeNotes() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium capitalize text-slate-900">
-                          {note.typeEvaluation}
+                          {t(note.typeEvaluation)}
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -516,14 +519,13 @@ export function ListeNotes() {
                               : "bg-slate-100 text-slate-700"
                           }`}
                         >
-                          {provenances[note.id] ? "Officielle" : "Personnelle"}
+                          {provenances[note.id] ? t("Officielle") : t("Personnelle")}
                         </span>
                       </div>
                       <span className="text-sm text-slate-700">
-                        {formatDate.format(new Date(note.dateEvaluation))}, coef. {note.coefficient.toLocaleString("fr-FR")}
-                        {nomTrimestre(note.trimestreId)
-                          ? `, ${nomTrimestre(note.trimestreId)}`
-                          : ""}
+                        {t("{0}, coef. {1}{2}", formatDate(t).format(new Date(note.dateEvaluation)), note.coefficient.toLocaleString(t.locale), nomTrimestre(note.trimestreId)
+                          ? `, ${t(nomTrimestre(note.trimestreId) ?? "")}`
+                          : "")}
                       </span>
                       {note.commentaire ? (
                         <p className="text-sm text-slate-700">
@@ -535,17 +537,17 @@ export function ListeNotes() {
                       <span
                         className={`rounded-lg px-2 py-0.5 text-xs font-bold tabular-nums ${badgeNoteColor(note.valeur)}`}
                       >
-                        {formatNombre.format(note.valeur)} / 20
+                        {formatNombre(t).format(note.valeur)} / 20
                       </span>
                       {!liaisonScolaireActive && !provenances[note.id] ? (
                         <button
                           type="button"
-                          aria-label={`Supprimer la note de ${nom} du ${formatDate.format(new Date(note.dateEvaluation))}`}
+                          aria-label={t("Supprimer la note de {0} du {1}", nom, formatDate(t).format(new Date(note.dateEvaluation)))}
                           onClick={() => ouvrirConfirmationSuppression(note)}
                           className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-red-700 hover:bg-red-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Supprimer</span>
+                          <span>{t("Supprimer")}</span>
                         </button>
                       ) : null}
                     </div>
@@ -562,29 +564,26 @@ export function ListeNotes() {
         >
           <header className="hidden print-only">
             <h1 className="text-xl font-semibold text-slate-900">
-              GradeTrack Evolve — Mes notes
+              {t("GradeTrack Evolve — Mes notes")}
             </h1>
             <p className="mt-2 text-sm text-slate-700">
-              Matière :{" "}
-              {filtreMatiereId ? nomMatiere(filtreMatiereId) : "Toutes"} ·
-              Période :{" "}
-              {filtreTrimestreId ? nomTrimestre(filtreTrimestreId) : "Toutes"}
+              {t("Matière : {0} · Période : {1}", filtreMatiereId ? t(nomMatiere(filtreMatiereId)) : t("Toutes"), filtreTrimestreId ? t(nomTrimestre(filtreTrimestreId) ?? "") : t("Toutes"))}
             </p>
           </header>
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-sm text-slate-700">
               <tr>
-                <th className="px-4 py-2.5 font-semibold">Matière</th>
-                <th className="px-4 py-2.5 font-semibold">Trimestre</th>
-                <th className="px-4 py-2.5 font-semibold">Valeur</th>
-                <th className="px-4 py-2.5 font-semibold">Coefficient</th>
-                <th className="px-4 py-2.5 font-semibold">Type</th>
-                <th className="px-4 py-2.5 font-semibold">Source</th>
-                <th className="px-4 py-2.5 font-semibold">Date</th>
-                <th className="px-4 py-2.5 font-semibold">Commentaire</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Matière")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Trimestre")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Valeur")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Coefficient")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Type")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Source")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Date")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Commentaire")}</th>
                 {!liaisonScolaireActive ? (
                   <th className="px-4 py-2.5 font-semibold print:hidden">
-                    Actions
+                    {t("Actions")}
                   </th>
                 ) : null}
               </tr>
@@ -597,30 +596,30 @@ export function ListeNotes() {
                       <span className="contents print:hidden">
                         <PastilleMatiere nom={nomMatiere(note.matiereId)} petite />
                       </span>
-                      {nomMatiere(note.matiereId)}
+                      {t(nomMatiere(note.matiereId))}
                     </span>
                   </td>
                   <td
                     className="px-4 py-2.5 text-slate-700"
                     data-vide={nomTrimestre(note.trimestreId) ? undefined : ""}
                   >
-                    {nomTrimestre(note.trimestreId) ?? "—"}
+                    {t(nomTrimestre(note.trimestreId) ?? "—")}
                   </td>
                   <td className="case-valeur px-4 py-2.5 tabular-nums">
                     <span
                       className={`inline-flex whitespace-nowrap rounded-lg px-2 py-0.5 text-sm font-bold ${badgeNoteColor(note.valeur)}`}
                     >
-                      {note.valeur.toLocaleString("fr-FR", {
+                      {note.valeur.toLocaleString(t.locale, {
                         minimumFractionDigits: 2,
                       })}{" "}
                       / 20
                     </span>
                   </td>
                   <td className="case-coefficient px-4 py-2.5 tabular-nums text-slate-700">
-                    {note.coefficient.toLocaleString("fr-FR")}
+                    {note.coefficient.toLocaleString(t.locale)}
                   </td>
                   <td className="case-type px-4 py-2.5 capitalize text-slate-700">
-                    {note.typeEvaluation}
+                    {t(note.typeEvaluation)}
                   </td>
                   <td className="px-4 py-2.5">
                     <span
@@ -630,11 +629,11 @@ export function ListeNotes() {
                           : "bg-slate-100 text-slate-700"
                       }`}
                     >
-                      {provenances[note.id] ? "Officielle" : "Personnelle"}
+                      {provenances[note.id] ? t("Officielle") : t("Personnelle")}
                     </span>
                   </td>
                   <td className="case-date px-4 py-2.5 tabular-nums text-slate-700">
-                    {formatDate.format(new Date(note.dateEvaluation))}
+                    {formatDate(t).format(new Date(note.dateEvaluation))}
                   </td>
                   <td
                     className="case-commentaire px-4 py-2.5 text-slate-700"
@@ -647,15 +646,15 @@ export function ListeNotes() {
                       {!provenances[note.id] ? (
                         <button
                           type="button"
-                          aria-label={`Supprimer la note de ${nomMatiere(note.matiereId)} du ${formatDate.format(new Date(note.dateEvaluation))}`}
+                          aria-label={t("Supprimer la note de {0} du {1}", t(nomMatiere(note.matiereId)), formatDate(t).format(new Date(note.dateEvaluation)))}
                           onClick={() => ouvrirConfirmationSuppression(note)}
                           className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 hover:text-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Supprimer</span>
+                          <span>{t("Supprimer")}</span>
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-600">Verrouillée</span>
+                        <span className="text-xs text-slate-600">{t("Verrouillée")}</span>
                       )}
                     </td>
                   ) : null}
@@ -674,7 +673,7 @@ export function ListeNotes() {
           if (suppressionEnCours) {
             event.preventDefault();
             setErreurSuppression(
-              "Suppression en cours. Veuillez patienter avant de fermer.",
+              t("Suppression en cours. Veuillez patienter avant de fermer."),
             );
           }
         }}
@@ -687,12 +686,12 @@ export function ListeNotes() {
           className="text-lg font-bold"
           id="titre-confirmation-suppression-note"
         >
-          Supprimer cette note ?
+          {t("Supprimer cette note ?")}
         </h2>
         <p className="mt-2 text-sm text-slate-700">
           {noteASupprimer
-            ? `La note de ${nomMatiere(noteASupprimer.matiereId)} sera supprimée définitivement.`
-            : "Cette note sera supprimée définitivement."}
+            ? t("La note de {0} sera supprimée définitivement.", t(nomMatiere(noteASupprimer.matiereId)))
+            : t("Cette note sera supprimée définitivement.")}
         </p>
         {erreurSuppression && (
           <p
@@ -711,7 +710,7 @@ export function ListeNotes() {
             onClick={() => dialogueSuppression.current?.close()}
             type="button"
           >
-            Annuler
+            {t("Annuler")}
           </button>
           <button
             aria-describedby={
@@ -722,7 +721,7 @@ export function ListeNotes() {
             onClick={() => void confirmerSuppression()}
             type="button"
           >
-            {suppressionEnCours ? "Suppression…" : "Supprimer la note"}
+            {suppressionEnCours ? t("Suppression…") : t("Supprimer la note")}
           </button>
         </div>
       </dialog>

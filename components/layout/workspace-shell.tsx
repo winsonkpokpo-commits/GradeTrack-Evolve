@@ -17,6 +17,7 @@ import { CircleHelp,
 } from "lucide-react";
 
 import { InstallerApp } from "@/components/app/installer-app";
+import { ChoixLangue } from "@/components/langue/choix-langue";
 import { logout } from "@/lib/actions/auth";
 import type { UserRole } from "@/lib/auth";
 import {
@@ -35,6 +36,8 @@ import { Logo } from "@/components/ui/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { boutonPrincipal } from "@/components/ui/boutons";
 import { SchoolRealtimeListener } from "@/components/realtime/school-realtime-listener";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 type WorkspaceShellProps = {
   title: string;
@@ -57,28 +60,28 @@ type SecondaryNavLink = {
   icon: typeof Building2;
 };
 
-function getSecondaryNavLinks(role: UserRole): SecondaryNavLink[] {
+function getSecondaryNavLinks(t: Traducteur, role: UserRole): SecondaryNavLink[] {
   if (role === "admin_etablissement") {
     return [
-      { href: "/administration", label: "Mon école", icon: Building2 },
-      { href: "/ecole", label: "Inviter des élèves", icon: GraduationCap },
+      { href: "/administration", label: t("Mon école"), icon: Building2 },
+      { href: "/ecole", label: t("Inviter des élèves"), icon: GraduationCap },
     ];
   }
   if (role === "professeur") {
     return [
-      { href: "/classe", label: "Mes classes", icon: Users },
-      { href: "/classe/messages", label: "Messages", icon: MessageCircle },
-      { href: "/ecole", label: "Inviter des élèves", icon: GraduationCap },
+      { href: "/classe", label: t("Mes classes"), icon: Users },
+      { href: "/classe/messages", label: t("Messages"), icon: MessageCircle },
+      { href: "/ecole", label: t("Inviter des élèves"), icon: GraduationCap },
     ];
   }
   if (role === "parent") {
     return [
-      { href: "/suivi", label: "Mon enfant", icon: Users },
-      { href: "/suivi/messages", label: "Messages", icon: MessageCircle },
+      { href: "/suivi", label: t("Mon enfant"), icon: Users },
+      { href: "/suivi/messages", label: t("Messages"), icon: MessageCircle },
     ];
   }
   if (role === "admin_systeme") {
-    return [{ href: "/admin", label: "Supervision", icon: ShieldCheck }];
+    return [{ href: "/admin", label: t("Supervision"), icon: ShieldCheck }];
   }
   return [];
 }
@@ -106,6 +109,7 @@ export function WorkspaceShell({
   sansEntete = false,
   children,
 }: WorkspaceShellProps) {
+  const t = useT();
   const pathname = usePathname();
   const barreEleve = role === "eleve" && !hideSidebarNav && Boolean(currentStudentPage);
   const menu = useRef<HTMLDialogElement>(null);
@@ -137,12 +141,12 @@ export function WorkspaceShell({
   }, [role, hideSidebarNav]);
 
   const nonLus = useNonLus((role === "professeur" || role === "parent") && !hideSidebarNav);
-  const secondaryLinks = getSecondaryNavLinks(role);
+  const secondaryLinks = getSecondaryNavLinks(t, role);
   const isSchoolMode = activeLinks.length > 0;
   const accueil = role === "eleve" && !hideSidebarNav ? "/dashboard" : "/";
   const pastilleNonLus = nonLus ? (
     <span className="rounded-full bg-sable px-2 text-xs font-bold leading-5 text-indigo-900">
-      {nonLus} <span className="sr-only">non lu{nonLus > 1 ? "s" : ""}</span>
+      {nonLus} <span className="sr-only">{t("non lu{0}", nonLus > 1 ? "s" : "")}</span>
     </span>
   ) : null;
 
@@ -160,7 +164,7 @@ export function WorkspaceShell({
             {hideSidebarNav ? null : role === "eleve" && currentStudentPage ? (
               <StudentNavigation currentPage={currentStudentPage} pendingInvitationsCount={pendingInvites} variant="barre" />
             ) : secondaryLinks.length > 0 ? (
-              <nav aria-label="Navigation principale">
+              <nav aria-label={t("Navigation principale")}>
                 <ul className="flex gap-1">
                   {secondaryLinks.map(({ href, label }) => (
                     <li key={href}>
@@ -177,7 +181,7 @@ export function WorkspaceShell({
           <CommandPalette role={role} />
           <button
             aria-haspopup="dialog"
-            aria-label="Menu et compte"
+            aria-label={t("Menu et compte")}
             className="inline-flex h-11 min-w-11 items-center justify-center rounded-xl bg-indigo-900 text-sm font-bold text-white transition-colors hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
             onClick={ouvrirMenu}
             type="button"
@@ -191,7 +195,7 @@ export function WorkspaceShell({
       </header>
 
       <dialog
-        aria-label="Menu et compte"
+        aria-label={t("Menu et compte")}
         className="modern-dialog menu-lateral my-0 ml-auto mr-0 h-dvh max-h-none w-80 max-w-[88vw] overflow-y-auto bg-indigo-950 p-0 text-white shadow-2xl"
         onClick={(e) => {
           if (e.target === e.currentTarget) fermerMenu();
@@ -202,7 +206,7 @@ export function WorkspaceShell({
           <div className="flex items-center justify-between">
             <Logo clair />
             <button
-              aria-label="Fermer le menu"
+              aria-label={t("Fermer le menu")}
               className="grid h-11 w-11 place-items-center rounded-xl text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               onClick={fermerMenu}
               type="button"
@@ -217,7 +221,7 @@ export function WorkspaceShell({
               <p className="mt-0.5 text-sm text-indigo-100">
                 {isSchoolMode
                   ? `${activeLinks[0].etablissement_nom}${activeLinks[0].classe_nom ? `, ${activeLinks[0].classe_nom}` : ""}`
-                  : "Sans école pour l’instant"}
+                  : t("Sans école pour l’instant")}
               </p>
             ) : null}
             {pendingInvites > 0 ? (
@@ -226,7 +230,7 @@ export function WorkspaceShell({
                 href="/ecole"
               >
                 <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" />
-                {pendingInvites} invitation{pendingInvites > 1 ? "s" : ""} en attente
+                {t("{0} invitation{1} en attente", pendingInvites, pendingInvites > 1 ? "s" : "")}
               </Link>
             ) : null}
           </div>
@@ -239,7 +243,7 @@ export function WorkspaceShell({
               variant="sidebar"
             />
           ) : secondaryLinks.length > 0 ? (
-            <nav aria-label="Toutes les pages">
+            <nav aria-label={t("Toutes les pages")}>
               <ul className="space-y-1">
                 {secondaryLinks.map(({ href, label, icon: Icon }) => (
                   <li key={href}>
@@ -261,13 +265,17 @@ export function WorkspaceShell({
 
           <div className="mt-auto space-y-2 border-t border-white/15 pt-4">
             <InstallerApp />
+            {/* Les autres espaces sont encore en français : on y propose seulement le retour. */}
+            {role === "eleve" || t.langue === "en" ? (
+              <ChoixLangue className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 font-medium text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" />
+            ) : null}
             <Link
               className="flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               href="/questions"
               onClick={fermerMenu}
             >
               <CircleHelp aria-hidden="true" className="h-5 w-5 shrink-0" />
-              Questions fréquentes
+              {t("Questions fréquentes")}
             </Link>
             <Link
               className="flex min-h-12 items-center gap-3 rounded-xl p-2 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
@@ -278,8 +286,8 @@ export function WorkspaceShell({
                 {getInitials(userEmail)}
               </span>
               <span className="min-w-0">
-                <span className="block font-bold">Mon compte</span>
-                <span className="block truncate text-sm text-indigo-100">{userEmail ?? "Compte connecté"}</span>
+                <span className="block font-bold">{t("Mon compte")}</span>
+                <span className="block truncate text-sm text-indigo-100">{userEmail ?? t("Compte connecté")}</span>
               </span>
             </Link>
             <form action={logout}>
@@ -288,7 +296,7 @@ export function WorkspaceShell({
                 type="submit"
               >
                 <LogOut aria-hidden="true" className="h-4 w-4" />
-                Se déconnecter
+                {t("Se déconnecter")}
               </button>
             </form>
           </div>

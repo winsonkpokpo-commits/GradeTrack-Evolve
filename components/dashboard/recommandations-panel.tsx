@@ -8,22 +8,25 @@ import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { boutonAction, boutonClair, boutonErreur } from "@/components/ui/boutons";
 import { souscrireAuxMisesAJourNotes } from "@/lib/api/notes";
 import { fetchRecommandations, type Recommandation } from "@/lib/api/recommandations";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-const nombre = (valeur: number) => valeur.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+const nombre = (t: Traducteur, valeur: number) => valeur.toLocaleString(t.locale, { maximumFractionDigits: 2 });
 const place = (valeur: number) => `${(Math.max(0, Math.min(20, valeur)) / 20) * 100}%`;
 
 /** De la moyenne d'aujourd'hui à la prochaine à atteindre. */
 function Etape({ moyenne, cible, sombre }: { moyenne: number; cible: number | null; sombre: boolean }) {
+  const t = useT();
   return (
     <div>
       <p className="flex items-center gap-2 font-titre text-3xl font-bold tabular-nums">
-        <span className="sr-only">Moyenne actuelle : </span>
-        {nombre(moyenne)}
+        <span className="sr-only">{t("Moyenne actuelle :")}{" "}</span>
+        {nombre(t, moyenne)}
         {cible === null ? null : (
           <>
             <ArrowRight className={`h-5 w-5 shrink-0 ${sombre ? "text-indigo-200" : "text-slate-600"}`} aria-hidden="true" />
-            <span className="sr-only">, prochaine étape : </span>
-            <span className={sombre ? "text-sauge-clair" : "text-emerald-800"}>{nombre(cible)}</span>
+            <span className="sr-only">{t(", prochaine étape :")}{" "}</span>
+            <span className={sombre ? "text-sauge-clair" : "text-emerald-800"}>{nombre(t, cible)}</span>
           </>
         )}
       </p>
@@ -41,6 +44,7 @@ function Etape({ moyenne, cible, sombre }: { moyenne: number; cible: number | nu
 }
 
 function Conseil({ conseil }: { conseil: Recommandation }) {
+  const t = useT();
   const sombre = conseil.matiere_nom === null;
   const alerte = conseil.type === "alerte";
   return (
@@ -53,16 +57,16 @@ function Conseil({ conseil }: { conseil: Recommandation }) {
         ) : (
           <Compass className="h-8 w-8 shrink-0 text-sauge-clair" aria-hidden="true" />
         )}
-        <h3 className="min-w-0 flex-1 break-words text-lg font-bold leading-snug">{conseil.titre}</h3>
+        <h3 className="min-w-0 flex-1 break-words text-lg font-bold leading-snug">{t(conseil.titre)}</h3>
         {alerte ? <TrendingDown className="h-6 w-6 shrink-0" aria-hidden="true" /> : null}
       </header>
       {conseil.moyenne === null ? null : (
         <Etape moyenne={conseil.moyenne} cible={conseil.cible} sombre={sombre} />
       )}
-      <p className={`max-w-prose text-pretty ${sombre ? "text-indigo-50" : "text-slate-800"}`}>{conseil.contenu}</p>
+      <p className={`max-w-prose text-pretty ${sombre ? "text-indigo-50" : "text-slate-800"}`}>{t(conseil.contenu)}</p>
       <Link href={conseil.action.lien} className={`mt-auto self-start ${sombre ? boutonClair : boutonAction}`}>
-        {conseil.action.texte}
-        <span className="sr-only">{conseil.matiere_nom ? `, ${conseil.matiere_nom}` : ""}</span>
+        {t(conseil.action.texte)}
+        <span className="sr-only">{conseil.matiere_nom ? `, ${t(conseil.matiere_nom)}` : ""}</span>
       </Link>
     </article>
   );
@@ -70,6 +74,7 @@ function Conseil({ conseil }: { conseil: Recommandation }) {
 
 /** Ce que l'élève peut faire pour s'améliorer, quel que soit son niveau. Se met à jour avec ses notes. */
 export function RecommandationsPanel() {
+  const t = useT();
   const [conseils, setConseils] = useState<Recommandation[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -79,9 +84,9 @@ export function RecommandationsPanel() {
       // Une API pas encore à jour renvoie d'anciens conseils, sans action : on les laisse de côté.
       setConseils((await fetchRecommandations()).filter((c) => c.action));
     } catch (cause: unknown) {
-      setErreur(cause instanceof Error ? cause.message : "Vos conseils n’ont pas pu être chargés.");
+      setErreur(cause instanceof Error ? cause.message : t("Vos conseils n’ont pas pu être chargés."));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void charger();
@@ -97,20 +102,20 @@ export function RecommandationsPanel() {
       className="rounded-3xl bg-indigo-50 p-5 sm:p-7"
     >
       <h2 id="conseils-titre" className="text-2xl font-bold">
-        Pour progresser
+        {t("Pour progresser")}
       </h2>
       {erreur ? (
         <div role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4">
-          <p className="text-sm text-red-800">{erreur}</p>
+          <p className="text-sm text-red-800">{t(erreur)}</p>
           <button type="button" onClick={() => void charger()} className={`mt-3 ${boutonErreur}`}>
-            Réessayer
+            {t("Réessayer")}
           </button>
         </div>
       ) : null}
       {conseils === null && !erreur ? (
         <div className="mt-4">
           <p role="status" className="text-slate-700">
-            Chargement de vos conseils…
+            {t("Chargement de vos conseils…")}
           </p>
           <div className="mt-3 h-48 rounded-2xl bg-white" />
         </div>

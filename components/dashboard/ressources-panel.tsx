@@ -21,6 +21,8 @@ import {
 } from "@/lib/api/ressources";
 import { siteDe } from "@/lib/ressources/miniatures";
 import { LIBELLES_MATIERES, NIVEAUX_SCOLAIRES } from "@/lib/ressources/referentiel";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const libelleNiveau = (code: string) =>
   NIVEAUX_SCOLAIRES.find((niveau) => niveau.code === code)?.libelle ?? code;
@@ -48,13 +50,14 @@ function normaliser(texte: string): string {
     .toLocaleLowerCase("fr");
 }
 
-function messageErreur(erreur: unknown): string {
+function messageErreur(t: Traducteur, erreur: unknown): string {
   return erreur instanceof Error
     ? erreur.message
-    : "Une erreur inattendue est survenue.";
+    : t("Une erreur inattendue est survenue.");
 }
 
 export function RessourcesPanel() {
+  const t = useT();
   const [ressources, setRessources] = useState<Ressource[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -77,11 +80,11 @@ export function RessourcesPanel() {
     try {
       setRessources(await fetchRessources());
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setChargement(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void chargerRessources();
@@ -164,9 +167,9 @@ export function RessourcesPanel() {
             : ligne,
         ),
       );
-      setMessage("Merci pour votre avis.");
+      setMessage(t("Merci pour votre avis."));
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoiId(null);
     }
@@ -179,14 +182,14 @@ export function RessourcesPanel() {
           className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
           role="alert"
         >
-          <p>{erreur}</p>
+          <p>{t(erreur)}</p>
           <button
             className={`mt-3 ${boutonErreur}`}
             disabled={chargement}
             onClick={() => void chargerRessources()}
             type="button"
           >
-            Réessayer
+            {t("Réessayer")}
           </button>
         </div>
       ) : null}
@@ -196,8 +199,7 @@ export function RessourcesPanel() {
           className="rounded-xl bg-sauge p-3.5 text-sm font-medium text-indigo-900"
           role="status"
         >
-          {message}
-        </p>
+          {t(message)}</p>
       ) : null}
 
       {suggestions.length > 0 ? (
@@ -211,10 +213,10 @@ export function RessourcesPanel() {
                 className="text-2xl font-bold"
                 id="titre-suggestions-ressources"
               >
-                Pour progresser
+                {t("Pour progresser")}
               </h2>
               <p className="text-sm text-slate-700">
-                Vos matières, en commençant par celle à travailler d’abord.
+                {t("Vos matières, en commençant par celle à travailler d’abord.")}
               </p>
             </div>
           </div>
@@ -225,9 +227,8 @@ export function RessourcesPanel() {
                 key={suggestion.matiere_id}
               >
                 <p className="text-sm font-semibold text-slate-900">
-                  {suggestion.matiere_nom}{" "}
-                  <span className="font-normal text-slate-700">
-                    moyenne {suggestion.moyenne.toFixed(1).replace(".", ",")}/20
+                  {t(suggestion.matiere_nom)}{" "}<span className="font-normal text-slate-700">
+                    {t("moyenne {0}/20", suggestion.moyenne.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))}
                   </span>
                 </p>
                 <ul className="mt-2 space-y-1.5">
@@ -237,10 +238,10 @@ export function RessourcesPanel() {
                         <ApercuLien matiere={suggestion.matiere_nom} titre={ressource.titre} url={ressource.url} />
                       </div>
                       <button
-                        aria-label={`Ajouter ${ressource.titre} à un carnet`}
+                        aria-label={t("Ajouter {0} à un carnet", ressource.titre)}
                         className="grid w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-800 transition-colors hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                         onClick={() => setARanger(ressource)}
-                        title="Ajouter à un carnet"
+                        title={t("Ajouter à un carnet")}
                         type="button"
                       >
                         <BookmarkPlus aria-hidden="true" className="h-5 w-5" />
@@ -265,7 +266,7 @@ export function RessourcesPanel() {
               className="text-2xl font-bold"
               id="titre-recherche-ressources"
             >
-              Trouver une ressource
+              {t("Trouver une ressource")}
             </h2>
             
           </div>
@@ -285,7 +286,7 @@ export function RessourcesPanel() {
           }}
         >
           <label className="grid gap-1.5 text-sm font-semibold">
-            <span>Mot-clé</span>
+            <span>{t("Mot-clé")}</span>
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"
@@ -295,53 +296,51 @@ export function RessourcesPanel() {
                 className="min-h-11 w-full rounded-xl border border-slate-400 bg-white py-2 pl-9 pr-3 text-base font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
                 name="q"
                 onChange={(event) => setRechercheSaisie(event.target.value)}
-                placeholder="Algèbre, méthodologie…"
+                placeholder={t("Algèbre, méthodologie…")}
                 type="search"
                 value={rechercheSaisie}
               />
             </div>
           </label>
           <label className="grid gap-1.5 text-sm font-semibold">
-            <span>Matière</span>
+            <span>{t("Matière")}</span>
             <select
               className="min-h-11 rounded-xl border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               name="matiere"
               onChange={(event) => setMatiereSaisie(event.target.value)}
               value={matiereSaisie}
             >
-              <option value="">Toutes les matières</option>
+              <option value="">{t("Toutes les matières")}</option>
               {matieresDisponibles.map((code) => (
                 <option key={code} value={code}>
-                  {LIBELLES_MATIERES[code] ?? code}
-                </option>
+                  {t(LIBELLES_MATIERES[code] ?? code)}</option>
               ))}
             </select>
           </label>
           <label className="grid gap-1.5 text-sm font-semibold">
-            <span>Niveau</span>
+            <span>{t("Niveau")}</span>
             <select
               className="min-h-11 rounded-xl border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               name="niveau"
               onChange={(event) => setNiveauSaisi(event.target.value)}
               value={niveauSaisi}
             >
-              <option value="">Tous les niveaux</option>
+              <option value="">{t("Tous les niveaux")}</option>
               {NIVEAUX_SCOLAIRES.map((valeur) => (
                 <option key={valeur.code} value={valeur.code}>
-                  {valeur.libelle}
-                </option>
+                  {t(valeur.libelle)}</option>
               ))}
             </select>
           </label>
           <label className="grid gap-1.5 text-sm font-semibold">
-            <span>Thème</span>
+            <span>{t("Thème")}</span>
             <select
               className="min-h-11 rounded-xl border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               name="tag"
               onChange={(event) => setTagSaisi(event.target.value)}
               value={tagSaisi}
             >
-              <option value="">Tous les thèmes</option>
+              <option value="">{t("Tous les thèmes")}</option>
               {tags.map((valeur) => (
                 <option key={valeur} value={valeur}>
                   {valeur}
@@ -354,7 +353,7 @@ export function RessourcesPanel() {
               className={`${boutonClair} w-full`}
               type="submit"
             >
-              Rechercher
+              {t("Rechercher")}
             </button>
           </div>
         </form>
@@ -373,7 +372,7 @@ export function RessourcesPanel() {
                   : "bg-indigo-700 text-white hover:bg-indigo-600"
               }`}
             >
-              Tout afficher
+              {t("Tout afficher")}
             </button>
             {tags.map((valeur) => (
               <button
@@ -399,7 +398,7 @@ export function RessourcesPanel() {
       {chargement ? (
         <div className="space-y-3">
           <p role="status" className="text-sm font-medium text-slate-700">
-            Chargement des ressources…
+            {t("Chargement des ressources…")}
           </p>
           <div className="grid gap-4 lg:grid-cols-2">
             {[1, 2].map((i) => (
@@ -412,20 +411,19 @@ export function RessourcesPanel() {
         </div>
       ) : erreur ? null : ressources.length === 0 ? (
         <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-700">
-          Le catalogue de ressources est vide pour le moment.
+          {t("Le catalogue de ressources est vide pour le moment.")}
         </p>
       ) : ressourcesFiltrees.length === 0 ? (
         <p
           className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-700"
           role="status"
         >
-          Aucune ressource ne correspond à ces critères.
+          {t("Aucune ressource ne correspond à ces critères.")}
         </p>
       ) : (
-        <section aria-label="Ressources disponibles">
+        <section aria-label={t("Ressources disponibles")}>
           <p className="mb-3 text-xs font-semibold text-slate-700" role="status">
-            {ressourcesFiltrees.length} ressource
-            {ressourcesFiltrees.length > 1 ? "s" : ""}
+            {t("{0} ressource{1}", ressourcesFiltrees.length, ressourcesFiltrees.length > 1 ? "s" : "")}
           </p>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {ressourcesFiltrees.map((ressource) => (
@@ -452,7 +450,7 @@ export function RessourcesPanel() {
                       target="_blank"
                     >
                       {ressource.titre}
-                      <span className="sr-only"> (nouvel onglet)</span>
+                      <span className="sr-only">{" "}{t("(nouvel onglet)")}</span>
                     </a>
                   </h3>
                   {ressource.description ? (
@@ -463,7 +461,7 @@ export function RessourcesPanel() {
                   {ressource.matieres.length > 0 || ressource.niveaux.length > 0 ? (
                     <p className="mt-2 text-xs font-medium text-slate-700">
                       {ressource.matieres
-                        .map((code) => LIBELLES_MATIERES[code] ?? code)
+                        .map((code) => t(LIBELLES_MATIERES[code] ?? code))
                         .join(", ")}
                       {ressource.matieres.length > 0 && resumeNiveaux(ressource.niveaux)
                         ? ", "
@@ -472,7 +470,7 @@ export function RessourcesPanel() {
                     </p>
                   ) : null}
                   <ul
-                    aria-label="Thèmes"
+                    aria-label={t("Thèmes")}
                     className="mt-3 flex flex-wrap gap-1.5"
                   >
                     {ressource.tags.map((valeur) => (
@@ -488,16 +486,16 @@ export function RessourcesPanel() {
 
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 p-4 pt-0">
                   <button
-                    aria-label={`Ajouter ${ressource.titre} à un carnet`}
+                    aria-label={t("Ajouter {0} à un carnet", ressource.titre)}
                     className={`${boutonAction} w-full !bg-white`}
                     onClick={() => setARanger(ressource)}
                     type="button"
                   >
                     <BookmarkPlus aria-hidden="true" className="h-4 w-4" />
-                    Ajouter à un carnet
+                    {t("Ajouter à un carnet")}
                   </button>
                   <p className="text-xs font-medium text-slate-700">
-                    Cela vous a aidé ?
+                    {t("Cela vous a aidé ?")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -508,7 +506,7 @@ export function RessourcesPanel() {
                       type="button"
                     >
                       <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Utile</span>
+                      <span>{t("Utile")}</span>
                     </button>
                     <button
                       aria-pressed={ressource.feedback_utile === false}
@@ -518,7 +516,7 @@ export function RessourcesPanel() {
                       type="button"
                     >
                       <ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Pas utile</span>
+                      <span>{t("Pas utile")}</span>
                     </button>
                   </div>
                 </div>

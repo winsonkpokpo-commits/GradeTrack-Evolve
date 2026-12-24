@@ -34,6 +34,9 @@ import {
   TypePeriode,
   updateSeanceStatut,
 } from "@/lib/api/planification";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
+import { parLocale } from "@/lib/langue/formats";
 
 const JOURS = [
   "Lundi",
@@ -65,10 +68,10 @@ const STYLES_STATUT: Record<StatutSeance, string> = {
   annulee: "bg-slate-100 text-slate-700 ring-1 ring-slate-200",
 };
 
-function messageErreur(erreur: unknown): string {
+function messageErreur(t: Traducteur, erreur: unknown): string {
   return erreur instanceof Error
     ? erreur.message
-    : "Une erreur inattendue est survenue.";
+    : t("Une erreur inattendue est survenue.");
 }
 
 function Champ({
@@ -89,10 +92,11 @@ function Champ({
 const classeChamp =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
-const moisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
+const moisCourt = parLocale((locale) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }));
 
 /** Petite page de calendrier : le jour se lit d'un coup d'œil. */
 function DateTuile({ jour }: { jour: string }) {
+  const t = useT();
   const date = new Date(`${jour}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return null;
   return (
@@ -100,7 +104,7 @@ function DateTuile({ jour }: { jour: string }) {
       className="w-12 shrink-0 overflow-hidden rounded-xl border-2 border-indigo-900 text-center leading-tight"
       dateTime={jour}
     >
-      <span className="block bg-indigo-900 pb-0.5 text-xs font-semibold text-white">{moisCourt.format(date)}</span>
+      <span className="block bg-indigo-900 pb-0.5 text-xs font-semibold text-white">{moisCourt(t).format(date)}</span>
       <span className="block bg-white py-0.5 text-lg font-bold">{date.getUTCDate()}</span>
     </time>
   );
@@ -117,14 +121,15 @@ function Creneau({
   envoi: boolean;
   onSupprimer: (id: string) => Promise<void>;
 }) {
+  const t = useT();
   const debut = creneau.heure_debut.slice(0, 5);
   return (
     <div className="flex items-center justify-between gap-1 font-semibold tabular-nums">
       <span>
-        {debut} à {creneau.heure_fin.slice(0, 5)}
+        {t("{0} à {1}", debut, creneau.heure_fin.slice(0, 5))}
       </span>
       <button
-        aria-label={`Supprimer le créneau ${nom} ${debut}`}
+        aria-label={t("Supprimer le créneau {0} {1}", nom, debut)}
         className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-60"
         disabled={envoi}
         onClick={() => void onSupprimer(creneau.id)}
@@ -137,6 +142,7 @@ function Creneau({
 }
 
 export function PlanificationPanel() {
+  const t = useT();
   const [disponibilites, setDisponibilites] = useState<Disponibilite[]>([]);
   const [plans, setPlans] = useState<PlanEtude[]>([]);
   const [seances, setSeances] = useState<Seance[]>([]);
@@ -177,9 +183,9 @@ export function PlanificationPanel() {
 
   useEffect(() => {
     void chargerDonnees()
-      .catch((cause: unknown) => setErreur(messageErreur(cause)))
+      .catch((cause: unknown) => setErreur(messageErreur(t, cause)))
       .finally(() => setChargement(false));
-  }, [chargerDonnees]);
+  }, [chargerDonnees, t]);
 
   useEffect(() => {
     if (!planSelectionne) {
@@ -193,12 +199,12 @@ export function PlanificationPanel() {
         if (active) setSeances(lignes);
       })
       .catch((cause: unknown) => {
-        if (active) setErreur(messageErreur(cause));
+        if (active) setErreur(messageErreur(t, cause));
       });
     return () => {
       active = false;
     };
-  }, [planSelectionne]);
+  }, [planSelectionne, t]);
 
   async function executer(
     action: () => Promise<void>,
@@ -211,7 +217,7 @@ export function PlanificationPanel() {
       await action();
       setMessage(confirmation);
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -239,7 +245,7 @@ export function PlanificationPanel() {
       setHeureFin("");
       setDateDisponible("");
       await chargerDonnees();
-    }, "Créneau ajouté.");
+    }, t("Créneau ajouté."));
   }
 
   async function soumettrePlan(event: FormEvent<HTMLFormElement>) {
@@ -261,7 +267,7 @@ export function PlanificationPanel() {
       form.reset();
       await chargerDonnees();
       setPlanSelectionne(plan.id);
-    }, "Plan créé.");
+    }, t("Plan créé."));
   }
 
   async function soumettreSeance(event: FormEvent<HTMLFormElement>) {
@@ -278,14 +284,14 @@ export function PlanificationPanel() {
       });
       form.reset();
       setSeances(await getSeances(planSelectionne));
-    }, "Séance ajoutée.");
+    }, t("Séance ajoutée."));
   }
 
   async function changerStatut(seance: Seance, statut: StatutSeance) {
     await executer(async () => {
       await updateSeanceStatut(planSelectionne, seance.id, statut);
       setSeances(await getSeances(planSelectionne));
-    }, "Statut de la séance mis à jour.");
+    }, t("Statut de la séance mis à jour."));
   }
 
   const afficherPlan = useCallback(
@@ -301,7 +307,7 @@ export function PlanificationPanel() {
     await executer(async () => {
       await deleteDisponibilite(id);
       await chargerDonnees();
-    }, "Créneau supprimé.");
+    }, t("Créneau supprimé."));
   }
 
   const seancesStats = useMemo(() => {
@@ -340,7 +346,7 @@ export function PlanificationPanel() {
     return (
       <div className="space-y-4">
         <p role="status" className="text-sm font-medium text-slate-700">
-          Chargement de votre planification…
+          {t("Chargement de votre planification…")}
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
           {[1, 2, 3].map((i) => (
@@ -365,16 +371,14 @@ export function PlanificationPanel() {
           className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800"
           role="alert"
         >
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
       {message ? (
         <p
           className="rounded-xl bg-sauge p-3.5 text-sm font-medium text-indigo-900"
           role="status"
         >
-          {message}
-        </p>
+          {t(message)}</p>
       ) : null}
 
       {conflitsHoraires.length > 0 ? (
@@ -393,17 +397,15 @@ export function PlanificationPanel() {
                 id="titre-conflits-horaires"
                 className="text-sm font-bold text-amber-950"
               >
-                Conflits détectés avec l’emploi du temps officiel
+                {t("Conflits détectés avec l’emploi du temps officiel")}
               </h2>
               <p className="text-sm leading-5 text-amber-900">
-                L’emploi du temps officiel de votre établissement reste
-                prioritaire et non modifiable. Ajustez vos créneaux ou séances
-                personnelles ci-dessous :
+                {t("L’emploi du temps officiel de votre établissement reste prioritaire et non modifiable. Ajustez vos créneaux ou séances personnelles ci-dessous :")}
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {conflitsHoraires.map((conflit) => (
                   <li key={conflit.id}>
-                    <strong>{conflit.sourceLabel}</strong> chevauche{" "}
+                    <strong>{conflit.sourceLabel}</strong>{" "}{t("chevauche")}{" "}
                     <strong>{conflit.officielLabel}</strong> ({conflit.etablissementNom})
                   </li>
                 ))}
@@ -425,10 +427,10 @@ export function PlanificationPanel() {
                   id="titre-edt-officiel-eleve"
                   className="text-2xl font-bold"
                 >
-                  Mes cours de la semaine
+                  {t("Mes cours de la semaine")}
                 </h2>
                 <p className="text-sm text-slate-700">
-                  Rempli par votre école.
+                  {t("Rempli par votre école.")}
                 </p>
               </div>
             </div>
@@ -441,18 +443,17 @@ export function PlanificationPanel() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-900">
-                    {JOURS[slot.jour_semaine - 1] ?? `Jour ${slot.jour_semaine}`}, 
-                    {slot.heure_debut.slice(0, 5)}–{slot.heure_fin.slice(0, 5)}
-                  </span>
+                    {t(JOURS[slot.jour_semaine - 1] ?? t("Jour {0}", slot.jour_semaine))}, 
+                    {slot.heure_debut.slice(0, 5)}–{slot.heure_fin.slice(0, 5)}</span>
                   {slot.salle ? (
                     <span className="rounded bg-white px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
-                      Salle {slot.salle}
+                      {t("Salle {0}", slot.salle)}
                     </span>
                   ) : null}
                 </div>
                 <p className="mt-2 flex items-center gap-2 text-base font-bold">
-                  <PastilleMatiere nom={slot.matiere_nom ?? "Cours"} petite />
-                  {slot.matiere_nom ?? "Cours"}
+                  <PastilleMatiere nom={slot.matiere_nom ?? t("Cours")} petite />
+                  {slot.matiere_nom ? t(slot.matiere_nom) : t("Cours")}
                 </p>
                 <p className="mt-0.5 text-slate-700">
                   {slot.classe_nom}, {slot.etablissement_nom}
@@ -465,10 +466,10 @@ export function PlanificationPanel() {
 
       <section aria-labelledby="titre-plans" className="space-y-4 rounded-3xl bg-indigo-50 p-5 sm:p-7">
         <h2 className="text-2xl font-bold" id="titre-plans">
-          Mes plans d’étude
+          {t("Mes plans d’étude")}
         </h2>
         {plans.length > 0 ? (
-          <div aria-label="Plan affiché" className="flex flex-wrap gap-2" role="group">
+          <div aria-label={t("Plan affiché")} className="flex flex-wrap gap-2" role="group">
             {plans.map((plan) => (
               <button
                 aria-pressed={plan.id === planSelectionne}
@@ -478,24 +479,23 @@ export function PlanificationPanel() {
                 type="button"
               >
                 {plan.id === planSelectionne ? <Check aria-hidden="true" className="h-4 w-4" /> : null}
-                {plan.titre}
+                {t(plan.titre)}
               </button>
             ))}
           </div>
         ) : (
-          <p className="text-slate-700">Aucun plan pour le moment. Il se crée quand vous validez une semaine proposée, ou à la main ci-dessous.</p>
+          <p className="text-slate-700">{t("Aucun plan pour le moment. Il se crée quand vous validez une semaine proposée, ou à la main ci-dessous.")}</p>
         )}
 
         {planSelectionne ? (
           <>
-            <h3 className="sr-only">Séances du plan</h3>
+            <h3 className="sr-only">{t("Séances du plan")}</h3>
             {seances.length === 0 ? (
-              <p className="text-slate-700">Aucune séance prévue dans ce plan.</p>
+              <p className="text-slate-700">{t("Aucune séance prévue dans ce plan.")}</p>
             ) : (
               <>
                 <label className="block font-semibold">
-                  {seancesStats.terminees} séance{seancesStats.terminees > 1 ? "s" : ""} terminée
-                  {seancesStats.terminees > 1 ? "s" : ""} sur {seances.length}
+                  {t("{0} séance{1} terminée{2} sur {3}", seancesStats.terminees, seancesStats.terminees > 1 ? "s" : "", seancesStats.terminees > 1 ? "s" : "", seances.length)}
                   <progress className="mt-2 block w-full" max={seances.length} value={seancesStats.terminees} />
                 </label>
                 <ul className="grid gap-3 lg:grid-cols-2">
@@ -503,38 +503,37 @@ export function PlanificationPanel() {
                     <li className="flex flex-wrap items-start gap-3 rounded-2xl bg-white p-4" key={seance.id}>
                       <DateTuile jour={seance.date_session} />
                       <div className="min-w-0 flex-1 basis-40">
-                        <p className="break-words font-bold">{seance.titre}</p>
+                        <p className="break-words font-bold">{t(seance.titre)}</p>
                         <p className="text-sm tabular-nums text-slate-700">
-                          {seance.heure_debut.slice(0, 5)} à {seance.heure_fin.slice(0, 5)}
+                          {t("{0} à {1}", seance.heure_debut.slice(0, 5), seance.heure_fin.slice(0, 5))}
                         </p>
-                        {seance.objectif ? <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-700">{seance.objectif}</p> : null}
+                        {seance.objectif ? <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-700">{t(seance.objectif)}</p> : null}
                       </div>
                       {seance.statut === "prevue" ? (
                         <div className="flex gap-2">
                           <button
-                            aria-label={`Marquer terminée : ${seance.titre}`}
+                            aria-label={t("Marquer terminée : {0}", t(seance.titre))}
                             className={boutonPrincipal}
                             disabled={envoi}
                             onClick={() => void changerStatut(seance, "terminee")}
                             type="button"
                           >
                             <Check aria-hidden="true" className="h-4 w-4" />
-                            Terminée
+                            {t("Terminée")}
                           </button>
                           <button
-                            aria-label={`Annuler la séance : ${seance.titre}`}
+                            aria-label={t("Annuler la séance : {0}", t(seance.titre))}
                             className={boutonNeutre}
                             disabled={envoi}
                             onClick={() => void changerStatut(seance, "annulee")}
                             type="button"
                           >
-                            Annuler
+                            {t("Annuler")}
                           </button>
                         </div>
                       ) : (
                         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${STYLES_STATUT[seance.statut]}`}>
-                          {LIBELLES_STATUT[seance.statut]}
-                        </span>
+                          {t(LIBELLES_STATUT[seance.statut])}</span>
                       )}
                     </li>
                   ))}
@@ -542,21 +541,21 @@ export function PlanificationPanel() {
               </>
             )}
             <details className="rounded-2xl bg-white p-4" open={seances.length === 0}>
-          <summary className="min-h-6 cursor-pointer font-bold">Nouvelle séance</summary>
+          <summary className="min-h-6 cursor-pointer font-bold">{t("Nouvelle séance")}</summary>
           <form
                   className="mt-4 grid gap-4 sm:grid-cols-2"
                   onSubmit={soumettreSeance}
                 >
-                  <Champ label="Titre de la séance">
+                  <Champ label={t("Titre de la séance")}>
                     <input
                       className={classeChamp}
                       maxLength={120}
                       name="titre"
-                      placeholder="ex. Annales Maths"
+                      placeholder={t("ex. Annales Maths")}
                       required
                     />
                   </Champ>
-                  <Champ label="Date">
+                  <Champ label={t("Date")}>
                     <input
                       className={classeChamp}
                       name="date_session"
@@ -564,7 +563,7 @@ export function PlanificationPanel() {
                       type="date"
                     />
                   </Champ>
-                  <Champ label="De">
+                  <Champ label={t("De")}>
                     <input
                       className={classeChamp}
                       name="heure_debut"
@@ -587,11 +586,11 @@ export function PlanificationPanel() {
                       type="submit"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      Ajouter une séance
+                      {t("Ajouter une séance")}
                     </button>
                     {disponibilites.length === 0 ? (
                       <p className="mt-2 text-sm text-slate-700">
-                        Ajoutez d’abord un créneau de disponibilité.
+                        {t("Ajoutez d’abord un créneau de disponibilité.")}
                       </p>
                     ) : null}
                   </div>
@@ -600,32 +599,31 @@ export function PlanificationPanel() {
           </>
         ) : null}
         <details className="rounded-2xl bg-white p-4" >
-          <summary className="min-h-6 cursor-pointer font-bold">Nouveau plan</summary>
+          <summary className="min-h-6 cursor-pointer font-bold">{t("Nouveau plan")}</summary>
           <form
             className="mt-4 grid gap-4 sm:grid-cols-2"
             onSubmit={soumettrePlan}
           >
             <div className="sm:col-span-2">
-              <Champ label="Titre du plan">
+              <Champ label={t("Titre du plan")}>
                 <input
                   className={classeChamp}
                   maxLength={120}
                   name="titre"
-                  placeholder="ex. Révisions Bac Blanc"
+                  placeholder={t("ex. Révisions Bac Blanc")}
                   required
                 />
               </Champ>
             </div>
-            <Champ label="Période">
+            <Champ label={t("Période")}>
               <select className={classeChamp} name="type_periode" required>
                 {TYPES_PERIODE.map((type) => (
                   <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
+                    {t(type.label)}</option>
                 ))}
               </select>
             </Champ>
-            <Champ label="Date de début">
+            <Champ label={t("Date de début")}>
               <input
                 className={classeChamp}
                 name="date_debut"
@@ -634,12 +632,12 @@ export function PlanificationPanel() {
               />
             </Champ>
             <div className="sm:col-span-2">
-              <Champ label="Date de fin (facultative)">
+              <Champ label={t("Date de fin (facultative)")}>
                 <input className={classeChamp} name="date_fin" type="date" />
               </Champ>
             </div>
             <div className="sm:col-span-2">
-              <Champ label="Objectifs ou contenu (facultatif)">
+              <Champ label={t("Objectifs ou contenu (facultatif)")}>
                 <textarea
                   className={`${classeChamp} min-h-20`}
                   maxLength={5000}
@@ -655,7 +653,7 @@ export function PlanificationPanel() {
                 type="submit"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Créer le plan
+                {t("Créer le plan")}
               </button>
             </div>
           </form>
@@ -665,9 +663,9 @@ export function PlanificationPanel() {
       <section aria-labelledby="titre-disponibilites" className="space-y-4 rounded-3xl bg-sauge p-5 sm:p-7">
         <div>
           <h2 className="text-2xl font-bold" id="titre-disponibilites">
-            Quand je suis libre
+            {t("Quand je suis libre")}
           </h2>
-          <p className="mt-1 text-slate-800">Vos séances se placent dans ces créneaux.</p>
+          <p className="mt-1 text-slate-800">{t("Vos séances se placent dans ces créneaux.")}</p>
         </div>
         {disponibilites.length > 0 ? (
           <ul className="grid gap-2 sm:grid-cols-4 xl:grid-cols-7">
@@ -676,13 +674,13 @@ export function PlanificationPanel() {
                 className={`flex items-start gap-3 rounded-2xl p-3 sm:block ${items.length ? "bg-white" : "hidden bg-white/40 sm:block"}`}
                 key={nom}
               >
-                <p className="w-24 py-2 font-bold sm:w-auto sm:py-0">{nom}</p>
+                <p className="w-24 py-2 font-bold sm:w-auto sm:py-0">{t(nom)}</p>
                 <div className="flex-1 space-y-1.5 sm:mt-2">
                   {items.length === 0 ? (
-                    <p className="text-sm text-slate-700">Rien</p>
+                    <p className="text-sm text-slate-700">{t("Rien")}</p>
                   ) : (
                     items.map((creneau) => (
-                      <Creneau creneau={creneau} envoi={envoi} key={creneau.id} nom={nom} onSupprimer={supprimerDisponibilite} />
+                      <Creneau creneau={creneau} envoi={envoi} key={creneau.id} nom={t(nom)} onSupprimer={supprimerDisponibilite} />
                     ))
                   )}
                 </div>
@@ -690,10 +688,10 @@ export function PlanificationPanel() {
             ))}
           </ul>
         ) : (
-          <p className="text-slate-800">Aucun créneau pour l’instant. Ajoutez-en un pour pouvoir placer vos séances.</p>
+          <p className="text-slate-800">{t("Aucun créneau pour l’instant. Ajoutez-en un pour pouvoir placer vos séances.")}</p>
         )}
         {creneauxParJour.ponctuels.length > 0 ? (
-          <ul aria-label="Dates précises" className="flex flex-wrap gap-2">
+          <ul aria-label={t("Dates précises")} className="flex flex-wrap gap-2">
             {creneauxParJour.ponctuels.map((creneau) => (
               <li className="flex items-center gap-3 rounded-2xl bg-white p-3" key={creneau.id}>
                 <DateTuile jour={creneau.date_disponible ?? ""} />
@@ -703,12 +701,12 @@ export function PlanificationPanel() {
           </ul>
         ) : null}
         <details className="rounded-2xl bg-white p-4" >
-          <summary className="min-h-6 cursor-pointer font-bold">Nouveau créneau</summary>
+          <summary className="min-h-6 cursor-pointer font-bold">{t("Nouveau créneau")}</summary>
           <form
             className="mt-4 grid gap-4 sm:grid-cols-2"
             onSubmit={soumettreDisponibilite}
           >
-            <Champ label="Répétition">
+            <Champ label={t("Répétition")}>
               <select
                 className={classeChamp}
                 value={typeDisponibilite}
@@ -718,12 +716,12 @@ export function PlanificationPanel() {
                   )
                 }
               >
-                <option value="hebdomadaire">Chaque semaine</option>
-                <option value="ponctuelle">Une date précise</option>
+                <option value="hebdomadaire">{t("Chaque semaine")}</option>
+                <option value="ponctuelle">{t("Une date précise")}</option>
               </select>
             </Champ>
             {typeDisponibilite === "hebdomadaire" ? (
-              <Champ label="Jour de la semaine">
+              <Champ label={t("Jour de la semaine")}>
                 <select
                   className={classeChamp}
                   value={jour}
@@ -731,13 +729,12 @@ export function PlanificationPanel() {
                 >
                   {JOURS.map((nom, index) => (
                     <option key={nom} value={index + 1}>
-                      {nom}
-                    </option>
+                      {t(nom)}</option>
                   ))}
                 </select>
               </Champ>
             ) : (
-              <Champ label="Date">
+              <Champ label={t("Date")}>
                 <input
                   className={classeChamp}
                   type="date"
@@ -747,7 +744,7 @@ export function PlanificationPanel() {
                 />
               </Champ>
             )}
-            <Champ label="De">
+            <Champ label={t("De")}>
               <input
                 className={classeChamp}
                 type="time"
@@ -772,7 +769,7 @@ export function PlanificationPanel() {
                 type="submit"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Ajouter un créneau
+                {t("Ajouter un créneau")}
               </button>
             </div>
           </form>

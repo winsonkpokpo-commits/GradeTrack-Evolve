@@ -9,9 +9,11 @@ import { fetchMesBulletins, type BulletinPublie } from "@/lib/api/bulletins";
 import { fetchImagesFamille } from "@/lib/api/fiches";
 import { DISTINCTIONS } from "@/lib/classe/bulletin";
 import { afficherMoyenne, afficherRang } from "@/lib/classe/moyennes";
+import { useT } from "@/lib/langue/contexte";
 
 /** Bulletins publiés par l'école, pour l'élève ou son parent. Rien tant qu'il n'y en a pas. */
 export function MesBulletins({ eleveId }: { eleveId?: string }) {
+  const t = useT();
   const [bulletins, setBulletins] = useState<BulletinPublie[]>([]);
   const [erreur, setErreur] = useState(false);
   const [ouvert, setOuvert] = useState<BulletinIllustre | null>(null);
@@ -39,7 +41,7 @@ export function MesBulletins({ eleveId }: { eleveId?: string }) {
   if (erreur) {
     return (
       <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
-        Les bulletins n’ont pas pu être chargés. Actualisez la page dans un instant.
+        {t("Les bulletins n’ont pas pu être chargés. Actualisez la page dans un instant.")}
       </p>
     );
   }
@@ -47,7 +49,7 @@ export function MesBulletins({ eleveId }: { eleveId?: string }) {
 
   return (
     <section className="rounded-3xl bg-sable p-5 sm:p-7">
-      <h2 className="text-2xl font-bold">Bulletins</h2>
+      <h2 className="text-2xl font-bold">{t("Bulletins")}</h2>
       <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-4">
         {bulletins.map((bulletin) => {
           const c = bulletin.contenu;
@@ -55,23 +57,22 @@ export function MesBulletins({ eleveId }: { eleveId?: string }) {
             <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={bulletin.id}>
               <div>
                 <p className="text-sm font-semibold text-slate-900">
-                  {c.periode.nom}, {c.classe.nom}
+                  {t(c.periode.nom)}, {c.classe.nom}
                   {c.annee ? <span className="font-normal text-slate-600">, {c.annee}</span> : null}
                 </p>
                 <p className="text-sm tabular-nums text-slate-700">
-                  Moyenne {afficherMoyenne(c.moyenne)}/20, {afficherRang(c.rang, c.ex_aequo)} sur {c.classe.classes}
-                  {c.distinction ? `, ${DISTINCTIONS[c.distinction]}` : ""}
+                  {t("Moyenne {0}/20, {1} sur {2}{3}", afficherMoyenne(c.moyenne, t), afficherRang(c.rang, c.ex_aequo, t), c.classe.classes, c.distinction ? `, ${t(DISTINCTIONS[c.distinction])}` : "")}
                 </p>
               </div>
               <button
-                aria-label={`Voir le bulletin : ${c.periode.nom}${c.annee ? `, ${c.annee}` : ""}`}
+                aria-label={t("Voir le bulletin : {0}{1}", c.periode.nom, c.annee ? `, ${c.annee}` : "")}
                 className={boutonPrincipal}
                 disabled={ouverture}
                 onClick={() => void ouvrir(bulletin)}
                 type="button"
               >
                 <FileText aria-hidden="true" className="h-4 w-4" />
-                Voir le bulletin
+                {t("Voir le bulletin")}
               </button>
             </li>
           );

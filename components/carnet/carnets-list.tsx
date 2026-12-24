@@ -12,13 +12,16 @@ import { boutonErreur } from "@/components/ui/boutons";
 import { fetchMonCahier, type DocumentFamille } from "@/lib/api/cahier";
 import { creerCarnet, fetchCarnets, type Carnet } from "@/lib/api/carnets";
 import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
 /** Couverture à la photo (ou à la couleur) de la matière, comme les cahiers de l'accueil. */
 function CarteCarnet({ carnet, matiere }: { carnet: Carnet; matiere: string }) {
+  const t = useT();
   const { icone: Icone, plein, photo } = styleMatiere(matiere);
   return (
     <Link
@@ -35,8 +38,7 @@ function CarteCarnet({ carnet, matiere }: { carnet: Carnet; matiere: string }) {
       <span className="block p-5">
         <span className="block break-words font-titre text-xl font-bold">{carnet.titre}</span>
         <span className="mt-1 block text-slate-700">
-          {matiere ? `${matiere}, ` : ""}
-          {carnet.nb_sources} source{carnet.nb_sources > 1 ? "s" : ""}
+          {t("{0}{1} source{2}", matiere ? `${matiere}, ` : "", carnet.nb_sources, carnet.nb_sources > 1 ? "s" : "")}
         </span>
       </span>
     </Link>
@@ -44,6 +46,7 @@ function CarteCarnet({ carnet, matiere }: { carnet: Carnet; matiere: string }) {
 }
 
 export function CarnetsList() {
+  const t = useT();
   const [carnets, setCarnets] = useState<Carnet[]>([]);
   const [documents, setDocuments] = useState<DocumentFamille[]>([]);
   const [matieres, setMatieres] = useState<MatiereOption[]>([]);
@@ -64,11 +67,11 @@ export function CarnetsList() {
       setCarnets(lus);
       setDocuments(cahier?.documents ?? []);
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setChargement(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void charger();
@@ -97,7 +100,7 @@ export function CarnetsList() {
       setTitre("");
       setMatiereId("");
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -107,9 +110,9 @@ export function CarnetsList() {
     <div className="space-y-6">
       {erreur ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
-          <p>{erreur}</p>
+          <p>{t(erreur)}</p>
           <button className={`mt-3 ${boutonErreur}`} onClick={() => void charger()} type="button">
-            Réessayer
+            {t("Réessayer")}
           </button>
         </div>
       ) : null}
@@ -118,14 +121,14 @@ export function CarnetsList() {
 
       {chargement ? (
         <p className="text-sm font-medium text-slate-700" role="status">
-          Chargement des carnets…
+          {t("Chargement des carnets…")}
         </p>
       ) : carnets.length === 0 && !erreur ? (
         <p className="rounded-3xl bg-sauge p-6 text-lg font-semibold">
-          Vous n’avez pas encore de carnet. Créez-en un pour y déposer votre premier cours.
+          {t("Vous n’avez pas encore de carnet. Créez-en un pour y déposer votre premier cours.")}
         </p>
       ) : (
-        <ul aria-label="Mes carnets" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul aria-label={t("Mes carnets")} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {carnets.map((carnet) => (
             <li key={carnet.id}>
               <CarteCarnet carnet={carnet} matiere={nomsMatieres.get(carnet.matiere_id ?? "") ?? ""} />
@@ -140,14 +143,14 @@ export function CarnetsList() {
         onSubmit={(event) => void creer(event)}
       >
         <h2 className="text-2xl font-bold" id="titre-nouveau-carnet">
-          Nouveau carnet
+          {t("Nouveau carnet")}
         </h2>
         <p className="mt-0.5 text-sm text-slate-700">
-          Un carnet par chapitre. Déposez-y votre cours : les fiches et le quiz se préparent tout seuls.
+          {t("Un carnet par chapitre. Déposez-y votre cours : les fiches et le quiz se préparent tout seuls.")}
         </p>
         <div className="mt-4 grid gap-3.5 sm:grid-cols-[1fr_14rem_auto]">
           <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-slate-700">
-            <span>Titre du carnet</span>
+            <span>{t("Titre du carnet")}</span>
             <input
               className="min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               maxLength={120}
@@ -158,26 +161,26 @@ export function CarnetsList() {
                 setTitre(event.target.value);
                 if (event.target.value.trim()) setTitreManquant(false);
               }}
-              placeholder="Exemple : l’électricité"
+              placeholder={t("Exemple : l’électricité")}
               value={titre}
             />
             {titreManquant ? (
               <span className="font-normal text-red-700" id="titre-carnet-manquant">
-                Erreur : écrivez d’abord un titre pour le carnet.
+                {t("Erreur : écrivez d’abord un titre pour le carnet.")}
               </span>
             ) : null}
           </label>
           <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-slate-700">
-            <span>Matière (facultatif)</span>
+            <span>{t("Matière (facultatif)")}</span>
             <select
               className="min-h-10 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
               onChange={(event) => setMatiereId(event.target.value)}
               value={matiereId}
             >
-              <option value="">Aucune</option>
+              <option value="">{t("Aucune")}</option>
               {matieres.map((matiere) => (
                 <option key={matiere.id} value={matiere.id}>
-                  {matiere.nom}
+                  {t(matiere.nom)}
                 </option>
               ))}
             </select>
@@ -189,7 +192,7 @@ export function CarnetsList() {
               type="submit"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Créer le carnet
+              {t("Créer le carnet")}
             </button>
           </div>
         </div>

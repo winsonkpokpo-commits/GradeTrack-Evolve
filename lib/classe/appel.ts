@@ -1,4 +1,5 @@
 import type { AbsenceFamille, SeanceAppel } from "@/lib/api/appel";
+import { enFrancais, type Traducteur } from "@/lib/langue/traduire";
 
 /** Date et heure de l'appareil : « 2027-01-11 » et « 08:05 ». */
 export function maintenant(date = new Date()): { jour: string; heure: string } {
@@ -20,14 +21,14 @@ export function seanceAOuvrir(seances: SeanceAppel[], heure: string): SeanceAppe
 }
 
 /** « 1 absent, 2 retards » ou « tous présents ». */
-export function resumeAppel(absences: { statut: string }[]): string {
+export function resumeAppel(absences: { statut: string }[], t: Traducteur = enFrancais): string {
   const absents = absences.filter((a) => a.statut === "absent").length;
   const retards = absences.length - absents;
   const points = [
-    absents ? `${absents} absent${absents > 1 ? "s" : ""}` : "",
-    retards ? `${retards} retard${retards > 1 ? "s" : ""}` : "",
+    absents ? t("{0} absent{1}", absents, absents > 1 && "s") : "",
+    retards ? t("{0} retard{1}", retards, retards > 1 && "s") : "",
   ].filter(Boolean);
-  return points.join(", ") || "tous présents";
+  return points.join(", ") || t("tous présents");
 }
 
 /** Heures manquées, sans les retards. */
@@ -40,6 +41,6 @@ export function heuresManquees(absences: AbsenceFamille[]): number {
   );
 }
 
-export function jourLong(iso: string): string {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+export function jourLong(iso: string, t: Traducteur = enFrancais): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(t.locale, { weekday: "long", day: "numeric", month: "long" });
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import { ParentInvitationClaim } from "@/components/auth/parent-invitation-claim";
 import { FamilyLinksPanel } from "@/components/dashboard/family-links-panel";
 import { ProgressionDashboard } from "@/components/dashboard/progression-dashboard";
@@ -8,9 +10,11 @@ import { MonCahier } from "@/components/school/mon-cahier";
 import { TeacherInvitationClaim } from "@/components/school/teacher-invitation-claim";
 import { FilNouveautes } from "@/components/suivi/fil-nouveautes";
 import { Photo } from "@/components/ui/photo";
+import { useT } from "@/lib/langue/contexte";
 
 /** D'abord ce qu'il faut faire aujourd'hui et la moyenne, puis les matières, enfin les réglages. */
 export function AccueilEleve({ prenom }: { prenom?: string }) {
+  const t = useT();
   return (
     <div className="space-y-4">
       <TeacherInvitationClaim />
@@ -19,7 +23,7 @@ export function AccueilEleve({ prenom }: { prenom?: string }) {
           <section className="relative isolate flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-3xl p-5 text-white sm:p-10">
             <Photo nom="duo" prioritaire taille="(min-width: 1024px) 46rem, 100vw" />
             <h1 className="break-words text-5xl font-bold leading-[1.05] sm:text-6xl">
-              Bonjour{prenom ? ` ${prenom}` : ""}
+              {t("Bonjour{0}", prenom ? ` ${prenom}` : "")}
             </h1>
             <RevisionsDuJourCard />
           </section>
@@ -33,7 +37,7 @@ export function AccueilEleve({ prenom }: { prenom?: string }) {
             <MesQuiz />
           </div>
           <div className="min-w-0 empty:hidden lg:flex-[2]">
-            <FilNouveautes lien={{ href: "/ecole", texte: "Voir mes bulletins et mes absences" }} />
+            <FilNouveautes lien={{ href: "/ecole", texte: t("Voir mes bulletins et mes absences") }} />
           </div>
         </div>
       </ProgressionDashboard>

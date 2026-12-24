@@ -12,11 +12,13 @@ import {
   type ApercuClasse,
   type MaDemande,
 } from "@/lib/api/code-classe";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const bouton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
 /**
@@ -24,6 +26,7 @@ function messageErreur(erreur: unknown): string {
  * `codeInitial` vient du QR code : l'aperçu s'affiche seul, la demande reste à confirmer.
  */
 export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string | null }) {
+  const t = useT();
   const [code, setCode] = useState(codeInitial ?? "");
   const [apercu, setApercu] = useState<ApercuClasse | null>(null);
   const [demandes, setDemandes] = useState<MaDemande[]>([]);
@@ -40,12 +43,12 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
         if (actif) setDemandes(liste);
       })
       .catch((cause: unknown) => {
-        if (actif) setErreur(messageErreur(cause));
+        if (actif) setErreur(messageErreur(t, cause));
       });
     return () => {
       actif = false;
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!codeInitial) return;
@@ -56,7 +59,7 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
         if (actif) setApercu(classe);
       })
       .catch((cause: unknown) => {
-        if (actif) setErreur(messageErreur(cause));
+        if (actif) setErreur(messageErreur(t, cause));
       })
       .finally(() => {
         if (!actif) return;
@@ -67,7 +70,7 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
     return () => {
       actif = false;
     };
-  }, [codeInitial]);
+  }, [codeInitial, t]);
 
   useEffect(() => {
     if (apercu) confirmation.current?.focus();
@@ -80,7 +83,7 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
     try {
       setAnnonce(await action());
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
       enCasDErreur?.();
     } finally {
       setEnvoi(false);
@@ -109,19 +112,17 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
         </span>
         <div>
           <h2 id="rejoindre-classe-titre" className="text-2xl font-bold">
-            Rejoindre ma classe avec un code
+            {t("Rejoindre ma classe avec un code")}
           </h2>
-          <p className="text-sm text-slate-600">Votre établissement ou votre professeur principal vous donne ce code.</p>
+          <p className="text-sm text-slate-600">{t("Votre établissement ou votre professeur principal vous donne ce code.")}</p>
         </div>
       </div>
 
       <p role="status" className={annonce ? "text-sm font-medium text-emerald-800" : "sr-only"}>
-        {annonce}
-      </p>
+        {t(annonce)}</p>
       {erreur ? (
         <p id="code-classe-erreur" role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {apercu ? (
@@ -130,9 +131,7 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
             {apercu.classe_nom} — {apercu.etablissement_nom} ({apercu.ville})
           </h3>
           <p className="text-sm text-slate-700">
-            Si votre demande est acceptée, l’administration et les professeurs de la classe verront votre nom,
-            votre e-mail et vos notes officielles, et pourront en saisir. Vos carnets et vos notes personnelles
-            restent privés. Vous pourrez quitter l’établissement à tout moment.
+            {t("Si votre demande est acceptée, l’administration et les professeurs de la classe verront votre nom, votre e-mail et vos notes officielles, et pourront en saisir. Vos carnets et vos notes personnelles restent privés. Vous pourrez quitter l’établissement à tout moment.")}
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -145,11 +144,11 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
                   setApercu(null);
                   setCode("");
                   setDemandes(await fetchMesDemandes());
-                  return "Demande envoyée. Vous entrerez dans la classe dès qu’elle sera acceptée.";
+                  return t("Demande envoyée. Vous entrerez dans la classe dès qu’elle sera acceptée.");
                 })
               }
             >
-              J’accepte et je demande à entrer
+              {t("J’accepte et je demande à entrer")}
             </button>
             <button
               type="button"
@@ -160,7 +159,7 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
                 requestAnimationFrame(() => champ.current?.focus());
               }}
             >
-              Ce n’est pas ma classe
+              {t("Ce n’est pas ma classe")}
             </button>
           </div>
         </div>
@@ -168,7 +167,7 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
         <form onSubmit={chercher} className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="code-classe" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Code de la classe (8 caractères)
+              {t("Code de la classe (8 caractères)")}
             </label>
             <input
               ref={champ}
@@ -192,18 +191,18 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
             />
           </div>
           <button type="submit" disabled={envoi} className={`${bouton} bg-indigo-900 text-white hover:bg-indigo-700`}>
-            Voir la classe
+            {t("Voir la classe")}
           </button>
         </form>
       )}
 
       {demandes.length > 0 ? (
-        <ul aria-label="Mes demandes" className="divide-y divide-slate-200 rounded-xl border border-slate-200">
+        <ul aria-label={t("Mes demandes")} className="divide-y divide-slate-200 rounded-xl border border-slate-200">
           {demandes.map((demande) => (
             <li key={demande.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
               <span className="text-slate-900">
                 <strong>{demande.classe_nom}</strong> — {demande.etablissement_nom} :{" "}
-                {demande.statut === "en_attente" ? "en attente de validation" : "refusée"}
+                {demande.statut === "en_attente" ? t("en attente de validation") : t("refusée")}
               </span>
               {demande.statut === "en_attente" ? (
                 <button
@@ -215,11 +214,11 @@ export function RejoindreClasse({ codeInitial = null }: { codeInitial?: string |
                       await annulerDemande(demande.id);
                       setDemandes((liste) => liste.filter((d) => d.id !== demande.id));
                       champ.current?.focus();
-                      return "Demande annulée.";
+                      return t("Demande annulée.");
                     })
                   }
                 >
-                  Annuler{" "}<span className="sr-only">la demande pour {demande.classe_nom}</span>
+                  {t("Annuler")}{" "}<span className="sr-only">{t("la demande pour {0}", demande.classe_nom)}</span>
                 </button>
               ) : null}
             </li>

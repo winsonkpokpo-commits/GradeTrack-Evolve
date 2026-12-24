@@ -18,15 +18,18 @@ import {
   type LiaisonScolaire,
 } from "@/lib/api/ecole";
 import { fonctionDe } from "@/lib/ecole/direction";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
+import { parLocale } from "@/lib/langue/formats";
 
 type SchoolConsentPanelProps = {
   mode: "eleve" | "personnel";
 };
 
-function messageErreur(erreur: unknown): string {
+function messageErreur(t: Traducteur, erreur: unknown): string {
   return erreur instanceof Error
     ? erreur.message
-    : "Une erreur inattendue est survenue. Réessayez.";
+    : t("Une erreur inattendue est survenue. Réessayez.");
 }
 
 function versDateLocaleInput(date: Date): string {
@@ -38,7 +41,7 @@ function dateExpirationParDefaut(): string {
   return versDateLocaleInput(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
 }
 
-const dateLongue = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" });
+const dateLongue = parLocale((locale) => new Intl.DateTimeFormat(locale, { dateStyle: "long" }));
 
 const inputClass =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
@@ -51,6 +54,7 @@ const nomEleve = (l: LiaisonScolaire) => [l.eleve_prenom, l.eleve_nom].filter(Bo
 const ecoleEtClasse = (l: LiaisonScolaire) => [l.classe_nom, l.etablissement_nom].filter(Boolean).join(", ");
 
 export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
+  const t = useT();
   const [invitations, setInvitations] = useState<InvitationScolaire[]>([]);
   const [classes, setClasses] = useState<ClasseScolaireGeree[]>([]);
   const [liaisons, setLiaisons] = useState<LiaisonScolaire[]>([]);
@@ -92,11 +96,11 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
       setClasses(classesChargees);
       setLiaisons(liaisonsChargees);
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setChargement(false);
     }
-  }, [mode]);
+  }, [mode, t]);
 
   useEffect(() => {
     void chargerDonnees();
@@ -116,13 +120,13 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
       typeof emailInvite !== "string" ||
       typeof expirationLocale !== "string"
     ) {
-      setErreur("Sélectionnez une classe et complétez les champs requis.");
+      setErreur(t("Sélectionnez une classe et complétez les champs requis."));
       return;
     }
 
     const expirationIso = new Date(expirationLocale);
     if (Number.isNaN(expirationIso.getTime())) {
-      setErreur("Choisissez une date d’expiration valide.");
+      setErreur(t("Choisissez une date d’expiration valide."));
       return;
     }
 
@@ -136,11 +140,11 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
       setEmail("");
       setExpiration(dateExpirationParDefaut());
       setStatut(
-        "Invitation envoyée. La liaison ne sera active qu’après acceptation par l’élève.",
+        t("Invitation envoyée. La liaison ne sera active qu’après acceptation par l’élève."),
       );
       await chargerDonnees();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnregistrement(false);
     }
@@ -153,11 +157,11 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
     try {
       await accepterInvitationScolaire(invitation.id);
       setStatut(
-        "Invitation acceptée. Votre liaison scolaire est maintenant active.",
+        t("Invitation acceptée. Votre liaison scolaire est maintenant active."),
       );
       await chargerDonnees();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setInvitationActive(null);
     }
@@ -179,10 +183,10 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
     setStatut("");
     try {
       await annulerInvitationScolaire(invitation.id);
-      setStatut("Invitation annulée.");
+      setStatut(t("Invitation annulée."));
       await chargerDonnees();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setInvitationActive(null);
     }
@@ -206,17 +210,17 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
       if (estDepartEleve(liaison)) {
         await quitterLiaisonScolaire(liaison.id);
         setStatut(
-          "Tu as quitté cet établissement. Il n’a plus accès à tes résultats ; tu gardes tout ton historique.",
+          t("Tu as quitté cet établissement. Il n’a plus accès à tes résultats ; tu gardes tout ton historique."),
         );
       } else {
         await revoquerLiaisonScolaire(liaison.id);
         setStatut(
-          "Liaison scolaire révoquée. Les accès futurs du personnel sont suspendus.",
+          t("Liaison scolaire révoquée. Les accès futurs du personnel sont suspendus."),
         );
       }
       await chargerDonnees();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setLiaisonActive(null);
       setLiaisonARevoquer(null);
@@ -235,18 +239,16 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
               id="school-consent-title"
               className="text-2xl font-bold"
             >
-              C’est vous qui décidez
+              {t("C’est vous qui décidez")}
             </h2>
             <p className="mt-2 max-w-prose text-indigo-50">
-              Une invitation ne donne aucun accès à vos données. L’école voit vos résultats seulement si vous acceptez,
-              et vous pouvez la quitter à tout moment.
+              {t("Une invitation ne donne aucun accès à vos données. L’école voit vos résultats seulement si vous acceptez, et vous pouvez la quitter à tout moment.")}
             </p>
           </div>
         </section>
       ) : consultation ? (
         <p className="rounded-2xl border border-slate-300 bg-slate-50 p-4 text-sm font-medium text-slate-800">
-          Votre fonction de surveillant général permet de consulter les invitations et les
-          liaisons, sans les modifier.
+          {t("Votre fonction de surveillant général permet de consulter les invitations et les liaisons, sans les modifier.")}
         </p>
       ) : (
         <section
@@ -259,10 +261,10 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 id="create-school-invitation-title"
                 className="text-2xl font-bold"
               >
-                Inviter un élève
+                {t("Inviter un élève")}
               </h2>
               <p className="text-sm text-slate-700">
-                L’élève rejoint la classe seulement après avoir accepté.
+                {t("L’élève rejoint la classe seulement après avoir accepté.")}
               </p>
             </div>
           </div>
@@ -277,7 +279,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 htmlFor="school-invitation-class"
                 className="mb-1.5 block text-sm font-medium text-slate-800"
               >
-                Classe
+                {t("Classe")}
               </label>
               <select
                 id="school-invitation-class"
@@ -287,7 +289,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 className={inputClass}
               >
                 <option value="" disabled>
-                  Sélectionnez une classe
+                  {t("Sélectionnez une classe")}
                 </option>
                 {classes.filter((classe) => !classe.annee_close).map((classe) => (
                   <option key={classe.id} value={classe.id}>
@@ -298,8 +300,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
               </select>
               {classes.length === 0 && !chargement && !erreur ? (
                 <p className="mt-2 text-sm text-slate-700">
-                  Aucune classe ne vous est actuellement attribuée pour la
-                  gestion.
+                  {t("Aucune classe ne vous est actuellement attribuée pour la gestion.")}
                 </p>
               ) : null}
             </div>
@@ -308,7 +309,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 htmlFor="school-invitation-email"
                 className="mb-1.5 block text-sm font-medium text-slate-800"
               >
-                Adresse e-mail de l’élève
+                {t("Adresse e-mail de l’élève")}
               </label>
               <input
                 id="school-invitation-email"
@@ -330,7 +331,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 htmlFor="school-invitation-expiration"
                 className="mb-1.5 block text-sm font-medium text-slate-800"
               >
-                Valable jusqu’au
+                {t("Valable jusqu’au")}
               </label>
               <input
                 id="school-invitation-expiration"
@@ -345,7 +346,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 className={inputClass}
               />
               <p className="mt-1 text-sm text-slate-700">
-                30 jours si vous ne changez rien.
+                {t("30 jours si vous ne changez rien.")}
               </p>
             </div>
             <div className="sm:col-span-2">
@@ -354,7 +355,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 disabled={enregistrement}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
               >
-                {enregistrement ? "Envoi en cours…" : "Envoyer l’invitation"}
+                {enregistrement ? t("Envoi en cours…") : t("Envoyer l’invitation")}
               </button>
             </div>
           </form>
@@ -366,8 +367,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
         >
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
       {statut ? (
         <p
@@ -391,24 +391,24 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 className="text-2xl font-bold"
               >
                 {mode === "eleve"
-                  ? "Invitations reçues"
-                  : "Invitations en attente"}
+                  ? t("Invitations reçues")
+                  : t("Invitations en attente")}
               </h2>
               <p className="text-sm text-slate-700">
                 {mode === "eleve"
-                  ? "Vérifiez l’établissement et la classe avant d’accepter."
-                  : "Les invitations expirées ou déjà traitées ne sont pas affichées."}
+                  ? t("Vérifiez l’établissement et la classe avant d’accepter.")
+                  : t("Les invitations expirées ou déjà traitées ne sont pas affichées.")}
               </p>
             </div>
           </div>
 
           {chargement ? (
             <p className="text-slate-700">
-              Chargement des invitations…
+              {t("Chargement des invitations…")}
             </p>
           ) : invitations.length === 0 ? (
             <p className="text-slate-700">
-              Aucune invitation en attente.
+              {t("Aucune invitation en attente.")}
             </p>
           ) : (
             <ul className="space-y-3">
@@ -422,10 +422,10 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                       {invitation.classe_nom}, {invitation.etablissement_nom}
                     </h3>
                     <p className="mt-1 text-sm text-slate-700">
-                      Adresse invitée : {invitation.email_invite}
+                      {t("Adresse invitée : {0}", invitation.email_invite)}
                     </p>
                     <p className="mt-0.5 text-sm text-slate-700">
-                      Expire le {dateLongue.format(new Date(invitation.expire_le))}
+                      {t("Expire le {0}", dateLongue(t).format(new Date(invitation.expire_le)))}
                     </p>
                   </div>
                   {mode === "eleve" ? (
@@ -437,19 +437,19 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       {invitationActive === invitation.id
-                        ? "Acceptation…"
-                        : "Accepter l’invitation"}
+                        ? t("Acceptation…")
+                        : t("Accepter l’invitation")}
                     </button>
                   ) : consultation ? null : (
                     <button
                       type="button"
                       disabled={invitationActive === invitation.id}
                       onClick={() => ouvrirConfirmation(invitation)}
-                      aria-label={`Annuler l’invitation pour ${invitation.email_invite}, classe ${invitation.classe_nom}`}
+                      aria-label={t("Annuler l’invitation pour {0}, classe {1}", invitation.email_invite, invitation.classe_nom)}
                       className="inline-flex min-h-11 items-center justify-center gap-1.5 self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
                     >
                       <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Annuler l’invitation
+                      {t("Annuler l’invitation")}
                     </button>
                   )}
                 </li>
@@ -470,24 +470,24 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                 className="text-2xl font-bold"
               >
                 {mode === "eleve"
-                  ? "Mes écoles"
-                  : "Élèves inscrits"}
+                  ? t("Mes écoles")
+                  : t("Élèves inscrits")}
               </h2>
               <p className="text-sm text-slate-700">
                 {mode === "eleve"
-                  ? "Elles voient vos résultats scolaires."
-                  : "Ils ont accepté l’invitation ou rejoint la classe."}
+                  ? t("Elles voient vos résultats scolaires.")
+                  : t("Ils ont accepté l’invitation ou rejoint la classe.")}
               </p>
             </div>
           </div>
 
           {chargement ? (
             <p className="text-slate-700">
-              Chargement des liaisons…
+              {t("Chargement des liaisons…")}
             </p>
           ) : liaisons.length === 0 ? (
             <p className="text-slate-700">
-              Aucune liaison scolaire active.
+              {t("Aucune liaison scolaire active.")}
             </p>
           ) : (
             <ul className="space-y-3">
@@ -504,7 +504,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                       ) : null}
                       {liaison.date_debut ? (
                         <p className="mt-0.5 text-sm text-slate-700">
-                          Depuis le {dateLongue.format(new Date(liaison.date_debut))}
+                          {t("Depuis le {0}", dateLongue(t).format(new Date(liaison.date_debut)))}
                         </p>
                       ) : null}
                     </div>
@@ -516,16 +516,16 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
                       onClick={() => ouvrirConfirmationRevocation(liaison)}
                       aria-label={
                         estDepartEleve(liaison)
-                          ? `Quitter ${liaison.etablissement_nom}`
-                          : `Révoquer la liaison avec ${liaison.etablissement_nom}${liaison.eleve_nom ? ` pour ${liaison.eleve_nom}` : ""}`
+                          ? t("Quitter {0}", liaison.etablissement_nom)
+                          : t("Révoquer la liaison avec {0}{1}", liaison.etablissement_nom, liaison.eleve_nom ? t(" pour {0}", liaison.eleve_nom) : "")
                       }
                       className="inline-flex min-h-11 items-center justify-center self-start rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-60"
                     >
                       {liaisonActive === liaison.id
-                        ? "Révocation…"
+                        ? t("Révocation…")
                         : estDepartEleve(liaison)
-                          ? "Quitter cet établissement"
-                          : "Révoquer la liaison"}
+                          ? t("Quitter cet établissement")
+                          : t("Révoquer la liaison")}
                     </button>
                   ) : null}
                 </li>
@@ -546,11 +546,11 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             id="cancel-school-invitation-title"
             className="text-lg font-bold"
           >
-            Annuler cette invitation ?
+            {t("Annuler cette invitation ?")}
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-700">
             {invitationAAnnuler
-              ? `L’invitation pour ${invitationAAnnuler.email_invite} dans la classe ${invitationAAnnuler.classe_nom} ne pourra plus être acceptée.`
+              ? t("L’invitation pour {0} dans la classe {1} ne pourra plus être acceptée.", invitationAAnnuler.email_invite, invitationAAnnuler.classe_nom)
               : ""}
           </p>
           <div className="mt-6 flex flex-wrap justify-end gap-3">
@@ -560,7 +560,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
               onClick={() => dialogueRef.current?.close()}
               className="min-h-10 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
             >
-              Garder l’invitation
+              {t("Garder l’invitation")}
             </button>
             <button
               type="button"
@@ -568,7 +568,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
               onClick={() => void annulerInvitation()}
               className="min-h-11 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
             >
-              Confirmer l’annulation
+              {t("Confirmer l’annulation")}
             </button>
           </div>
         </dialog>
@@ -585,14 +585,14 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
           className="text-lg font-bold text-red-700"
         >
           {liaisonARevoquer && estDepartEleve(liaisonARevoquer)
-            ? "Quitter cet établissement ?"
-            : "Révoquer cette liaison scolaire ?"}
+            ? t("Quitter cet établissement ?")
+            : t("Révoquer cette liaison scolaire ?")}
         </h2>
         <p className="mt-2 text-sm leading-6 text-slate-700">
           {liaisonARevoquer && estDepartEleve(liaisonARevoquer)
-            ? `${liaisonARevoquer.etablissement_nom} n’aura plus accès à tes résultats. Tu gardes toutes tes notes, et tu pourras à nouveau saisir tes notes personnelles. Pour revenir, l’établissement devra t’inviter de nouveau.`
+            ? t("{0} n’aura plus accès à tes résultats. Tu gardes toutes tes notes, et tu pourras à nouveau saisir tes notes personnelles. Pour revenir, l’établissement devra t’inviter de nouveau.", liaisonARevoquer.etablissement_nom)
             : liaisonARevoquer
-            ? `La liaison avec ${liaisonARevoquer.etablissement_nom} sera désactivée. L'historique des notes passées est conservé, mais les accès futurs du personnel sont immédiatement coupés.`
+            ? t("La liaison avec {0} sera désactivée. L'historique des notes passées est conservé, mais les accès futurs du personnel sont immédiatement coupés.", liaisonARevoquer.etablissement_nom)
             : ""}
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
@@ -602,7 +602,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             onClick={() => dialogueRevocationRef.current?.close()}
             className="min-h-10 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
           >
-            Conserver la liaison
+            {t("Conserver la liaison")}
           </button>
           <button
             type="button"
@@ -611,10 +611,10 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
             className="min-h-11 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
           >
             {liaisonActive
-              ? "Révocation…"
+              ? t("Révocation…")
               : liaisonARevoquer && estDepartEleve(liaisonARevoquer)
-                ? "Quitter l’établissement"
-                : "Confirmer la révocation"}
+                ? t("Quitter l’établissement")
+                : t("Confirmer la révocation")}
           </button>
         </div>
       </dialog>

@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Download, Share, SquarePlus } from "lucide-react";
 
 import { installer, useInstallation } from "@/lib/app/installation";
+import { useT } from "@/lib/langue/contexte";
 
 /** Mettre GradeTrack sur l'écran d'accueil. Absent si c'est déjà fait ou si l'appareil ne le permet pas. */
 export function InstallerApp() {
+  const t = useT();
   const moyen = useInstallation();
   const [etapes, setEtapes] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -36,19 +38,19 @@ export function InstallerApp() {
           <Download className="h-5 w-5" />
         </span>
         <span>
-          <span className="block font-bold">Installer l’application</span>
-          <span className="block text-sm">Gratuit, sur l’écran d’accueil</span>
+          <span className="block font-bold">{t("Installer l’application")}</span>
+          <span className="block text-sm">{t("Gratuit, sur l’écran d’accueil")}</span>
         </span>
       </button>
       {etapes ? (
         <ol className="space-y-2 px-3 pb-4 pt-1 text-sm">
           <li className="flex items-center gap-3">
             <Share aria-hidden="true" className="mx-2.5 h-5 w-5 shrink-0" />
-            <span>Dans votre navigateur, appuyez sur <strong>Partager</strong>.</span>
+            <span>{t("Dans votre navigateur, appuyez sur")}{" "}<strong>{t("Partager")}</strong>.</span>
           </li>
           <li className="flex items-center gap-3">
             <SquarePlus aria-hidden="true" className="mx-2.5 h-5 w-5 shrink-0" />
-            <span>Choisissez <strong>Sur l’écran d’accueil</strong>, puis <strong>Ajouter</strong>.</span>
+            <span>{t("Choisissez")}{" "}<strong>{t("Sur l’écran d’accueil")}</strong>{t(", puis")}{" "}<strong>{t("Ajouter")}</strong>.</span>
           </li>
         </ol>
       ) : null}

@@ -36,6 +36,8 @@ import {
 } from "@/lib/api/carnets";
 import { garderPdf, oublierPdf } from "@/lib/documents/appareil";
 import { Eureka } from "@/components/ui/personnages";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const LIBELLES_TYPE: Record<TypeSource, string> = { texte: "Texte", lien: "Lien", pdf: "PDF" };
 const ICONES_TYPE = { texte: FileText, lien: Link2, pdf: FileUp } as const;
@@ -48,8 +50,8 @@ const ICONES_MODE = { photo: Camera, ...ICONES_TYPE, ressource: Compass } as con
 const champ =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
 function Extrait({ texte }: { texte: string }) {
@@ -79,6 +81,7 @@ function AjoutSource({
   sources: SourceCarnet[];
   onAjout: (source: SourceCarnet, generer: boolean) => void;
 }) {
+  const t = useT();
   const [onglet, setOnglet] = useState<ModeAjout>("photo");
   const [titre, setTitre] = useState("");
   const [contenu, setContenu] = useState("");
@@ -107,7 +110,7 @@ function AjoutSource({
       let source: SourceCarnet;
       if (onglet === "photo") {
         source = await ajouterTexte(carnetId, {
-          titre: titre.trim() || titrePhotos || "Cours en photo",
+          titre: titre.trim() || titrePhotos || t("Cours en photo"),
           contenu: texteDesPages(photos.pages),
         });
         photos.vider();
@@ -120,7 +123,7 @@ function AjoutSource({
           ...(contenu.trim() ? { note: contenu } : {}),
         });
       } else {
-        if (!fichier) throw new Error("Choisissez un fichier PDF.");
+        if (!fichier) throw new Error(t("Choisissez un fichier PDF."));
         source = await ajouterPdf(carnetId, fichier, titre);
         // Refusé (appareil plein, navigation privée) : le texte suffit, le PDF se rechoisira.
         await garderPdf(source.id, fichier).catch(() => undefined);
@@ -129,7 +132,7 @@ function AjoutSource({
       onAjout(source, generer && (onglet !== "lien" || Boolean(contenu.trim())));
       reinitialiser();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -141,9 +144,9 @@ function AjoutSource({
       className="rounded-3xl bg-indigo-50 p-5 sm:p-7"
     >
       <h2 className="text-2xl font-bold" id="titre-ajout-source">
-        Ajouter une source
+        {t("Ajouter une source")}
       </h2>
-      <div aria-label="Type de source" className="mt-3 flex flex-wrap gap-1 sm:gap-1.5" role="tablist">
+      <div aria-label={t("Type de source")} className="mt-3 flex flex-wrap gap-1 sm:gap-1.5" role="tablist">
         {(Object.keys(LIBELLES_MODE) as ModeAjout[]).map((type) => {
           const Icone = ICONES_MODE[type];
           return (
@@ -161,8 +164,7 @@ function AjoutSource({
             type="button"
           >
             <Icone aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {LIBELLES_MODE[type]}
-          </button>
+            {t(LIBELLES_MODE[type])}</button>
           );
         })}
       </div>
@@ -176,9 +178,9 @@ function AjoutSource({
         />
       ) : (
       <form className="mt-4 space-y-3" onSubmit={(event) => void envoyer(event)}>
-        {onglet === "photo" ? <PhotosCours {...photos} quota="Chaque photo compte pour une de vos 20 demandes du jour à Eureka." /> : null}
+        {onglet === "photo" ? <PhotosCours {...photos} quota={t("Chaque photo compte pour une de vos 20 demandes du jour à Eureka.")} /> : null}
         <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
-          <span>{onglet === "pdf" || onglet === "photo" ? "Titre (facultatif)" : "Titre"}</span>
+          <span>{onglet === "pdf" || onglet === "photo" ? t("Titre (facultatif)") : t("Titre")}</span>
           <input
             className={champ}
             maxLength={200}
@@ -187,8 +189,8 @@ function AjoutSource({
               onglet === "photo" && titrePhotos
                 ? titrePhotos
                 : onglet === "lien"
-                  ? "Exemple : simulation PhET, circuits"
-                  : "Exemple : cours du 12 novembre"
+                  ? t("Exemple : simulation PhET, circuits")
+                  : t("Exemple : cours du 12 novembre")
             }
             required={onglet === "texte" || onglet === "lien"}
             value={titre}
@@ -197,7 +199,7 @@ function AjoutSource({
 
         {onglet === "lien" ? (
           <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
-            <span>Adresse du lien</span>
+            <span>{t("Adresse du lien")}</span>
             <input
               className={champ}
               onChange={(event) => setUrl(event.target.value)}
@@ -212,7 +214,7 @@ function AjoutSource({
         {onglet === "pdf" ? (
           <div className="grid gap-1.5 text-sm">
             <label className="grid gap-1.5 font-semibold text-slate-700">
-              <span>Fichier PDF (10 Mo au plus)</span>
+              <span>{t("Fichier PDF (10 Mo au plus)")}</span>
               <input
                 accept="application/pdf,.pdf"
                 aria-describedby="aide-pdf"
@@ -223,19 +225,18 @@ function AjoutSource({
               />
             </label>
             <p className="text-slate-700" id="aide-pdf">
-              Le PDF reste sur cet appareil, pour le lire ici. GradeTrack ne garde que son texte. Un PDF scanné ne contient pas de texte :
-              prenez plutôt ses pages en photo.
+              {t("Le PDF reste sur cet appareil, pour le lire ici. GradeTrack ne garde que son texte. Un PDF scanné ne contient pas de texte : prenez plutôt ses pages en photo.")}
             </p>
           </div>
         ) : null}
         {onglet === "texte" || onglet === "lien" ? (
           <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
-            <span>{onglet === "lien" ? "Note (facultatif, utilisée par la recherche)" : "Contenu"}</span>
+            <span>{onglet === "lien" ? t("Note (facultatif, utilisée par la recherche)") : t("Contenu")}</span>
             <textarea
               className={`${champ} min-h-32`}
               maxLength={onglet === "lien" ? 20000 : 300000}
               onChange={(event) => setContenu(event.target.value)}
-              placeholder={onglet === "lien" ? "Ce qu’il faut retenir de ce lien…" : "Collez ou tapez votre cours ici."}
+              placeholder={onglet === "lien" ? t("Ce qu’il faut retenir de ce lien…") : t("Collez ou tapez votre cours ici.")}
               required={onglet === "texte"}
               value={contenu}
             />
@@ -244,14 +245,13 @@ function AjoutSource({
 
         {erreur ? (
           <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900" role="alert">
-            {erreur}
-          </p>
+            {t(erreur)}</p>
         ) : null}
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input checked={generer} className="mt-0.5" onChange={(event) => setGenerer(event.target.checked)} type="checkbox" />
           <span>
-            <span className="font-semibold">Laisser Eureka préparer l’essentiel, les fiches et le quiz</span>
-            <span className="block text-slate-700">Eureka reçoit seulement votre cours, jamais votre compte ni vos notes.</span>
+            <span className="font-semibold">{t("Laisser Eureka préparer l’essentiel, les fiches et le quiz")}</span>
+            <span className="block text-slate-700">{t("Eureka reçoit seulement votre cours, jamais votre compte ni vos notes.")}</span>
           </span>
         </label>
         <button
@@ -259,7 +259,7 @@ function AjoutSource({
           disabled={envoi || (onglet === "photo" && !photosPretes(photos.pages))}
           type="submit"
         >
-          {envoi ? "Ajout en cours…" : "Ajouter au carnet"}
+          {envoi ? t("Ajout en cours…") : t("Ajouter au carnet")}
         </button>
       </form>
       )}
@@ -277,11 +277,12 @@ const ONGLETS: DefinitionOnglet<Onglet>[] = [
   { id: "quiz", label: "Quiz", icone: ListChecks },
 ];
 
-function compter({ nb_fiches, nb_questions }: { nb_fiches: number; nb_questions: number }): string {
-  return `${nb_fiches} fiche${nb_fiches > 1 ? "s" : ""} et ${nb_questions} question${nb_questions > 1 ? "s" : ""}`;
+function compter(t: Traducteur, { nb_fiches, nb_questions }: { nb_fiches: number; nb_questions: number }): string {
+  return t("{0} fiche{1} et {2} question{3}", nb_fiches, nb_fiches > 1 ? "s" : "", nb_questions, nb_questions > 1 ? "s" : "");
 }
 
 export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
+  const t = useT();
   const router = useRouter();
   const [carnet, setCarnet] = useState<CarnetDetail | null>(null);
   const [chargement, setChargement] = useState(true);
@@ -322,23 +323,23 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   }
 
   async function lancerGuide(source: { id: string; titre: string }) {
-    setGeneration({ etat: "en_cours", message: `Eureka lit « ${source.titre} » et prépare l’essentiel…` });
+    setGeneration({ etat: "en_cours", message: t("Eureka lit « {0} » et prépare l’essentiel…", source.titre) });
     try {
       await preparerGuide(source.id);
       setGeneration(null);
     } catch (cause) {
-      setGeneration({ etat: "erreur", message: messageErreur(cause) });
+      setGeneration({ etat: "erreur", message: messageErreur(t, cause) });
     }
   }
 
   async function lancerCarte(source: { id: string; titre: string }) {
-    setGeneration({ etat: "en_cours", message: `Eureka lit « ${source.titre} » et dessine la carte…` });
+    setGeneration({ etat: "en_cours", message: t("Eureka lit « {0} » et dessine la carte…", source.titre) });
     try {
       const carte = await genererCarte(carnetId, source.id);
       setCartes((actuelles) => [...actuelles.filter((c) => c.source_id !== source.id), carte]);
       setGeneration(null);
     } catch (cause) {
-      setGeneration({ etat: "erreur", message: messageErreur(cause) });
+      setGeneration({ etat: "erreur", message: messageErreur(t, cause) });
     }
   }
 
@@ -346,7 +347,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   async function toutPreparer(source: { id: string; titre: string }) {
     setGeneration({
       etat: "en_cours",
-      message: `Eureka lit « ${source.titre} » et prépare l’essentiel, les fiches et le quiz…`,
+      message: t("Eureka lit « {0} » et prépare l’essentiel, les fiches et le quiz…", source.titre),
     });
     const [guide, fiches] = await Promise.allSettled([
       preparerGuide(source.id),
@@ -357,16 +358,16 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
       setActualisationQuiz((n) => n + 1);
     }
     if (guide.status === "rejected" && fiches.status === "rejected") {
-      setGeneration({ etat: "erreur", message: messageErreur(guide.reason) });
+      setGeneration({ etat: "erreur", message: messageErreur(t, guide.reason) });
       return;
     }
     const phrases = [
       guide.status === "fulfilled"
-        ? `L’essentiel de « ${source.titre} » est prêt.`
-        : `L’essentiel de « ${source.titre} » n’a pas pu être préparé : relancez-le dans l’onglet L’essentiel.`,
+        ? t("L’essentiel de « {0} » est prêt.", source.titre)
+        : t("L’essentiel de « {0} » n’a pas pu être préparé : relancez-le dans l’onglet L’essentiel.", source.titre),
       fiches.status === "fulfilled"
-        ? `${compter(fiches.value)} sont déjà dans vos révisions.`
-        : "Les fiches et le quiz n’ont pas pu être créés : relancez-les en ouvrant la source.",
+        ? t("{0} sont déjà dans vos révisions.", compter(t, fiches.value))
+        : t("Les fiches et le quiz n’ont pas pu être créés : relancez-les en ouvrant la source."),
     ];
     setGeneration({
       etat: "ok",
@@ -376,18 +377,18 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   }
 
   async function lancerGeneration(source: { id: string; titre: string }) {
-    setGeneration({ etat: "en_cours", message: `Eureka prépare vos fiches et votre quiz depuis « ${source.titre} »…` });
+    setGeneration({ etat: "en_cours", message: t("Eureka prépare vos fiches et votre quiz depuis « {0} »…", source.titre) });
     try {
       const resultat = await genererDepuisSource(carnetId, source.id);
       setGeneration({
         etat: "ok",
-        message: `${compter(resultat)} créées depuis « ${source.titre} ». Les fiches sont déjà dans vos révisions du jour.`,
+        message: t("{0} créées depuis « {1} ». Les fiches sont déjà dans vos révisions du jour.", compter(t, resultat), source.titre),
         suite: "fiches",
       });
       setActualisationFiches((n) => n + 1);
       setActualisationQuiz((n) => n + 1);
     } catch (cause) {
-      setGeneration({ etat: "erreur", message: messageErreur(cause) });
+      setGeneration({ etat: "erreur", message: messageErreur(t, cause) });
     }
   }
 
@@ -406,11 +407,11 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
       setCartes(dessinees);
       if (prets.length > 0) setOnglet("essentiel");
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setChargement(false);
     }
-  }, [carnetId]);
+  }, [carnetId, t]);
 
   useEffect(() => {
     void charger();
@@ -433,7 +434,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
     try {
       setResultats(await rechercherCarnet(carnetId, requete.trim()));
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setRecherche(false);
     }
@@ -444,7 +445,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
     try {
       setLecture({ source: await fetchSource(carnetId, sourceId), passageId });
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     }
   }
 
@@ -463,7 +464,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
       setResultats((actuels) => actuels?.filter((r) => r.source_id !== sourceId) ?? null);
       if (lecture?.source.id === sourceId) setLecture(null);
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setASupprimer(null);
     }
@@ -476,7 +477,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
       void oublierPdf(carnet?.sources.map((s) => s.id) ?? []);
       router.push("/dashboard/carnets");
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
       setASupprimer(null);
     }
   }
@@ -484,16 +485,16 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   if (chargement) {
     return (
       <p className="text-sm font-medium text-slate-700" role="status">
-        Chargement du carnet…
+        {t("Chargement du carnet…")}
       </p>
     );
   }
   if (!carnet) {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
-        <p>{erreur ?? "Carnet introuvable."}</p>
+        <p>{erreur ?? t("Carnet introuvable.")}</p>
         <Link className={`mt-3 ${boutonErreur}`} href="/dashboard/carnets">
-          Retour à mes carnets
+          {t("Retour à mes carnets")}
         </Link>
       </div>
     );
@@ -508,22 +509,22 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
             href="/dashboard/carnets"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Mes carnets
+            {t("Mes carnets")}
           </Link>
           <h1 className="mt-4 break-words text-3xl font-bold sm:text-5xl">{carnet.titre}</h1>
         </div>
         {aSupprimer === "carnet" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-base">Supprimer ce carnet et toutes ses sources ?</span>
+            <span className="text-base">{t("Supprimer ce carnet et toutes ses sources ?")}</span>
             <button
               className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white hover:bg-red-700"
               onClick={() => void retirerCarnet()}
               type="button"
             >
-              Confirmer la suppression
+              {t("Confirmer la suppression")}
             </button>
             <button className={petitNeutre} onClick={() => setASupprimer(null)} type="button">
-              Annuler
+              {t("Annuler")}
             </button>
           </div>
         ) : (
@@ -533,15 +534,14 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
             type="button"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Supprimer le carnet
+            {t("Supprimer le carnet")}
           </button>
         )}
       </div>
 
       {erreur ? (
         <p className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {generation ? (
@@ -557,8 +557,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         >
           <p className="flex items-center gap-2">
             <Eureka active={generation.etat === "en_cours"} className="w-10" />
-            {generation.message}
-          </p>
+            {t(generation.message)}</p>
           <span className="flex flex-wrap gap-2">
             {generation.etat === "ok" ? (
               <>
@@ -567,23 +566,23 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                   onClick={() => changerOnglet(generation.suite ?? "fiches")}
                   type="button"
                 >
-                  {generation.suite === "essentiel" ? "Voir l’essentiel" : "Voir les fiches"}
+                  {generation.suite === "essentiel" ? t("Voir l’essentiel") : t("Voir les fiches")}
                 </button>
                 <Link className={petitAction} href="/dashboard/revisions">
-                  Réviser maintenant
+                  {t("Réviser maintenant")}
                 </Link>
               </>
             ) : null}
             {generation.etat !== "en_cours" ? (
-              <button aria-label="Fermer le message" className={petitNeutre} onClick={() => setGeneration(null)} type="button">
-                Fermer
+              <button aria-label={t("Fermer le message")} className={petitNeutre} onClick={() => setGeneration(null)} type="button">
+                {t("Fermer")}
               </button>
             ) : null}
           </span>
         </div>
       ) : null}
 
-      <Onglets actif={onglet} label="Sections du carnet" onChange={changerOnglet} onglets={ONGLETS} prefixe="onglet" />
+      <Onglets actif={onglet} label={t("Sections du carnet")} onChange={changerOnglet} onglets={ONGLETS.map((o) => ({ ...o, label: t(o.label) }))} prefixe="onglet" />
 
       <div aria-labelledby="onglet-essentiel" hidden={onglet !== "essentiel"} id="panneau-essentiel" role="tabpanel">
         <GuidePanel
@@ -655,16 +654,16 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         className="flex flex-col gap-2 rounded-3xl bg-indigo-50 p-4 sm:flex-row"
         onSubmit={(event) => void chercher(event)}
         role="search"
-        aria-label="Rechercher dans le carnet"
+        aria-label={t("Rechercher dans le carnet")}
       >
         <label className="relative flex-1">
-          <span className="sr-only">Rechercher dans mes sources</span>
+          <span className="sr-only">{t("Rechercher dans mes sources")}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" aria-hidden="true" />
           <input
             className={`${champ} pl-9`}
             maxLength={200}
             onChange={(event) => setRequete(event.target.value)}
-            placeholder="Rechercher dans mes sources : loi d’Ohm, résistance…"
+            placeholder={t("Rechercher dans mes sources : loi d’Ohm, résistance…")}
             type="search"
             value={requete}
           />
@@ -674,22 +673,22 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           disabled={recherche || !requete.trim()}
           type="submit"
         >
-          Rechercher
+          {t("Rechercher")}
         </button>
       </form>
 
       {resultats !== null ? (
-        <section aria-label="Résultats de la recherche" className="space-y-2">
+        <section aria-label={t("Résultats de la recherche")} className="space-y-2">
           <p className="text-xs font-semibold text-slate-700" role="status">
             {resultats.length === 0
-              ? "Aucun passage ne correspond à cette recherche."
-              : `${resultats.length} passage${resultats.length > 1 ? "s" : ""} trouvé${resultats.length > 1 ? "s" : ""}`}
+              ? t("Aucun passage ne correspond à cette recherche.")
+              : t("{0} passage{1} trouvé{2}", resultats.length, resultats.length > 1 ? "s" : "", resultats.length > 1 ? "s" : "")}
           </p>
           <ul className="space-y-2">
             {resultats.map((resultat) => (
               <li className="rounded-2xl bg-indigo-50 p-4" key={resultat.passage_id}>
                 <p className="text-xs font-semibold text-slate-700">
-                  {resultat.source_titre}, passage {resultat.ordre}
+                  {t("{0}, passage {1}", resultat.source_titre, resultat.ordre)}
                 </p>
                 <p className="mt-1 text-sm leading-6 text-slate-700">
                   <Extrait texte={resultat.extrait} />
@@ -699,7 +698,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                   onClick={() => void ouvrir(resultat.source_id, resultat.passage_id)}
                   type="button"
                 >
-                  Voir le passage dans sa source
+                  {t("Voir le passage dans sa source")}
                 </button>
               </li>
             ))}
@@ -711,11 +710,11 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
         <div className="space-y-6">
           <section aria-labelledby="titre-sources" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
             <h2 className="text-2xl font-bold" id="titre-sources">
-              Sources ({carnet.sources.length})
+              {t("Sources ({0})", carnet.sources.length)}
             </h2>
             {carnet.sources.length === 0 ? (
               <p className="mt-2 text-sm text-slate-700">
-                Prenez un cours en photo pour commencer, ou ajoutez un texte, un lien, un PDF.
+                {t("Prenez un cours en photo pour commencer, ou ajoutez un texte, un lien, un PDF.")}
               </p>
             ) : (
               <ul className="mt-3 space-y-2">
@@ -739,15 +738,15 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                             onClick={() => void retirerSource(source.id)}
                             type="button"
                           >
-                            Confirmer
+                            {t("Confirmer")}
                           </button>
                           <button className={petitNeutre} onClick={() => setASupprimer(null)} type="button">
-                            Annuler
+                            {t("Annuler")}
                           </button>
                         </span>
                       ) : (
                         <button
-                          aria-label={`Supprimer la source ${source.titre}`}
+                          aria-label={t("Supprimer la source {0}", source.titre)}
                           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-700 hover:bg-indigo-50 hover:text-red-800"
                           onClick={() => setASupprimer(source.id)}
                           type="button"
@@ -778,15 +777,14 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
 
         {lecture ? (
           <section
-            aria-label={`Lecture : ${lecture.source.titre}`}
+            aria-label={t("Lecture : {0}", lecture.source.titre)}
             className="max-h-[75vh] scroll-my-24 overflow-y-auto rounded-3xl bg-indigo-50 p-5 sm:p-7"
             id="lecture-source"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold text-slate-700">
-                  {LIBELLES_TYPE[lecture.source.type]}
-                </p>
+                  {t(LIBELLES_TYPE[lecture.source.type])}</p>
                 <h2 className="text-2xl font-bold">{lecture.source.titre}</h2>
                 {lecture.source.url ? (
                   <a
@@ -795,7 +793,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Ouvrir le lien
+                    {t("Ouvrir le lien")}
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 ) : null}
@@ -810,12 +808,12 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                     type="button"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Générer fiches et quiz avec Eureka
+                    {t("Générer fiches et quiz avec Eureka")}
                   </button>
                 ) : null}
               </div>
               <button
-                aria-label="Fermer la lecture"
+                aria-label={t("Fermer la lecture")}
                 className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-white"
                 onClick={() => setLecture(null)}
                 type="button"
@@ -824,7 +822,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
               </button>
             </div>
             {lecture.source.passages.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-700">Ce lien n’a pas de note.</p>
+              <p className="mt-3 text-sm text-slate-700">{t("Ce lien n’a pas de note.")}</p>
             ) : (
               <ol className="mt-3 space-y-3">
                 {lecture.source.passages.map((passage) => (
@@ -837,7 +835,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                     key={passage.id}
                   >
                     <span className="mb-1 block text-xs font-semibold text-slate-600">
-                      Passage {passage.ordre}
+                      {t("Passage {0}", passage.ordre)}
                     </span>
                     <TexteEnLigne texte={passage.texte} />
                     <button
@@ -848,7 +846,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                       }}
                       type="button"
                     >
-                      Créer une fiche depuis ce passage
+                      {t("Créer une fiche depuis ce passage")}
                     </button>
                   </li>
                 ))}
@@ -857,7 +855,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           </section>
         ) : (
           <p className="hidden place-content-center rounded-3xl bg-sauge p-8 text-center text-lg font-semibold text-indigo-900 lg:grid">
-            Ouvrez une source ou un résultat de recherche pour le lire ici.
+            {t("Ouvrez une source ou un résultat de recherche pour le lire ici.")}
           </p>
         )}
       </div>

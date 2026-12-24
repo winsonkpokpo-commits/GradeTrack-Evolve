@@ -7,6 +7,7 @@ import { BookOpenText, FolderOpen, X, ZoomIn, ZoomOut } from "lucide-react";
 import { boutonNuit, boutonPrincipal } from "@/components/ui/boutons";
 import { garderPdf, lirePdf } from "@/lib/documents/appareil";
 import { chargerPdf } from "@/lib/documents/pdf";
+import { useT } from "@/lib/langue/contexte";
 
 const ZOOMS = [1, 1.5, 2, 3];
 // Au-delà, certains téléphones rendent une page blanche.
@@ -19,6 +20,7 @@ function PagePdf({ pdf, numero, largeur, defileur }: {
   largeur: number;
   defileur: React.RefObject<HTMLDivElement | null>;
 }) {
+  const t = useT();
   const boite = useRef<HTMLDivElement>(null);
   const toile = useRef<HTMLCanvasElement>(null);
   const [proche, setProche] = useState(false);
@@ -68,16 +70,17 @@ function PagePdf({ pdf, numero, largeur, defileur }: {
   return (
     <li className="mx-auto" style={{ width: largeur || "100%" }}>
       <div className="overflow-hidden rounded-lg bg-white" ref={boite} style={{ aspectRatio: ratio }}>
-        <canvas aria-label={`Page ${numero}`} className="h-full w-full" ref={toile} role="img" />
+        <canvas aria-label={t("Page {0}", numero)} className="h-full w-full" ref={toile} role="img" />
       </div>
       <p className="py-2 text-center text-sm text-white">
-        Page {numero} sur {pdf.numPages}
+        {t("Page {0} sur {1}", numero, pdf.numPages)}
       </p>
     </li>
   );
 }
 
 function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string; onFermer: () => void }) {
+  const t = useT();
   const id = useId();
   const dialogue = useRef<HTMLDialogElement>(null);
   const defileur = useRef<HTMLDivElement>(null);
@@ -127,7 +130,7 @@ function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string
             {titre}
           </h2>
           <button
-            aria-label="Réduire"
+            aria-label={t("Réduire")}
             className={`${boutonNuit} !px-3`}
             disabled={zoom === 0}
             onClick={() => setZoom((z) => z - 1)}
@@ -136,7 +139,7 @@ function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string
             <ZoomOut aria-hidden="true" className="h-5 w-5" />
           </button>
           <button
-            aria-label="Agrandir"
+            aria-label={t("Agrandir")}
             className={`${boutonNuit} !px-3`}
             disabled={zoom === ZOOMS.length - 1}
             onClick={() => setZoom((z) => z + 1)}
@@ -145,7 +148,7 @@ function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string
             <ZoomIn aria-hidden="true" className="h-5 w-5" />
           </button>
           <button
-            aria-label="Fermer le document"
+            aria-label={t("Fermer le document")}
             autoFocus
             className={`${boutonNuit} !px-3`}
             onClick={() => dialogue.current?.close()}
@@ -156,7 +159,7 @@ function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string
         </div>
         {/* Zone focalisable : les flèches du clavier font défiler les pages. */}
         <div
-          aria-label="Pages du document"
+          aria-label={t("Pages du document")}
           className="min-h-0 flex-1 overflow-auto overscroll-contain px-3 [scrollbar-gutter:stable] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
           ref={defileur}
           role="region"
@@ -164,7 +167,7 @@ function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string
         >
           {erreur ? (
             <p className="mx-auto max-w-prose rounded-2xl bg-white p-4 text-red-900" role="alert">
-              Ce PDF ne s’ouvre pas : il est peut-être abîmé ou protégé par un mot de passe.
+              {t("Ce PDF ne s’ouvre pas : il est peut-être abîmé ou protégé par un mot de passe.")}
             </p>
           ) : pdf ? (
             <ol className="w-fit min-w-full">
@@ -180,7 +183,7 @@ function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string
             </ol>
           ) : (
             <p className="p-6 text-center" role="status">
-              Ouverture du document…
+              {t("Ouverture du document…")}
             </p>
           )}
         </div>
@@ -191,6 +194,7 @@ function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string
 
 /** Lire le PDF d'une source, ou le rouvrir depuis le téléphone s'il n'est pas sur cet appareil. */
 export function PdfDeSource({ sourceId, titre }: { sourceId: string; titre: string }) {
+  const t = useT();
   // undefined : pas encore cherché.
   const [fichier, setFichier] = useState<Blob | null | undefined>(undefined);
   const [ouvert, setOuvert] = useState(false);
@@ -213,7 +217,7 @@ export function PdfDeSource({ sourceId, titre }: { sourceId: string; titre: stri
     setOuvert(true);
     setMessage(null);
     await garderPdf(sourceId, choisi).catch(() =>
-      setMessage("Cet appareil n’a pas pu garder le PDF : il faudra le choisir de nouveau la prochaine fois."),
+      setMessage(t("Cet appareil n’a pas pu garder le PDF : il faudra le choisir de nouveau la prochaine fois.")),
     );
   }
 
@@ -223,18 +227,18 @@ export function PdfDeSource({ sourceId, titre }: { sourceId: string; titre: stri
       {fichier ? (
         <button className={boutonPrincipal} onClick={() => setOuvert(true)} type="button">
           <BookOpenText aria-hidden="true" className="h-4 w-4" />
-          Lire le PDF
+          {t("Lire le PDF")}
         </button>
       ) : (
         <>
-          <p>Le PDF n’est pas sur cet appareil. Choisissez le fichier pour le lire ici.</p>
+          <p>{t("Le PDF n’est pas sur cet appareil. Choisissez le fichier pour le lire ici.")}</p>
           <button className={`mt-2 ${boutonPrincipal}`} onClick={() => choix.current?.click()} type="button">
             <FolderOpen aria-hidden="true" className="h-4 w-4" />
-            Choisir le PDF
+            {t("Choisir le PDF")}
           </button>
           <input
             accept="application/pdf,.pdf"
-            aria-label={`PDF de ${titre}`}
+            aria-label={t("PDF de {0}", titre)}
             className="hidden"
             onChange={(event) => void choisir(event)}
             ref={choix}
@@ -244,8 +248,7 @@ export function PdfDeSource({ sourceId, titre }: { sourceId: string; titre: stri
       )}
       {message ? (
         <p className="mt-2 text-sm" role="status">
-          {message}
-        </p>
+          {t(message)}</p>
       ) : null}
       {ouvert && fichier ? <LecteurPdf fichier={fichier} onFermer={() => setOuvert(false)} titre={titre} /> : null}
     </div>

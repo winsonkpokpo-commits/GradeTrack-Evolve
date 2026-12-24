@@ -8,6 +8,7 @@ import { petitAction, petitNeutre } from "@/components/ui/boutons";
 import { FormuleSeule, TexteEnLigne } from "@/components/ui/texte-riche";
 import type { BrancheCarte, CarteMentale as Carte, NotionCarte } from "@/lib/api/etude";
 import { sansMarques } from "@/lib/texte/riche";
+import { useT } from "@/lib/langue/contexte";
 
 /** Une couleur par branche, toutes lisibles avec du texte blanc. */
 const COULEURS = ["#1d4ed8", "#047857", "#be123c", "#6d28d9", "#b45309", "#0f766e"];
@@ -16,6 +17,7 @@ const trait = (couleur: string) => ({ "--lien": couleur }) as CSSProperties;
 type Actions = { onPassage: (passageId: string) => void; onQuestion: (question: string) => void };
 
 function Notion({ notion, onPassage, onQuestion }: { notion: NotionCarte } & Actions) {
+  const t = useT();
   const [ouverte, setOuverte] = useState(false);
   const id = useId();
   const titre = sansMarques(notion.titre);
@@ -45,19 +47,19 @@ function Notion({ notion, onPassage, onQuestion }: { notion: NotionCarte } & Act
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {notion.passage_id ? (
-              <button aria-label={`Voir dans le cours : ${titre}`} className={petitAction} onClick={() => onPassage(notion.passage_id!)} type="button">
+              <button aria-label={t("Voir dans le cours : {0}", titre)} className={petitAction} onClick={() => onPassage(notion.passage_id!)} type="button">
                 <BookOpenText aria-hidden="true" className="h-3.5 w-3.5" />
-                Voir
+                {t("Voir")}
               </button>
             ) : null}
             <button
-              aria-label={`Demander plus sur : ${titre}`}
+              aria-label={t("Demander plus sur : {0}", titre)}
               className={petitAction}
-              onClick={() => onQuestion(`Explique-moi « ${titre} » avec un exemple.`)}
+              onClick={() => onQuestion(t("Explique-moi « {0} » avec un exemple.", titre))}
               type="button"
             >
               <MessageCircleQuestion aria-hidden="true" className="h-3.5 w-3.5" />
-              Demander
+              {t("Demander")}
             </button>
           </div>
         </div>
@@ -104,11 +106,12 @@ export function CarteMentale({
   onPassage,
   onQuestion,
 }: { carte: Carte; titre: string; occupe: boolean; onRefaire: () => void } & Actions) {
+  const t = useT();
   const moitie = Math.ceil(carte.branches.length / 2);
   return (
     <>
       <section aria-labelledby="titre-carte" className="rounded-3xl bg-indigo-50 p-4 sm:p-7">
-        <p className="mb-4 text-slate-700">Appuyez sur une notion pour la voir expliquée.</p>
+        <p className="mb-4 text-slate-700">{t("Appuyez sur une notion pour la voir expliquée.")}</p>
         <div className={styles.carte} style={trait("#64748b")}>
           <h2 className={`${styles.centre} break-words rounded-3xl bg-indigo-900 p-4 text-xl font-bold text-white lg:text-center`} id="titre-carte">
             {titre}
@@ -119,11 +122,10 @@ export function CarteMentale({
       </section>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <p>
-          {carte.partiel ? "Ce cours est long : Eureka en a lu des extraits. " : ""}
-          Eureka est une IA et peut se tromper : votre cours fait foi.
+          {t("{0}Eureka est une IA et peut se tromper : votre cours fait foi.", carte.partiel ? t("Ce cours est long : Eureka en a lu des extraits. ") : "")}
         </p>
         <button className={petitNeutre} disabled={occupe} onClick={onRefaire} type="button">
-          Refaire la carte
+          {t("Refaire la carte")}
         </button>
       </div>
     </>

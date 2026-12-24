@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 
 import { styleMatiere } from "@/components/school/pastille-matiere";
 import { miniatureDe, siteDe } from "@/lib/ressources/miniatures";
+import { useT } from "@/lib/langue/contexte";
 
 /** Image du site ou, à défaut, la couleur et l'icône de la matière. Décorative : le titre est à côté. */
 export function Miniature({ url, matiere, className = "" }: { url: string; matiere: string; className?: string }) {
@@ -23,6 +24,7 @@ export function Miniature({ url, matiere, className = "" }: { url: string; matie
 
 /** Lien montré comme dans une messagerie : image, titre, site. S'ouvre dans un nouvel onglet. */
 export function ApercuLien({ url, titre, matiere }: { url: string; titre: string; matiere: string }) {
+  const t = useT();
   return (
     <a
       className="group flex items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white pr-3 hover:border-indigo-300 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
@@ -36,7 +38,7 @@ export function ApercuLien({ url, titre, matiere }: { url: string; titre: string
         <span aria-hidden="true" className="block truncate text-xs text-slate-600">
           {siteDe(url)}
         </span>
-        <span className="sr-only"> (nouvel onglet)</span>
+        <span className="sr-only">{" "}{t("(nouvel onglet)")}</span>
       </span>
       <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0 text-indigo-700" />
     </a>
