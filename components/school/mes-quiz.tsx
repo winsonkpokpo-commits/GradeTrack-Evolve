@@ -237,7 +237,7 @@ function Correction({ copie, onFermer }: { copie: Copie; onFermer: () => void })
               <div className="min-w-0 space-y-1 break-words text-slate-900">
                 <p className="font-semibold"><TexteEnLigne texte={q.enonce} /></p>
                 {juste ? null : (
-                  <p>{t("Votre réponse, fausse :")}{" "}<TexteEnLigne texte={q.reponse ? q.choix[q.reponse - 1] : "aucune"} /></p>
+                  <p>{t("Votre réponse, fausse :")}{" "}<TexteEnLigne texte={q.reponse ? q.choix[q.reponse - 1] : t("aucune")} /></p>
                 )}
                 <p>
                   {juste ? t("Juste") : t("Bonne réponse")} : <strong><TexteEnLigne texte={q.bonne ? q.choix[q.bonne - 1] : ""} /></strong>

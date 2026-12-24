@@ -205,7 +205,7 @@ export function CoursClassePanel({
       {etat === "preparation" ? (
         <section className="flex items-center gap-4 rounded-3xl bg-indigo-900 p-5 text-white sm:p-7" role="status">
           <span className="rounded-2xl bg-indigo-50 p-2">
-            <Eureka active className="w-14" />
+            <Eureka active className="w-14" visage />
           </span>
           <div>
             <p className="font-titre text-xl font-bold">Eureka lit votre cours…</p>

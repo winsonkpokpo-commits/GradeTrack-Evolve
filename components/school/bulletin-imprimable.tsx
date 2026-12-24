@@ -7,6 +7,7 @@ import { Printer } from "lucide-react";
 import type { ContenuBulletin, Groupe, LigneBulletin } from "@/lib/api/bulletins";
 import { DECISIONS, DISTINCTIONS, GROUPES, moyenneEnLettres, nomBulletin, SANCTIONS } from "@/lib/classe/bulletin";
 import { afficherMoyenne, afficherRang } from "@/lib/classe/moyennes";
+import { useT } from "@/lib/langue/contexte";
 
 const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 const dateCourte = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
@@ -199,6 +200,7 @@ export function Bulletin({ contenu: c, logo, photo }: BulletinIllustre) {
 
 /** Aperçu à l'écran ; seuls les bulletins sortent à l'impression (ou en PDF). */
 export function DialogueBulletins({ bulletins, onFermer }: { bulletins: BulletinIllustre[]; onFermer: () => void }) {
+  const t = useT();
   const dialogue = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialogue.current;
@@ -214,9 +216,9 @@ export function DialogueBulletins({ bulletins, onFermer }: { bulletins: Bulletin
       <div className="affiche-actions sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white p-4">
         <div>
           <h2 className="text-base font-semibold" id="dialogue-bulletins-titre">
-            {bulletins.length > 1 ? `${bulletins.length} bulletins` : "Bulletin"}
+            {bulletins.length > 1 ? t("{0} bulletins", bulletins.length) : t("Bulletin")}
           </h2>
-          <p className="text-sm text-slate-600">Pour un fichier PDF, choisissez « Enregistrer au format PDF ».</p>
+          <p className="text-sm text-slate-600">{t("Pour un fichier PDF, choisissez « Enregistrer au format PDF ».")}</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -225,14 +227,14 @@ export function DialogueBulletins({ bulletins, onFermer }: { bulletins: Bulletin
             type="button"
           >
             <Printer aria-hidden="true" className="h-4 w-4" />
-            Imprimer
+            {t("Imprimer")}
           </button>
           <button
             className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50"
             onClick={() => dialogue.current?.close()}
             type="button"
           >
-            Fermer
+            {t("Fermer")}
           </button>
         </div>
       </div>

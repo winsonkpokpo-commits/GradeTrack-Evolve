@@ -183,7 +183,7 @@ export function DemanderPanel({
                   <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{t(echange.erreur)}</p>
                 ) : (
                   <p className="flex items-center gap-2 text-sm text-slate-700">
-                    <Eureka active className="w-9" />
+                    <Eureka active className="w-9" visage />
                     {t("Eureka lit vos sources…")}
                   </p>
                 )}

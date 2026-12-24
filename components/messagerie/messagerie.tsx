@@ -30,7 +30,7 @@ const personne = (t: Traducteur, c: Conversation) =>
 const precision = (t: Traducteur, c: Conversation) =>
   c.je_suis_professeur
     ? t("{0} de {1}{2}", t(LIENS[c.lien ?? ""] ?? "parent"), [c.eleve_prenom, c.eleve_nom].filter(Boolean).join(" ") || t("l’élève"), c.classe ? `, ${c.classe}` : "")
-    : [c.matieres.join(", "), t("pour {0}", enfant(t, c))].filter(Boolean).join(", ");
+    : [c.matieres.map((m) => t(m)).join(", "), t("pour {0}", enfant(t, c))].filter(Boolean).join(", ");
 const modeles = (t: Traducteur, c: Conversation) =>
   c.je_suis_professeur
     ? [

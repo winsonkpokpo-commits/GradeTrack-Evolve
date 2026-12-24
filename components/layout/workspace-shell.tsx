@@ -266,7 +266,7 @@ export function WorkspaceShell({
           <div className="mt-auto space-y-2 border-t border-white/15 pt-4">
             <InstallerApp />
             {/* Les autres espaces sont encore en français : on y propose seulement le retour. */}
-            {role === "eleve" || t.langue === "en" ? (
+            {role === "eleve" || role === "parent" || t.langue === "en" ? (
               <ChoixLangue className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 font-medium text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" />
             ) : null}
             <Link

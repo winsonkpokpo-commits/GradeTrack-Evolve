@@ -18,50 +18,51 @@ import {
   type EnfantSuivi,
   type NoteEnfant,
 } from "@/lib/api/suivi";
+import { useT } from "@/lib/langue/contexte";
+import { parLocale } from "@/lib/langue/formats";
+import type { Traducteur } from "@/lib/langue/traduire";
 import { nomMatiere, resumeSuivi, SEUIL_MOYENNE, type ResumeSuivi } from "@/lib/suivi/resume";
 
-const formatDate = new Intl.DateTimeFormat("fr-FR", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-const format = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const formatDate = parLocale((locale) => new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" }));
+const format = parLocale((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }));
 
-function dateCourte(date: string): string {
-  return formatDate.format(new Date(`${date.slice(0, 10)}T00:00:00`));
+function dateCourte(t: Traducteur, date: string): string {
+  return formatDate(t).format(new Date(`${date.slice(0, 10)}T00:00:00`));
 }
 
-function nomEnfant(enfant: EnfantSuivi): string {
-  return [enfant.prenom, enfant.nom].filter(Boolean).join(" ") || "Élève";
+function nomEnfant(t: Traducteur, enfant: EnfantSuivi): string {
+  return [enfant.prenom, enfant.nom].filter(Boolean).join(" ") || t("Élève");
 }
 
-/** « d’Awa », « de Yanis ». */
-function dePrenom(prenom: string): string {
-  return /^[aeiou]/i.test(prenom.normalize("NFD")) ? `d’${prenom}` : `de ${prenom}`;
+/** « La semaine d’Awa », « La semaine de Yanis ». */
+function semaineDe(t: Traducteur, prenom: string): string {
+  return /^[aeiou]/i.test(prenom.normalize("NFD")) ? t("La semaine d’{0}", prenom) : t("La semaine de {0}", prenom);
 }
 
 function Tendance({ ecart }: { ecart: number | null }) {
+  const t = useT();
   if (ecart === null) return null;
   const stable = Math.abs(ecart) < 0.25;
   const Icone = stable ? Minus : ecart > 0 ? TrendingUp : TrendingDown;
   return (
     <p className={`mt-1 flex items-center gap-2 font-bold ${ecart > 0 || stable ? "text-sauge-clair" : "text-sable"}`}>
       <Icone className="h-5 w-5 shrink-0" aria-hidden="true" />
-      {stable ? "Stable" : `${ecart > 0 ? "En hausse" : "En baisse"} de ${format.format(Math.abs(ecart))}`}
+      {stable ? t("Stable") : t("{0} de {1}", ecart > 0 ? t("En hausse") : t("En baisse"), format(t).format(Math.abs(ecart)))}
     </p>
   );
 }
 
 /** L'essentiel en une phrase : ce qui va mal d'abord. */
-function phrase(resume: ResumeSuivi): string {
+function phrase(t: Traducteur, resume: ResumeSuivi): string {
   const faibles = resume.matieres.filter((m) => m.moyenne < SEUIL_MOYENNE);
-  if (resume.matieres.length === 0) return "Les résultats apparaîtront ici dès la première note.";
-  if (faibles.length === 0) return `Toutes les matières sont à ${SEUIL_MOYENNE} ou plus.`;
-  if (faibles.length === 1) return `${faibles[0].nom} est sous la moyenne : ${format.format(faibles[0].moyenne)}/20.`;
-  return `${faibles.length} matières sont sous la moyenne, d’abord ${faibles[0].nom}.`;
+  if (resume.matieres.length === 0) return t("Les résultats apparaîtront ici dès la première note.");
+  if (faibles.length === 0) return t("Toutes les matières sont à {0} ou plus.", SEUIL_MOYENNE);
+  if (faibles.length === 1) return t("{0} est sous la moyenne : {1}/20.", t(faibles[0].nom), format(t).format(faibles[0].moyenne));
+  return t("{0} matières sont sous la moyenne, d’abord {1}.", faibles.length, t(faibles[0].nom));
 }
 
 export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
+  const t = useT();
   const [enfants, setEnfants] = useState<EnfantSuivi[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [notes, setNotes] = useState<NoteEnfant[]>([]);
@@ -78,10 +79,10 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
         if (lignes[0]) setSelectedId(lignes[0].eleveId);
       })
       .catch((cause) => {
-        setError(cause instanceof Error ? cause.message : "Chargement impossible.");
+        setError(cause instanceof Error ? cause.message : t("Chargement impossible."));
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -94,12 +95,12 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
         setNotesDe(selectedId);
       })
       .catch((cause) => {
-        if (actuel) setError(cause instanceof Error ? cause.message : "Chargement impossible.");
+        if (actuel) setError(cause instanceof Error ? cause.message : t("Chargement impossible."));
       });
     return () => {
       actuel = false;
     };
-  }, [selectedId]);
+  }, [selectedId, t]);
 
   const selected = enfants.find((enfant) => enfant.eleveId === selectedId);
   const resume = useMemo(() => resumeSuivi(notes), [notes]);
@@ -107,9 +108,9 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
   if (loading) {
     return (
       <>
-        <h1 className="sr-only">Suivi de mon enfant</h1>
+        <h1 className="sr-only">{t("Suivi de mon enfant")}</h1>
         <div className="grid min-h-96 place-items-center rounded-3xl bg-indigo-900 p-5 text-white">
-          <p role="status">Chargement du suivi…</p>
+          <p role="status">{t("Chargement du suivi…")}</p>
         </div>
       </>
     );
@@ -123,27 +124,26 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
           texte={
             error ? undefined : (
               <p>
-                L’élève vous invite depuis son espace, puis accepte le lien. Ses notes et ses absences s’affichent alors
-                ici.
+                {t("L’élève vous invite depuis son espace, puis accepte le lien. Ses notes et ses absences s’affichent alors ici.")}
               </p>
             )
           }
           titre="h1"
         >
-          {error ? "Suivi de mon enfant" : "Aucun enfant lié"}
+          {error ? t("Suivi de mon enfant") : t("Aucun enfant lié")}
         </AccueilPhoto>
-        {error ? <Alerte texte={error} /> : null}
+        {error ? <Alerte texte={t(error)} /> : null}
       </>
     );
   }
 
-  const prenom = selected?.prenom || (selected ? nomEnfant(selected) : "mon enfant");
+  const prenom = selected?.prenom || (selected ? nomEnfant(t, selected) : t("mon enfant"));
   const pret = notesDe === selectedId;
 
   return (
     <div className="space-y-4">
       {enfants.length > 1 ? (
-        <div aria-label="Choisir l’enfant" className="flex flex-wrap gap-2" role="group">
+        <div aria-label={t("Choisir l’enfant")} className="flex flex-wrap gap-2" role="group">
           {enfants.map((enfant) => (
             <button
               aria-pressed={enfant.eleveId === selectedId}
@@ -153,7 +153,7 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
               type="button"
             >
               {enfant.eleveId === selectedId ? <Check aria-hidden="true" className="h-4 w-4" /> : null}
-              {enfant.prenom || nomEnfant(enfant)}
+              {enfant.prenom || nomEnfant(t, enfant)}
             </button>
           ))}
         </div>
@@ -161,27 +161,27 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <AccueilPhoto
-          actions={<LienMessages href="/suivi/messages" texte="Écrire à un professeur" />}
+          actions={<LienMessages href="/suivi/messages" texte={t("Écrire à un professeur")} />}
           photo="biblio"
-          texte={pret ? <p>{phrase(resume)}</p> : null}
+          texte={pret ? <p>{phrase(t, resume)}</p> : null}
           titre="h1"
         >
-          La semaine {dePrenom(prenom)}
+          {semaineDe(t, prenom)}
         </AccueilPhoto>
         <section aria-labelledby="moyenne-enfant" className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
           <h2 className="text-2xl font-bold" id="moyenne-enfant">
-            Moyenne générale
+            {t("Moyenne générale")}
           </h2>
           {error ? (
             <p className="mt-3" role="alert">
-              {error}
+              {t(error)}
             </p>
           ) : !pret ? (
             <p className="mt-3" role="status">
-              Chargement des notes…
+              {t("Chargement des notes…")}
             </p>
           ) : resume.moyenneGenerale === null ? (
-            <p className="mt-3 text-indigo-50">Aucune note pour l’instant.</p>
+            <p className="mt-3 text-indigo-50">{t("Aucune note pour l’instant.")}</p>
           ) : (
             <>
               <div className="mt-2">
@@ -190,7 +190,7 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
               <Tendance ecart={resume.tendance} />
               <div className="mt-6">
                 <Barres
-                  lignes={resume.matieres.map((m) => ({ cle: m.matiereId, nom: m.nom, valeur: m.moyenne }))}
+                  lignes={resume.matieres.map((m) => ({ cle: m.matiereId, nom: t(m.nom), valeur: m.moyenne }))}
                 />
               </div>
             </>
@@ -214,7 +214,7 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
       {pret && notes.length > 0 ? <ToutesLesNotes notes={notes} /> : null}
       {selected?.consentiLe ? (
         <p className="pt-2 text-sm text-slate-600">
-          {prenom} a accepté ce partage le {dateCourte(selected.consentiLe)}. Vous consultez, sans rien modifier.
+          {t("{0} a accepté ce partage le {1}. Vous consultez, sans rien modifier.", prenom, dateCourte(t, selected.consentiLe))}
         </p>
       ) : null}
     </div>
@@ -232,27 +232,27 @@ function Alerte({ texte }: { texte: string }) {
 const NOTES_VISIBLES = 6;
 
 function ToutesLesNotes({ notes }: { notes: NoteEnfant[] }) {
+  const t = useT();
   const [tout, setTout] = useState(false);
   return (
     <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
       <h2 className="text-2xl font-bold" id="toutes-les-notes">
-        Toutes les notes
+        {t("Toutes les notes")}
       </h2>
       <ul aria-labelledby="toutes-les-notes" className="mt-4 grid gap-3 md:grid-cols-2">
         {(tout ? notes : notes.slice(0, NOTES_VISIBLES)).map((note) => (
           <li className="flex items-center gap-3 rounded-2xl bg-white p-4" key={note.id}>
             <PastilleMatiere nom={nomMatiere(note)} />
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{nomMatiere(note)}</p>
+              <p className="font-semibold">{t(nomMatiere(note))}</p>
               <p className="text-sm text-slate-700">
-                <span className="inline-block first-letter:uppercase">{note.typeEvaluation}</span>, coefficient&nbsp;
-                {format.format(note.coefficient)}{", "}
-                le&nbsp;{dateCourte(note.dateEvaluation)}
+                <span className="inline-block first-letter:uppercase">{t(note.typeEvaluation)}</span>
+                {t(", coefficient {0}, le {1}", format(t).format(note.coefficient), dateCourte(t, note.dateEvaluation))}
               </p>
               {note.commentaire ? <p className="break-words text-sm text-slate-700">{note.commentaire}</p> : null}
             </div>
             <p className="font-titre text-2xl font-bold tabular-nums">
-              {format.format(note.valeur)}
+              {format(t).format(note.valeur)}
               <span className="text-sm">/20</span>
             </p>
           </li>
@@ -260,7 +260,7 @@ function ToutesLesNotes({ notes }: { notes: NoteEnfant[] }) {
       </ul>
       {notes.length > NOTES_VISIBLES ? (
         <button aria-expanded={tout} className={`mt-4 ${boutonPrincipal}`} onClick={() => setTout((v) => !v)} type="button">
-          {tout ? "Voir moins de notes" : `Voir les ${notes.length} notes`}
+          {tout ? t("Voir moins de notes") : t("Voir les {0} notes", notes.length)}
         </button>
       ) : null}
     </section>
