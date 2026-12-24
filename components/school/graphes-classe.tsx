@@ -62,7 +62,7 @@ function Courbe({
   );
 }
 
-const ACCENT = "#4f46e5";
+const ACCENT = "#1f4a7c";
 const CONTEXTE = "#64748b";
 
 /** Évolution mensuelle de la classe, d'une matière ou d'un élève, et répartition des moyennes. */

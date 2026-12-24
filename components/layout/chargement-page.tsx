@@ -1,20 +1,20 @@
 /** Affiché dès le clic, le temps que la page arrive : même cadre, contenu en attente. */
 export function ChargementPage() {
+  const large = "mx-auto w-[min(77.5rem,100%-1.5rem)] sm:w-[min(77.5rem,100%-2.5rem)]";
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-white">
       <p className="sr-only" role="status">
         Chargement de la page…
       </p>
-      <div aria-hidden="true" className="hidden bg-indigo-950 lg:fixed lg:inset-y-0 lg:left-0 lg:block lg:w-64" />
-      <div aria-hidden="true" className="lg:pl-64">
-        <div className="h-[4.5rem] border-b border-slate-200 bg-white" />
-        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 motion-safe:animate-pulse sm:px-6 lg:px-8">
-          <div className="h-20 rounded-2xl bg-slate-200" />
-          <div className="h-64 rounded-2xl bg-slate-200" />
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="h-40 rounded-2xl bg-slate-200" />
-            <div className="h-40 rounded-2xl bg-slate-200" />
-          </div>
+      <div aria-hidden="true">
+        <div
+          className={`mt-2 h-[3.75rem] rounded-2xl bg-white shadow-[0_12px_32px_-12px_rgb(13_31_60/0.35)] ring-1 ring-indigo-900/5 sm:mt-3 ${large}`}
+        />
+        <div className={`grid gap-4 pt-6 motion-safe:animate-pulse lg:grid-cols-5 ${large}`}>
+          <div className="h-96 rounded-3xl bg-indigo-100 lg:col-span-3" />
+          <div className="h-96 rounded-3xl bg-indigo-100 max-lg:hidden lg:col-span-2" />
+          <div className="h-72 rounded-3xl bg-indigo-50 lg:col-span-3" />
+          <div className="h-72 rounded-3xl bg-indigo-50 max-lg:hidden lg:col-span-2" />
         </div>
       </div>
     </div>

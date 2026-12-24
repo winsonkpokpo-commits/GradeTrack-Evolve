@@ -8,7 +8,6 @@ import {
   BookOpen,
   Building2,
   CalendarClock,
-  Command,
   FileSpreadsheet,
   GraduationCap,
   Layers,
@@ -224,13 +223,10 @@ export function CommandPalette({ role }: { role: UserRole }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Ouvrir la recherche rapide"
-        className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 text-xs font-medium text-slate-500 transition hover:border-slate-300 hover:bg-white hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        title="Recherche rapide (Ctrl + K)"
+        className="grid h-11 w-11 place-items-center rounded-xl text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
-        <Search className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-        <span className="hidden sm:inline">Accès rapide…</span>
-        <kbd className="hidden items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-500 sm:inline-flex">
-          <Command className="h-2.5 w-2.5" aria-hidden="true" />K
-        </kbd>
+        <Search className="h-5 w-5" aria-hidden="true" />
       </button>
 
       {open ? (

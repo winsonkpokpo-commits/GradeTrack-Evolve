@@ -8,7 +8,7 @@ const action = "border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bord
 const neutre = "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50";
 
 /** L'action principale d'un écran. */
-export const boutonPrincipal = `${grand} bg-indigo-700 text-white hover:bg-indigo-800`;
+export const boutonPrincipal = `${grand} bg-indigo-900 text-white hover:bg-indigo-700`;
 export const boutonAction = `${grand} ${action}`;
 export const boutonNeutre = `${grand} ${neutre}`;
 /** Dans un encadré d'erreur. */
@@ -16,3 +16,6 @@ export const boutonErreur = `${grand} border border-red-300 bg-white text-red-90
 export const petitAction = `${petit} ${action}`;
 export const petitNeutre = `${petit} ${neutre}`;
 export const petitDanger = `${petit} border border-red-700 bg-red-700 text-white hover:bg-red-800`;
+/** Sur une photo ou un bloc bleu nuit. */
+export const boutonClair = `${grand} bg-white text-indigo-900 hover:bg-sauge focus-visible:outline-white`;
+export const boutonNuit = `${grand} bg-indigo-700 text-white hover:bg-indigo-600 focus-visible:outline-white`;

@@ -18,8 +18,9 @@ export default async function DashboardPage() {
       roleLabel={ROLE_LABELS[user.role]}
       userEmail={user.email}
       currentStudentPage="progression"
+      sansEntete
     >
-      <AccueilEleve />
+      <AccueilEleve prenom={user.prenom} />
     </WorkspaceShell>
   );
 }

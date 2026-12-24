@@ -5,11 +5,10 @@ import { SignupForm } from "@/components/auth/signup-form";
 export default function InscriptionPage() {
   return (
     <AuthSplitLayout
-      badge="Compte autonome ou établissement"
-      heading="Démarrez votre suivi en quelques secondes."
-      description="Choisissez un compte élève ou une administration d’établissement. Les données d’un élève restent privées jusqu’à son consentement."
+      heading="Votre espace en une minute."
+      description="Les données d’un élève restent privées tant qu’il n’a pas accepté de les partager."
       formTitle="Créer un compte"
-      formSubtitle="Configurez votre profil pour rejoindre GradeTrack-Evolve."
+      formSubtitle="Pour un élève ou pour un établissement."
     >
       <ReveilApi />
       <SignupForm />

@@ -7,27 +7,40 @@ import { MesQuiz } from "@/components/school/mes-quiz";
 import { MonCahier } from "@/components/school/mon-cahier";
 import { TeacherInvitationClaim } from "@/components/school/teacher-invitation-claim";
 import { FilNouveautes } from "@/components/suivi/fil-nouveautes";
+import { Photo } from "@/components/ui/photo";
 
-/** D'abord ce qu'il faut faire aujourd'hui, puis la moyenne et les cahiers, enfin les réglages. */
-export function AccueilEleve() {
+/** D'abord ce qu'il faut faire aujourd'hui et la moyenne, puis les matières, enfin les réglages. */
+export function AccueilEleve({ prenom }: { prenom?: string }) {
   return (
-    <div className="space-y-10">
+    <div className="space-y-4">
       <TeacherInvitationClaim />
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <div className="min-w-0 space-y-6 xl:flex-1">
-          <RevisionsDuJourCard />
-          <MonCahier />
-          <MesQuiz />
+      <ProgressionDashboard
+        accueil={
+          <section className="relative isolate flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-3xl p-5 text-white sm:p-10">
+            <Photo nom="duo" prioritaire taille="(min-width: 1024px) 46rem, 100vw" />
+            <h1 className="break-words text-5xl font-bold leading-[1.05] sm:text-6xl">
+              Bonjour{prenom ? ` ${prenom}` : ""}
+            </h1>
+            <RevisionsDuJourCard />
+          </section>
+        }
+      >
+        {/* Sans école, ces blocs sont vides et disparaissent. */}
+        <div className="flex flex-col gap-4 empty:hidden lg:flex-row lg:items-start">
+          <div className="min-w-0 space-y-4 empty:hidden lg:flex-[3]">
+            <MonCahier />
+            <MesQuiz />
+          </div>
+          <div className="min-w-0 empty:hidden lg:flex-[2]">
+            <FilNouveautes lien={{ href: "/ecole", texte: "Voir mes bulletins et mes absences" }} />
+          </div>
         </div>
-        {/* Sans école, le fil est vide et la colonne disparaît. */}
-        <div className="shrink-0 empty:hidden xl:w-[22rem]">
-          <FilNouveautes lien={{ href: "/ecole", texte: "Voir mes bulletins et mes absences" }} />
-        </div>
+      </ProgressionDashboard>
+      <div className="space-y-4 pt-8">
+        <RecommandationsPanel />
+        <ParentInvitationClaim role="eleve" />
+        <FamilyLinksPanel />
       </div>
-      <ProgressionDashboard />
-      <RecommandationsPanel />
-      <ParentInvitationClaim role="eleve" />
-      <FamilyLinksPanel />
     </div>
   );
 }

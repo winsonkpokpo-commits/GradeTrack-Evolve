@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   CalendarClock,
@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 
-import { boutonAction, boutonErreur, boutonNeutre, boutonPrincipal, petitAction } from "@/components/ui/boutons";
+import { boutonClair, boutonErreur, boutonNuit, boutonPrincipal } from "@/components/ui/boutons";
 import { Cahiers } from "@/components/dashboard/cahiers";
 import { Regle } from "@/components/dashboard/regle";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
@@ -61,7 +61,11 @@ const dateLongFr = new Intl.DateTimeFormat("fr-FR", {
   year: "numeric",
 });
 
-export function ProgressionDashboard() {
+/**
+ * La moyenne et tout ce qui en découle. `accueil` prend place à côté de la moyenne, `children` juste
+ * dessous ; ils restent montés pendant que les notes se chargent.
+ */
+export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNode; children?: ReactNode }) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [trimestreFiltre, setTrimestreFiltre] = useState<string>("");
@@ -218,11 +222,23 @@ export function ProgressionDashboard() {
     }
   }
 
+  const page = (moyenne: ReactNode, suite?: ReactNode) => (
+    <div className="space-y-4">
+      <div className={`grid gap-4 ${accueil ? "lg:grid-cols-[3fr_2fr]" : ""}`}>
+        {accueil}
+        {moyenne}
+      </div>
+      {children}
+      {suite ? <div className="space-y-14 pt-10">{suite}</div> : null}
+      {quickAddOpen ? <QuickAddDrawer onClose={() => setQuickAddOpen(false)} /> : null}
+    </div>
+  );
+
   if (erreur) {
-    return (
+    return page(
       <section
         role="alert"
-        className="rounded-2xl border border-red-200 bg-red-50 p-6"
+        className="rounded-3xl border border-red-200 bg-red-50 p-6"
       >
         <h2 className="font-semibold text-red-900">Progression indisponible</h2>
         <p className="mt-2 text-sm text-red-800">{erreur}</p>
@@ -233,49 +249,37 @@ export function ProgressionDashboard() {
           Accéder à mes notes
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
-      </section>
+      </section>,
     );
   }
 
   if (!data) {
-    return (
-      <div className="space-y-6">
-        <p role="status" className="text-sm font-medium text-slate-500">
+    return page(
+      <div className="min-h-72 rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
+        <p role="status" className="font-medium">
           Chargement de vos résultats…
         </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white"
-            />
-          ))}
-        </div>
-        <div className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-      </div>
+      </div>,
     );
   }
 
   if (data.notes.length === 0) {
-    return (
-      <div className="space-y-10">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6">
-          <h2 className="text-xl font-bold text-slate-900">Commencez votre suivi</h2>
-          <p className="mt-2 max-w-prose text-slate-700">
-            {data.liaisonActive
-              ? "Vos moyennes s’afficheront ici dès que vos professeurs auront publié une note."
-              : "Écrivez une première note : votre moyenne et vos cahiers se remplissent tout seuls."}
-          </p>
-          {data.liaisonActive ? null : (
-            <button type="button" onClick={() => setQuickAddOpen(true)} className={`mt-4 ${boutonPrincipal}`}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Saisir une note
-            </button>
-          )}
-        </section>
-        <Cahiers lignes={[]} />
-        {quickAddOpen ? <QuickAddDrawer onClose={() => setQuickAddOpen(false)} /> : null}
-      </div>
+    return page(
+      <section className="flex flex-col rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
+        <h2 className="text-2xl font-bold">Commencez votre suivi</h2>
+        <p className="mt-3 max-w-prose text-pretty text-indigo-50">
+          {data.liaisonActive
+            ? "Vos moyennes s’afficheront ici dès que vos professeurs auront publié une note."
+            : "Écrivez une première note : votre moyenne et vos matières se remplissent toutes seules."}
+        </p>
+        {data.liaisonActive ? null : (
+          <button type="button" onClick={() => setQuickAddOpen(true)} className={`mt-6 self-start ${boutonClair}`}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Saisir une note
+          </button>
+        )}
+      </section>,
+      <Cahiers lignes={[]} />,
     );
   }
 
@@ -305,153 +309,138 @@ export function ProgressionDashboard() {
       ? hauteurDe(moyenneGenerale)
       : null;
 
-  const faibleGenerale = moyenneGenerale !== null && moyenneGenerale < 10;
+  return page(
+    <section aria-labelledby="ma-moyenne" className="flex flex-col rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="ma-moyenne" className="text-2xl font-bold">
+          Ma moyenne
+        </h2>
+        <label htmlFor="dashboard-trimestre" className="sr-only">
+          Période
+        </label>
+        <select
+          id="dashboard-trimestre"
+          value={trimestreFiltre}
+          onChange={(e) => {
+            setTrimestreFiltre(e.target.value);
+            setHoveredIndex(null);
+          }}
+          className="min-h-11 max-w-full rounded-xl border border-indigo-400 bg-indigo-800 px-3 text-sm font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <option value="">Toute l’année</option>
+          {data.trimestres.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.nom}
+            </option>
+          ))}
+        </select>
+      </div>
 
-  return (
-    <div className="space-y-10">
-      <section aria-labelledby="ma-moyenne" className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="ma-moyenne" className="text-xl font-bold text-slate-900">
-            Ma moyenne
-          </h2>
-          <div className="flex items-center gap-2 text-sm">
-            <label htmlFor="dashboard-trimestre" className="font-medium text-slate-700">
-              Période
-            </label>
-            <select
-              id="dashboard-trimestre"
-              value={trimestreFiltre}
-              onChange={(e) => {
-                setTrimestreFiltre(e.target.value);
-                setHoveredIndex(null);
-              }}
-              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 font-medium text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
-            >
-              <option value="">Toutes</option>
-              {data.trimestres.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nom}
-                </option>
-              ))}
-            </select>
-          </div>
+      {moyenneGenerale === null ? (
+        <p className="mt-3 font-titre text-4xl font-bold">Aucune note</p>
+      ) : (
+        <p className="mt-2 font-titre text-7xl font-bold tabular-nums tracking-tighter">
+          {nombreFr.format(moyenneGenerale)}
+          <span className="text-xl tracking-normal text-indigo-200"> / 20</span>
+        </p>
+      )}
+      {tendanceDelta !== null && Math.abs(tendanceDelta) >= 0.01 ? (
+        <p className={`mt-1 flex items-center gap-2 font-bold ${tendanceDelta > 0 ? "text-sauge-clair" : "text-sable"}`}>
+          {tendanceDelta > 0 ? (
+            <TrendingUp className="h-5 w-5 shrink-0" aria-hidden="true" />
+          ) : (
+            <TrendingDown className="h-5 w-5 shrink-0" aria-hidden="true" />
+          )}
+          {tendanceDelta > 0 ? "En hausse" : "En baisse"} de {nombreFr.format(Math.abs(tendanceDelta))}
+        </p>
+      ) : null}
+
+      <div className="mt-auto pt-6">
+        <Regle moyenne={moyenneGenerale} objectif={objectif} />
+        {editingObjectif ? (
+          <label className="mt-3 block text-sm font-medium">
+            Définir mon objectif de moyenne
+            <input
+              type="range"
+              min="8"
+              max="20"
+              step="0.5"
+              value={objectif}
+              onChange={(e) => updateObjectif(Number(e.target.value))}
+              className="mt-1 h-11 w-full accent-sauge-clair"
+            />
+          </label>
+        ) : null}
+        <div className="mt-5 flex flex-wrap gap-2">
+          {data.liaisonActive ? null : (
+            <button type="button" onClick={() => setQuickAddOpen(true)} className={boutonClair}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Saisir une note
+            </button>
+          )}
+          <button
+            type="button"
+            aria-expanded={editingObjectif}
+            onClick={() => setEditingObjectif((v) => !v)}
+            className={boutonNuit}
+          >
+            <Target className="h-4 w-4" aria-hidden="true" />
+            {editingObjectif ? "Garder cet objectif" : "Changer l’objectif"}
+          </button>
+          <Link href="/dashboard/notes" className={boutonNuit}>
+            Toutes mes notes
+          </Link>
         </div>
-
-        <div className="mt-4 grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <div>
-            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <span className={`text-4xl font-bold tabular-nums ${faibleGenerale ? "text-rose-700" : "text-slate-900"}`}>
-                {moyenneGenerale === null ? "Aucune note" : `${nombreFr.format(moyenneGenerale)} / 20`}
-              </span>
-              {tendanceDelta !== null && Math.abs(tendanceDelta) >= 0.01 ? (
-                <span
-                  className={`inline-flex items-center gap-1.5 text-sm font-semibold ${
-                    tendanceDelta > 0 ? "text-emerald-800" : "text-amber-800"
-                  }`}
-                >
-                  {tendanceDelta > 0 ? (
-                    <TrendingUp className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <TrendingDown className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  {tendanceDelta > 0 ? "En hausse" : "En baisse"} de {nombreFr.format(Math.abs(tendanceDelta))} sur vos
-                  dernières notes
-                </span>
-              ) : null}
+      </div>
+    </section>,
+    <>
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="flex items-center gap-4 rounded-3xl bg-indigo-50 p-5 sm:p-6">
+          {derniereNote ? <PastilleMatiere nom={matieresMap.get(derniereNote.matiereId)?.nom ?? "Matière"} /> : null}
+          <div className="min-w-0 flex-1">
+            <h2 className="font-sans text-base font-bold tracking-normal">Dernière note</h2>
+            <p className="break-words text-slate-700">
+              {derniereNote
+                ? (matieresMap.get(derniereNote.matiereId)?.nom ?? "Matière")
+                : "Aucune sur cette période"}
             </p>
-            <Regle moyenne={moyenneGenerale} objectif={objectif} />
-            {editingObjectif ? (
-              <label className="mt-3 block text-sm font-medium text-slate-700">
-                Définir mon objectif de moyenne
-                <input
-                  type="range"
-                  min="8"
-                  max="20"
-                  step="0.5"
-                  value={objectif}
-                  onChange={(e) => updateObjectif(Number(e.target.value))}
-                  className="mt-1 h-11 w-full"
-                />
-              </label>
-            ) : null}
-            <div className="mt-4 flex flex-wrap gap-2">
-              {data.liaisonActive ? null : (
-                <button type="button" onClick={() => setQuickAddOpen(true)} className={boutonPrincipal}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Saisir une note
-                </button>
-              )}
-              <button
-                type="button"
-                aria-expanded={editingObjectif}
-                onClick={() => setEditingObjectif((v) => !v)}
-                className={boutonAction}
-              >
-                <Target className="h-4 w-4" aria-hidden="true" />
-                {editingObjectif ? "Garder cet objectif" : "Changer l’objectif"}
-              </button>
-              <Link href="/dashboard/notes" className={boutonNeutre}>
-                Toutes mes notes
-              </Link>
-            </div>
           </div>
-
-          <dl className="grid content-start gap-5 text-sm sm:grid-cols-2 lg:grid-cols-1">
-            <div>
-              <dt className="text-slate-700">Dernière note</dt>
-              <dd className="mt-1.5 flex items-center gap-3">
-                {derniereNote ? (
-                  <>
-                    <PastilleMatiere nom={matieresMap.get(derniereNote.matiereId)?.nom ?? "Matière"} />
-                    <span className="min-w-0">
-                      <span className="block text-lg font-bold tabular-nums leading-tight text-slate-900">
-                        {nombreFr.format(derniereNote.valeur)}/20
-                      </span>
-                      <span className="block break-words text-slate-700">
-                        {matieresMap.get(derniereNote.matiereId)?.nom ?? "Matière"}
-                      </span>
-                    </span>
-                  </>
-                ) : (
-                  "Aucune sur cette période"
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-slate-700">Prochaine séance d’étude</dt>
-              <dd className="mt-1.5">
-                {data.prochaineSeance ? (
-                  <>
-                    <span className="block break-words font-bold text-slate-900">{data.prochaineSeance.titre}</span>
-                    <span className="block text-slate-700">
-                      {dateLongFr.format(new Date(`${data.prochaineSeance.date_session}T12:00:00`))}, de{" "}
-                      {data.prochaineSeance.heure_debut.slice(0, 5)} à {data.prochaineSeance.heure_fin.slice(0, 5)}
-                    </span>
-                  </>
-                ) : null}
-                <Link href="/dashboard/planification" className={`${petitAction} ${data.prochaineSeance ? "mt-2" : ""}`}>
-                  <CalendarClock className="h-4 w-4" aria-hidden="true" />
-                  {data.prochaineSeance ? "Voir mon planning" : "Planifier une séance"}
-                </Link>
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
+          {derniereNote ? (
+            <p className="font-titre text-3xl font-bold tabular-nums">
+              {nombreFr.format(derniereNote.valeur)}
+              <span className="font-sans text-base font-medium text-slate-700">/20</span>
+            </p>
+          ) : null}
+        </section>
+        <section className="flex flex-wrap items-center gap-4 rounded-3xl bg-terre p-5 sm:p-6">
+          <div className="min-w-0 flex-1 basis-48">
+            <h2 className="font-sans text-base font-bold tracking-normal">Prochaine séance d’étude</h2>
+            <p className="break-words text-slate-800">
+              {data.prochaineSeance
+                ? `${data.prochaineSeance.titre}, ${dateLongFr.format(new Date(`${data.prochaineSeance.date_session}T12:00:00`))}, de ${data.prochaineSeance.heure_debut.slice(0, 5)} à ${data.prochaineSeance.heure_fin.slice(0, 5)}`
+                : "Aucune de prévue"}
+            </p>
+          </div>
+          <Link href="/dashboard/planification" className={boutonPrincipal}>
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />
+            {data.prochaineSeance ? "Voir mon planning" : "Planifier une séance"}
+          </Link>
+        </section>
+      </div>
 
       <Cahiers lignes={matieresAvecNotes} notes={data.notes} />
 
-      <div className="grid items-start gap-6 xl:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 xl:col-span-2">
-          <h2 className="text-xl font-bold text-slate-900">Évolution de mes notes</h2>
+      <div className="grid items-start gap-4 xl:grid-cols-3">
+        <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7 xl:col-span-2">
+          <h2 className="text-2xl font-bold">Évolution de mes notes</h2>
           {progression.length < 2 ? (
-              <p className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+              <p className="mt-6 rounded-xl bg-white p-4 text-sm text-slate-700">
                 Ajoutez une autre note pour afficher votre évolution.
               </p>
             ) : (
               <div className="mt-5 space-y-3">
                 {activePoint ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-50 px-3.5 py-2.5 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm">
                     <div className="flex items-center gap-2">
                       <PastilleMatiere nom={matieresMap.get(activePoint.note.matiereId)?.nom ?? "Matière"} petite />
                       <span className="font-semibold text-slate-900">
@@ -493,7 +482,7 @@ export function ProgressionDashboard() {
                           x2={largeur - 6}
                           y1={y}
                           y2={y}
-                          stroke={valeur === 10 ? "#cbd5e1" : "#e2e8f0"}
+                          stroke={valeur === 10 ? "#7396bf" : "#c6d5e6"}
                           strokeDasharray={valeur === 10 ? "4 4" : undefined}
                           strokeWidth="1"
                         />
@@ -516,9 +505,9 @@ export function ProgressionDashboard() {
                       x2={largeur - 6}
                       y1={avgY}
                       y2={avgY}
-                      stroke="#6366f1"
+                      stroke="#1c5f56"
                       strokeDasharray="6 4"
-                      strokeOpacity="0.55"
+                      strokeOpacity="0.8"
                       strokeWidth="1.5"
                     />
                   ) : null}
@@ -526,7 +515,7 @@ export function ProgressionDashboard() {
                   <polyline
                     points={polylinePoints}
                     fill="none"
-                    stroke="#4338ca"
+                    stroke="#12294b"
                     strokeWidth="2"
                     strokeLinejoin="round"
                     strokeLinecap="round"
@@ -542,8 +531,8 @@ export function ProgressionDashboard() {
                           cx={x}
                           cy={y}
                           r={isSelected ? 6.5 : 4.5}
-                          fill={isSelected ? "#4f46e5" : "#ffffff"}
-                          stroke={isSelected ? "#ffffff" : "#4f46e5"}
+                          fill={isSelected ? "#12294b" : "#ffffff"}
+                          stroke={isSelected ? "#ffffff" : "#12294b"}
                           strokeWidth="2.5"
                           className="cursor-pointer"
                           tabIndex={0}
@@ -557,7 +546,7 @@ export function ProgressionDashboard() {
                 </svg>
 
                 <p className="text-sm text-slate-700">
-                  Touchez un point pour voir la note. Le trait violet en pointillé est votre moyenne.
+                  Touchez un point pour voir la note. Le trait vert en pointillé est votre moyenne.
                 </p>
               </div>
             )}
@@ -570,12 +559,7 @@ export function ProgressionDashboard() {
           moyenneActuelle={moyenneGenerale}
         />
       </div>
-
-      {/* Quick Add Note Slide-Over Drawer */}
-      {quickAddOpen ? (
-        <QuickAddDrawer onClose={() => setQuickAddOpen(false)} />
-      ) : null}
-    </div>
+    </>,
   );
 }
 

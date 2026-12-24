@@ -84,14 +84,14 @@ describe("ProgressionDashboard", () => {
     HTMLDialogElement.prototype.showModal = function () { this.open = true; };
     render(<ProgressionDashboard />);
 
-    expect(await screen.findByText("14,67 / 20")).toBeInTheDocument();
+    expect(await screen.findByText("14,67")).toBeInTheDocument();
 
     expect(screen.getByRole("img", { name: "Moyenne 14,67 sur 20, objectif 15 sur 20" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Période"), {
       target: { value: "t1" },
     });
-    expect(screen.getAllByText("16 / 20").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("img", { name: "Moyenne 16 sur 20, objectif 15 sur 20" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Période"), {
       target: { value: "" },

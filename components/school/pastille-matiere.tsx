@@ -3,16 +3,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-type Style = { icone: LucideIcon; plein: string; doux: string };
+type Style = { icone: LucideIcon; plein: string; doux: string; photo?: string };
 
 /** Une icône et une couleur par matière, les mêmes partout. Le nom reste toujours écrit à côté. */
 const STYLES: [RegExp, Style][] = [
-  [/math/, { icone: Calculator, plein: "bg-blue-700", doux: "border-blue-700 bg-blue-50" }],
-  [/physi|chimi|\bpct\b/, { icone: FlaskConical, plein: "bg-violet-700", doux: "border-violet-700 bg-violet-50" }],
-  [/\bsvt\b|vie et|biolog/, { icone: Leaf, plein: "bg-emerald-700", doux: "border-emerald-700 bg-emerald-50" }],
-  [/fran[cç]ais|lecture|communication|litt/, { icone: BookText, plein: "bg-rose-700", doux: "border-rose-700 bg-rose-50" }],
-  [/anglais|allemand|espagnol|langue/, { icone: Languages, plein: "bg-amber-700", doux: "border-amber-700 bg-amber-50" }],
-  [/hist|g[eé]o/, { icone: Globe2, plein: "bg-orange-700", doux: "border-orange-700 bg-orange-50" }],
+  [/math/, { icone: Calculator, plein: "bg-blue-700", doux: "border-blue-700 bg-blue-50", photo: "maths" }],
+  [/physi|chimi|\bpct\b/, { icone: FlaskConical, plein: "bg-violet-700", doux: "border-violet-700 bg-violet-50", photo: "pct" }],
+  [/\bsvt\b|vie et|biolog/, { icone: Leaf, plein: "bg-emerald-700", doux: "border-emerald-700 bg-emerald-50", photo: "svt" }],
+  [/fran[cç]ais|lecture|communication|litt/, { icone: BookText, plein: "bg-rose-700", doux: "border-rose-700 bg-rose-50", photo: "fr" }],
+  [/anglais|allemand|espagnol|langue/, { icone: Languages, plein: "bg-amber-700", doux: "border-amber-700 bg-amber-50", photo: "ang" }],
+  [/hist|g[eé]o/, { icone: Globe2, plein: "bg-orange-700", doux: "border-orange-700 bg-orange-50", photo: "hg" }],
   [/philo/, { icone: Lightbulb, plein: "bg-fuchsia-700", doux: "border-fuchsia-700 bg-fuchsia-50" }],
   [/\beps\b|sport|physique et sportive/, { icone: Dumbbell, plein: "bg-teal-700", doux: "border-teal-700 bg-teal-50" }],
   [/info|num[eé]ri/, { icone: Laptop, plein: "bg-cyan-700", doux: "border-cyan-700 bg-cyan-50" }],

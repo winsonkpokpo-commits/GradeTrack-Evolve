@@ -7,12 +7,17 @@
     scroll-behavior: smooth;
     /* L'interface est claire : les champs natifs ne passent pas en sombre. */
     color-scheme: light;
-    /* Cases à cocher et boutons radio aux couleurs de l'application (indigo-600). */
-    accent-color: #4f46e5;
+    /* Cases à cocher et boutons radio aux couleurs de l'application (indigo-900). */
+    accent-color: #12294b;
+    /* Le menu reste collé en haut : une ancre s'arrête dessous. */
+    scroll-padding-top: 6rem;
   }
 
-  body {
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  h1,
+  h2 {
+    @apply font-titre;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 }
 
@@ -152,7 +157,7 @@ dialog.modern-dialog::backdrop {
 
 .bulletin-tableau .groupe > * {
   font-weight: 600;
-  background: #eef2ff;
+  background: #eef3f8;
   print-color-adjust: exact;
 }
 
@@ -356,16 +361,16 @@ progress {
   overflow: hidden;
   border: 0;
   border-radius: 9999px;
-  background: #c7d2fe;
+  background: #c6d5e6;
 }
 progress::-webkit-progress-bar {
-  background: #c7d2fe;
+  background: #c6d5e6;
 }
 progress::-webkit-progress-value {
-  background: #4f46e5;
+  background: #2a5c96;
 }
 progress::-moz-progress-bar {
-  background: #4f46e5;
+  background: #2a5c96;
 }
 @media (forced-colors: active) {
   progress {
@@ -466,18 +471,6 @@ progress::-moz-progress-bar {
   }
 }
 
-.police-eleve {
-  font-family: var(--police-eleve), ui-sans-serif, system-ui, sans-serif;
-}
-
-/* Règle d'écolier : un petit trait par point, un grand tous les cinq. */
-.regle-traits {
-  background:
-    linear-gradient(#78350f, #78350f) right / 1px 100% no-repeat,
-    repeating-linear-gradient(to right, #78350f 0 1px, transparent 1px 25%),
-    repeating-linear-gradient(to right, #b45309 0 1px, transparent 1px 5%) top / 100% 55% no-repeat;
-}
-
 /* Le cahier s'ouvre depuis le bord. */
 @media (prefers-reduced-motion: no-preference) {
   .cahier-ouvert[open] {
@@ -489,5 +482,58 @@ progress::-moz-progress-bar {
   from {
     opacity: 0;
     translate: 2rem 0;
+  }
+}
+
+/* Photo sous un voile bleu nuit : le texte blanc posé dessus reste lisible.
+   Téléphone : photo en haut, texte en bas. Ordinateur : texte à gauche. */
+.voile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(13 31 60 / 0) 12%, rgb(13 31 60 / 0.96) 58%);
+}
+
+@media (min-width: 1024px) {
+  .voile::after {
+    background: linear-gradient(90deg, rgb(13 31 60 / 0.95), rgb(13 31 60 / 0.84) 46%, rgb(13 31 60 / 0.08) 92%);
+  }
+}
+
+/* Changement d'onglet : le panneau arrive en douceur. */
+@media (prefers-reduced-motion: no-preference) {
+  .panneau-entre {
+    animation: panneau-entre 0.28s ease-out;
+  }
+}
+
+@keyframes panneau-entre {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+/* Menu latéral : il glisse depuis la droite. */
+.menu-lateral {
+  transition:
+    translate 0.22s ease-out,
+    overlay 0.22s allow-discrete,
+    display 0.22s allow-discrete;
+}
+
+.menu-lateral:not([open]) {
+  translate: 100% 0;
+}
+
+@starting-style {
+  .menu-lateral[open] {
+    translate: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-lateral {
+    transition: none;
   }
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BookOpen, CalendarX, FileText, ListChecks, Megaphone, PenLine } from "lucide-react";
 
-import { boutonAction } from "@/components/ui/boutons";
+import { boutonPrincipal } from "@/components/ui/boutons";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { fetchNouveautes, marquerNouveautesLues, type FilNouveautes, type Nouveaute } from "@/lib/api/nouveautes";
 import { decrireNouveaute, estNouveau, quand } from "@/lib/suivi/nouveautes";
@@ -84,27 +84,27 @@ export function FilNouveautes({ lien }: { lien?: { href: string; texte: string }
     liste.map((n, i) => <Ligne key={`${n.type}-${n.eleve_id}-${n.le}-${i}`} n={n} nouveau={estNouveau(n, luLe)} prenom={plusieurs} />);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5">
+    <section className="rounded-3xl bg-sauge p-5 sm:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-xl font-bold text-slate-900">Quoi de neuf à l’école</h2>
+        <h2 className="text-2xl font-bold">Quoi de neuf à l’école</h2>
         {luLe ? (
           <p className="text-sm text-slate-700">
             {nouvelles ? `${nouvelles} depuis la dernière visite` : "Rien depuis la dernière visite"}
           </p>
         ) : null}
       </div>
-      <ul className="mt-2 divide-y divide-slate-100">{lignes(nouveautes.slice(0, coupe))}</ul>
+      <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-4">{lignes(nouveautes.slice(0, coupe))}</ul>
       {nouveautes.length > coupe ? (
         <details>
           <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900">
             Voir plus ancien ({nouveautes.length - coupe})
           </summary>
-          <ul className="divide-y divide-slate-100">{lignes(nouveautes.slice(coupe))}</ul>
+          <ul className="divide-y divide-slate-200 rounded-2xl bg-white px-4">{lignes(nouveautes.slice(coupe))}</ul>
         </details>
       ) : null}
       {lien ? (
         <Link
-          className={`mt-3 ${boutonAction}`}
+          className={`mt-4 w-full ${boutonPrincipal}`}
           href={lien.href}
         >
           {lien.texte}

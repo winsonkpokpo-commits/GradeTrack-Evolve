@@ -98,7 +98,7 @@ describe("Cahiers", () => {
     expect(maths.getByText("Dernier quiz : 4/5")).toBeTruthy();
     expect(maths.getByRole("link", { name: "Algèbre" }).getAttribute("href")).toBe("/dashboard/carnets/c1");
 
-    fireEvent.click(maths.getByRole("button", { name: "Fermer le cahier" }));
+    fireEvent.click(maths.getByRole("button", { name: "Fermer la matière" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     const pct = await ouvrir("PCT");
     expect(pct.getByText("Pas encore de note")).toBeTruthy();

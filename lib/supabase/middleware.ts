@@ -18,7 +18,8 @@ import { COOKIE_CLASSE, DUREE_COOKIE_CLASSE, lienClasse, lireCodeClasse } from "
 
 /**
  * Rafraîchit la session Supabase et applique la protection des routes :
- *  - non connecté + route protégée (ou racine)  -> redirection /login avec motif
+ *  - non connecté + route protégée             -> redirection /login avec motif
+ *  - non connecté + racine                      -> page de présentation
  *  - connecté + /login|/inscription|/          -> redirection vers la page du rôle
  *  - connecté + page d'un autre rôle           -> redirection vers sa propre page
  *  - QR code d'une classe sans session         -> la classe est gardée pendant la connexion
@@ -126,7 +127,6 @@ export async function updateSession(request: NextRequest) {
   // 1. Utilisateur non connecté -> /login (sauf pages publiques).
   if (!user) {
     if (isPublicPath) return supabaseResponse;
-    if (pathname === "/") return redirect("/login");
     const authAttempt = request.nextUrl.searchParams.get("auth_attempt");
     // La page de connexion explique elle-même la classe scannée.
     if (classeScannee) return redirect("/login");
@@ -179,7 +179,7 @@ export async function updateSession(request: NextRequest) {
     classeEnAttente &&
     role === "eleve" &&
     !onboardingAdminEnAttente &&
-    (pathname === home || pathname === "/" || isPublicPath)
+    (pathname === home || isPublicPath)
   ) {
     const reponse = NextResponse.redirect(lienClasse(request.nextUrl.origin, classeEnAttente));
     supabaseResponse.cookies.getAll().forEach((cookie) => reponse.cookies.set(cookie));
@@ -188,7 +188,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // 2a. Racine ou page d'auth -> page d'accueil du rôle.
-  if (pathname === "/" || isPublicPath) {
+  if (isPublicPath) {
     if (onboardingAdminEnAttente) return redirect("/administration/onboarding");
     return redirect(home);
   }

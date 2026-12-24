@@ -2,11 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Building2,
-  ChevronLeft,
-  ChevronRight,
   GraduationCap,
   LogOut,
   Menu,
@@ -26,12 +24,15 @@ import {
   type LiaisonScolaire,
 } from "@/lib/api/ecole";
 import {
+  lienBarre,
   StudentNavigation,
   StudentTabBar,
   type StudentPage,
 } from "@/components/dashboard/student-navigation";
 import { useNonLus } from "@/components/messagerie/non-lus";
+import { Logo } from "@/components/ui/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
+import { boutonPrincipal } from "@/components/ui/boutons";
 import { SchoolRealtimeListener } from "@/components/realtime/school-realtime-listener";
 
 type WorkspaceShellProps = {
@@ -44,6 +45,8 @@ type WorkspaceShellProps = {
   hideSidebarNav?: boolean;
   quickActionHref?: string;
   quickActionLabel?: string;
+  /** La page montre elle-même son titre, dans une photo d’accueil. */
+  sansEntete?: boolean;
   children: ReactNode;
 };
 
@@ -99,17 +102,19 @@ export function WorkspaceShell({
   hideSidebarNav = false,
   quickActionHref,
   quickActionLabel,
+  sansEntete = false,
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname();
   const barreEleve = role === "eleve" && !hideSidebarNav && Boolean(currentStudentPage);
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
+  const ouvrirMenu = () => menu.current?.showModal();
+  const fermerMenu = () => menu.current?.close();
   const [activeLinks, setActiveLinks] = useState<LiaisonScolaire[]>([]);
   const [pendingInvites, setPendingInvites] = useState(0);
 
   useEffect(() => {
-    setMobileOpen(false);
+    menu.current?.close();
   }, [pathname]);
 
   useEffect(() => {
@@ -133,294 +138,176 @@ export function WorkspaceShell({
   const nonLus = useNonLus((role === "professeur" || role === "parent") && !hideSidebarNav);
   const secondaryLinks = getSecondaryNavLinks(role);
   const isSchoolMode = activeLinks.length > 0;
+  const accueil = role === "eleve" && !hideSidebarNav ? "/dashboard" : "/";
+  const pastilleNonLus = nonLus ? (
+    <span className="rounded-full bg-sable px-2 text-xs font-bold leading-5 text-indigo-900">
+      {nonLus} <span className="sr-only">non lu{nonLus > 1 ? "s" : ""}</span>
+    </span>
+  ) : null;
 
-  function renderSidebarContent(isMobile: boolean) {
-    const isCompact = !isMobile && collapsed;
-    return (
-      <div className="flex h-full flex-col justify-between bg-indigo-950 text-indigo-100">
-        <div className="space-y-6 p-4">
-          {/* Brand Header */}
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              href={role === "eleve" && !hideSidebarNav ? "/dashboard" : "/"}
-              className={`flex items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 ${
-                isCompact ? "mx-auto" : ""
-              }`}
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-extrabold tracking-tight text-indigo-900">
-                GT
-              </span>
-              {!isCompact ? (
-                <span className="min-w-0">
-                  <span className="block text-sm font-bold tracking-tight text-white">
-                    GradeTrack
-                  </span>
-                  <span className="block text-xs font-medium text-indigo-200">
-                    Evolve
-                  </span>
-                </span>
-              ) : null}
-            </Link>
-
-            {isMobile ? (
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Fermer le menu"
-                className="rounded-lg p-1.5 text-indigo-200 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setCollapsed((prev) => !prev)}
-                aria-label={
-                  collapsed
-                    ? "Déplier la barre latérale"
-                    : "Réduire la barre latérale"
-                }
-                className="hidden rounded-lg p-1.5 text-indigo-200 transition hover:bg-white/10 hover:text-white lg:inline-flex"
-              >
-                {collapsed ? (
-                  <ChevronRight className="h-4 w-4" />
-                ) : (
-                  <ChevronLeft className="h-4 w-4" />
-                )}
-              </button>
-            )}
-          </div>
-
-          {/* Role / Mode status pill */}
-          {!isCompact ? (
-            <div className="rounded-xl bg-white/10 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-white">
-                  {roleLabel}
-                </span>
-                {role === "eleve" && !hideSidebarNav ? (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-                      isSchoolMode
-                        ? "bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-400/30"
-                        : "bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-400/30"
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        isSchoolMode ? "bg-cyan-400" : "bg-indigo-400"
-                      }`}
-                    />
-                    {isSchoolMode ? "Mode école" : "Autonome"}
-                  </span>
-                ) : null}
-              </div>
-              {role === "eleve" && !hideSidebarNav && isSchoolMode ? (
-                <p className="mt-1.5 truncate text-xs text-indigo-100">
-                  {activeLinks[0].etablissement_nom}
-                  {activeLinks[0].classe_nom ? ` · ${activeLinks[0].classe_nom}` : ""}
-                </p>
-              ) : null}
-              {role === "eleve" && !hideSidebarNav && pendingInvites > 0 ? (
-                <Link
-                  href="/ecole"
-                  className="mt-2 flex items-center gap-1.5 rounded-lg bg-cyan-500/15 px-2.5 py-1.5 text-xs font-medium text-cyan-200 transition hover:bg-cyan-500/25"
-                >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>
-                    {pendingInvites} invitation{pendingInvites > 1 ? "s" : ""} en attente
-                  </span>
-                </Link>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* Navigation */}
-          {!hideSidebarNav ? (
-            role === "eleve" && currentStudentPage ? (
-              <StudentNavigation
-                currentPage={currentStudentPage}
-                variant="sidebar"
-                collapsed={isCompact}
-                pendingInvitationsCount={pendingInvites}
-                onNavigate={() => setMobileOpen(false)}
-              />
+  return (
+    <div className="min-h-screen bg-white text-indigo-900">
+      <header className="sticky top-2 z-20 mx-auto mt-2 w-[min(77.5rem,100%-1.5rem)] sm:top-3 sm:mt-3 sm:w-[min(77.5rem,100%-2.5rem)]">
+        <div className="flex items-center gap-2 rounded-2xl bg-white py-2 pl-3 pr-2 shadow-[0_12px_32px_-12px_rgb(13_31_60/0.35)] ring-1 ring-indigo-900/5 sm:pl-4">
+          <Link
+            className="mr-auto rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-700"
+            href={accueil}
+          >
+            <Logo />
+          </Link>
+          <div className="hidden lg:block">
+            {hideSidebarNav ? null : role === "eleve" && currentStudentPage ? (
+              <StudentNavigation currentPage={currentStudentPage} pendingInvitationsCount={pendingInvites} variant="barre" />
             ) : secondaryLinks.length > 0 ? (
               <nav aria-label="Navigation principale">
-                <ul className="space-y-1">
-                  {secondaryLinks.map(({ href, label, icon: Icon }) => {
-                    const current = pathname === href;
-                    return (
-                      <li key={href}>
-                        <Link
-                          href={href}
-                          onClick={() => setMobileOpen(false)}
-                          aria-current={current ? "page" : undefined}
-                          title={isCompact ? label : undefined}
-                          className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all ${
-                            isCompact ? "justify-center px-2" : ""
-                          } ${
-                            current
-                              ? "bg-indigo-600 font-semibold text-white shadow-sm shadow-indigo-950/50"
-                              : "font-medium text-indigo-100 hover:bg-white/10 hover:text-white"
-                          }`}
-                        >
-                          <Icon
-                            className={`h-4 w-4 shrink-0 ${
-                              current
-                                ? "text-cyan-200"
-                                : "text-indigo-200 group-hover:text-white"
-                            }`}
-                            aria-hidden="true"
-                          />
-                          {!isCompact ? <span className="truncate">{label}</span> : null}
-                          {nonLus && href.endsWith("/messages") ? (
-                            <span className="ml-auto rounded-full bg-cyan-300 px-2 py-0.5 text-xs font-bold text-slate-950">
-                              {nonLus}{" "}
-                              <span className="sr-only">non lu{nonLus > 1 ? "s" : ""}</span>
-                            </span>
-                          ) : null}
-                        </Link>
-                      </li>
-                    );
-                  })}
+                <ul className="flex gap-1">
+                  {secondaryLinks.map(({ href, label }) => (
+                    <li key={href}>
+                      <Link aria-current={pathname === href ? "page" : undefined} className={lienBarre} href={href}>
+                        {label}
+                        {href.endsWith("/messages") ? pastilleNonLus : null}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
               </nav>
-            ) : null
-          ) : null}
-        </div>
-
-        {/* Footer User & Logout */}
-        <div className="border-t border-white/15 p-4">
-          <div
-            className={`flex items-center gap-3 ${
-              isCompact ? "flex-col justify-center" : "justify-between"
-            }`}
+            ) : null}
+          </div>
+          <CommandPalette role={role} />
+          <button
+            aria-haspopup="dialog"
+            aria-label="Menu et compte"
+            className="inline-flex h-11 min-w-11 items-center justify-center rounded-xl bg-indigo-900 text-sm font-bold text-white transition-colors hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+            onClick={ouvrirMenu}
+            type="button"
           >
-            <Link
-              href="/compte"
-              className="flex min-w-0 items-center gap-2.5 rounded-lg p-1 transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
+            <Menu aria-hidden="true" className="h-5 w-5 lg:hidden" />
+            <span aria-hidden="true" className="hidden lg:inline">
+              {getInitials(userEmail)}
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <dialog
+        aria-label="Menu et compte"
+        className="modern-dialog menu-lateral my-0 ml-auto mr-0 h-dvh max-h-none w-80 max-w-[88vw] overflow-y-auto bg-indigo-950 p-0 text-white shadow-2xl"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) fermerMenu();
+        }}
+        ref={menu}
+      >
+        <div className="flex min-h-full flex-col gap-6 p-4">
+          <div className="flex items-center justify-between">
+            <Logo clair />
+            <button
+              aria-label="Fermer le menu"
+              className="grid h-11 w-11 place-items-center rounded-xl text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+              onClick={fermerMenu}
+              type="button"
             >
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white"
+              <X aria-hidden="true" className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-white/10 p-4">
+            <p className="font-bold">{roleLabel}</p>
+            {role === "eleve" && !hideSidebarNav ? (
+              <p className="mt-0.5 text-sm text-indigo-100">
+                {isSchoolMode
+                  ? `${activeLinks[0].etablissement_nom}${activeLinks[0].classe_nom ? `, ${activeLinks[0].classe_nom}` : ""}`
+                  : "Sans école pour l’instant"}
+              </p>
+            ) : null}
+            {pendingInvites > 0 ? (
+              <Link
+                className="mt-3 flex min-h-11 items-center gap-2 rounded-xl bg-sable px-3 text-sm font-bold text-indigo-900 hover:bg-white"
+                href="/ecole"
               >
+                <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" />
+                {pendingInvites} invitation{pendingInvites > 1 ? "s" : ""} en attente
+              </Link>
+            ) : null}
+          </div>
+
+          {hideSidebarNav ? null : role === "eleve" && currentStudentPage ? (
+            <StudentNavigation
+              currentPage={currentStudentPage}
+              onNavigate={fermerMenu}
+              pendingInvitationsCount={pendingInvites}
+              variant="sidebar"
+            />
+          ) : secondaryLinks.length > 0 ? (
+            <nav aria-label="Toutes les pages">
+              <ul className="space-y-1">
+                {secondaryLinks.map(({ href, label, icon: Icon }) => (
+                  <li key={href}>
+                    <Link
+                      aria-current={pathname === href ? "page" : undefined}
+                      className="flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-indigo-950"
+                      href={href}
+                      onClick={fermerMenu}
+                    >
+                      <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+                      <span className="flex-1">{label}</span>
+                      {href.endsWith("/messages") ? pastilleNonLus : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+
+          <div className="mt-auto space-y-2 border-t border-white/15 pt-4">
+            <Link
+              className="flex min-h-12 items-center gap-3 rounded-xl p-2 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+              href="/compte"
+              onClick={fermerMenu}
+            >
+              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15 text-sm font-bold">
                 {getInitials(userEmail)}
               </span>
-              {!isCompact ? (
-                <span className="min-w-0">
-                  <span className="block truncate text-xs font-semibold text-white">
-                    {userEmail ?? "Compte connecté"}
-                  </span>
-                  <span className="block truncate text-xs text-indigo-200">{roleLabel} · Mon compte</span>
-                </span>
-              ) : (
-                <span className="sr-only">Mon compte</span>
-              )}
+              <span className="min-w-0">
+                <span className="block font-bold">Mon compte</span>
+                <span className="block truncate text-sm text-indigo-100">{userEmail ?? "Compte connecté"}</span>
+              </span>
             </Link>
-
             <form action={logout}>
               <button
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/30 font-semibold hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                 type="submit"
-                title="Se déconnecter"
-                aria-label="Se déconnecter"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/25 px-2.5 text-xs font-medium text-indigo-100 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400"
               >
-                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {!isCompact ? <span className="sr-only">Se déconnecter</span> : null}
+                <LogOut aria-hidden="true" className="h-4 w-4" />
+                Se déconnecter
               </button>
             </form>
           </div>
         </div>
-      </div>
-    );
-  }
+      </dialog>
 
-  return (
-    <div className={`min-h-screen bg-slate-50 ${role === "eleve" ? "police-eleve" : ""}`}>
-      {/* Desktop Sidebar */}
-      <aside
-        className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block transition-all duration-200 ${
-          collapsed ? "lg:w-20" : "lg:w-64"
+      <main
+        className={`mx-auto w-[min(77.5rem,100%-1.5rem)] pt-6 sm:w-[min(77.5rem,100%-2.5rem)] ${
+          barreEleve ? "pb-28 lg:pb-16" : "pb-16"
         }`}
       >
-        {renderSidebarContent(false)}
-      </aside>
-
-      {/* Mobile Drawer */}
-      {mobileOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu de navigation"
-        >
-          <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="relative z-10 w-72 max-w-[85vw] shadow-2xl">
-            {renderSidebarContent(true)}
-          </aside>
-        </div>
-      ) : null}
-
-      {/* Main Column */}
-      <div
-        className={`flex min-h-screen flex-col transition-all duration-200 ${
-          collapsed ? "lg:pl-20" : "lg:pl-64"
-        }`}
-      >
-        {/* Topbar */}
-        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Ouvrir le menu de navigation"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 lg:hidden"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-              <div className="min-w-0">
-                <h1 className="text-balance text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                  {title}
-                </h1>
-                {subtitle ? (
-                  <p className="hidden truncate text-sm text-slate-700 sm:block">{subtitle}</p>
-                ) : null}
-              </div>
+        {sansEntete ? null : (
+          <div className="mb-7 mt-2 flex flex-wrap items-end justify-between gap-4 sm:mt-5">
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold leading-tight sm:text-5xl">{title}</h1>
+              {subtitle ? <p className="mt-2 max-w-prose text-pretty text-slate-700 sm:text-lg">{subtitle}</p> : null}
             </div>
-
-            <div className="flex shrink-0 items-center gap-2.5">
-              <CommandPalette role={role} />
-              {quickActionHref && quickActionLabel && !isSchoolMode ? (
-                <Link
-                  href={quickActionHref}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-indigo-700 px-3.5 text-sm font-semibold text-white transition hover:bg-indigo-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="sr-only sm:not-sr-only">{quickActionLabel}</span>
-                </Link>
-              ) : null}
-            </div>
+            {quickActionHref && quickActionLabel && !isSchoolMode ? (
+              <Link className={boutonPrincipal} href={quickActionHref}>
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                {quickActionLabel}
+              </Link>
+            ) : null}
           </div>
-        </header>
-
-        {/* Page Body */}
-        <main
-          className={`mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 ${
-            barreEleve ? "pb-28 lg:pb-6" : ""
-          }`}
-        >
-          {children}
-        </main>
-        {barreEleve && currentStudentPage ? (
-          <StudentTabBar currentPage={currentStudentPage} onMore={() => setMobileOpen(true)} />
-        ) : null}
-        <SchoolRealtimeListener enabled={role === "eleve" && !hideSidebarNav} />
-      </div>
+        )}
+        {children}
+      </main>
+      {barreEleve && currentStudentPage ? <StudentTabBar currentPage={currentStudentPage} onMore={ouvrirMenu} /> : null}
+      <SchoolRealtimeListener enabled={role === "eleve" && !hideSidebarNav} />
     </div>
   );
 }

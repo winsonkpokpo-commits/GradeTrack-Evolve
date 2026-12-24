@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react";
+import { CheckCircle2, Layers, NotebookPen, RotateCcw } from "lucide-react";
 
 import { petitNeutre } from "@/components/ui/boutons";
 import { fetchRevisions, reviserFiche, type FicheAReviser, type ResultatRevision } from "@/lib/api/etude";
@@ -205,22 +205,9 @@ export function RevisionsDuJourCard() {
     return (
       <div>
         {statut}
-        <div
-          aria-busy="true"
-          aria-hidden="true"
-          className="skeleton flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4"
-          inert
-        >
-          <span className="skeleton-bloc grid h-11 w-11 shrink-0 place-items-center rounded-xl">
-            <Layers aria-hidden="true" className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1 space-y-1 text-sm">
-            <p className="font-semibold">Révisions du jour</p>
-            <p>Quelques minutes suffisent.</p>
-          </span>
-          <span className="skeleton-bloc hidden rounded-full px-4 py-2 text-sm font-semibold sm:inline-flex">
-            Réviser
-          </span>
+        <div aria-busy="true" aria-hidden="true" className="mt-3 space-y-5 motion-safe:animate-pulse" inert>
+          <span className="block h-7 w-64 max-w-full rounded-lg bg-white/25" />
+          <span className="block h-12 w-48 rounded-xl bg-white/25" />
         </div>
       </div>
     );
@@ -230,44 +217,18 @@ export function RevisionsDuJourCard() {
   return (
     <div>
       {statut}
-      <Link
-        className={`group flex items-center gap-4 rounded-2xl border p-4 text-sm transition ${
-          aReviser
-            ? "border-indigo-800 bg-indigo-800 text-white hover:bg-indigo-900"
-            : "border-slate-200 bg-white text-slate-800 hover:border-slate-300"
-        }`}
-        href={aReviser ? "/dashboard/revisions" : "/dashboard/carnets"}
-      >
-        <span
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
-            aReviser ? "bg-white text-indigo-800" : "bg-emerald-100 text-emerald-700"
-          }`}
-        >
-          {aReviser ? (
-            <Layers aria-hidden="true" className="h-5 w-5" />
-          ) : (
-            <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
-          )}
+      <Link className="group mt-3 block rounded-xl" href={aReviser ? "/dashboard/revisions" : "/dashboard/carnets"}>
+        <strong className="block text-xl font-bold leading-snug">
+          {aReviser ? `${etat} fiche${etat > 1 ? "s" : ""} à réviser aujourd’hui` : "Rien à réviser aujourd’hui"}
+        </strong>
+        <span className="mt-1 block max-w-[40ch] text-pretty text-indigo-50">
+          {aReviser
+            ? "Quelques minutes suffisent."
+            : "Ajoutez un cours dans un carnet : les fiches se préparent toutes seules."}
         </span>
-        <span className="min-w-0 flex-1 space-y-0.5">
-          <strong className="block text-lg font-bold leading-tight">
-            {aReviser
-              ? `${etat} fiche${etat > 1 ? "s" : ""} à réviser aujourd’hui`
-              : "Rien à réviser aujourd’hui"}
-          </strong>
-          <span className={`block ${aReviser ? "text-indigo-100" : "text-slate-600"}`}>
-            {aReviser
-              ? "Quelques minutes suffisent pour garder vos cours en tête."
-              : "Ajoutez un cours dans un carnet : l’IA prépare les fiches pour vous."}
-          </span>
-        </span>
-        <span
-          className={`hidden shrink-0 items-center gap-1 rounded-xl px-4 py-2 font-semibold sm:inline-flex ${
-            aReviser ? "bg-white text-indigo-800" : "bg-slate-100 text-slate-800 group-hover:bg-slate-200"
-          }`}
-        >
-          {aReviser ? "Réviser" : "Mes carnets"}
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        <span className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 font-bold text-indigo-900 transition-colors group-hover:bg-sauge">
+          {aReviser ? <Layers aria-hidden="true" className="h-5 w-5" /> : <NotebookPen aria-hidden="true" className="h-5 w-5" />}
+          {aReviser ? "Réviser maintenant" : "Ouvrir mes carnets"}
         </span>
       </Link>
     </div>

@@ -46,6 +46,7 @@ export const PROTECTED_PATH_PREFIXES = [
 
 /** Chemins publics accessibles sans session. */
 export const PUBLIC_PATHS = [
+  "/",
   "/login",
   "/inscription",
   "/auth/google",

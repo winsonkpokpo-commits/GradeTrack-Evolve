@@ -369,7 +369,7 @@ export function SchoolConsentPanel({ mode }: SchoolConsentPanelProps) {
               <button
                 type="submit"
                 disabled={enregistrement}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:cursor-wait disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60"
               >
                 {enregistrement ? "Envoi en cours…" : "Envoyer l’invitation"}
               </button>

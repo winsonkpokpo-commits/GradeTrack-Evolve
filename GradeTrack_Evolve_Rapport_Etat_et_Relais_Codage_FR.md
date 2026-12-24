@@ -29,7 +29,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Audit RLS du 22 décembre 2026** : sept politiques hors dépôt trouvées sur `classe` (`classe_owned_*`) et `parent` (`parent_insert/update/delete`, que `0020` devait supprimer) ; `0033` les retire.
 
-**Suppression de compte (`0034`)** : page `/compte` (lien « Mon compte » sous l’adresse e-mail, dans la barre latérale). Décisions de l’utilisateur : réservée aux comptes élève et parent (professeurs et admins passent par l’établissement), tout est supprimé y compris les notes saisies par un professeur, suppression immédiate après avoir tapé `SUPPRIMER`. La fonction `supprimer_mon_compte` vide d’abord les tables liées sans cascade, puis supprime le profil `public.utilisateur` et l’identifiant `auth.users` (pas de clé étrangère entre les deux).
+**Suppression de compte (`0034`)** : page `/compte` (lien « Mon compte » sous l’adresse e-mail, dans le menu ouvert par le bouton en haut à droite). Décisions de l’utilisateur : réservée aux comptes élève et parent (professeurs et admins passent par l’établissement), tout est supprimé y compris les notes saisies par un professeur, suppression immédiate après avoir tapé `SUPPRIMER`. La fonction `supprimer_mon_compte` vide d’abord les tables liées sans cascade, puis supprime le profil `public.utilisateur` et l’identifiant `auth.users` (pas de clé étrangère entre les deux).
 
 **Tests de charge** : cible fixée par l’utilisateur, environ 50 élèves simultanés. Script en lecture seule `npm run charge` (`scripts/charge/charge.mjs`) : parcours réaliste des pages élève avec pauses de lecture, sans écriture ni appel IA ; objectif p95 ≤ 1,5 s et moins de 1 % d’erreurs. Compte élève de test sans mot de passe à retenir : `npm run charge:preparer` tire une adresse `@gradetrack.test` (aucun e-mail envoyé) et un mot de passe, écrits dans `.env.charge.local` (ignoré par Git), et génère `scripts/charge/compte_charge.local.sql` (ignoré par Git, empreinte bcrypt seulement) qui crée le compte et des données fictives réalistes ; l’utilisateur l’exécute une fois dans Supabase. `npm run charge:nettoyer` supprime ensuite le compte par la suppression de compte de l’application.
 
@@ -85,10 +85,17 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Accueil élève** : `components/dashboard/accueil-eleve.tsx`. Ordre : travail du jour, moyenne, cahiers, évolution, conseils, parents.
 - `cahiers.tsx` : un cahier de la couleur de la matière, la moyenne sur l’étiquette. Ouvert, il réunit les notes, l’objectif, les fiches et les carnets (`SuiviMatiere`). Il remplace les anciennes listes « Maîtrise » et « Moyennes par matière ».
-- `regle.tsx` : la moyenne et l’objectif sur une règle de 0 à 20. Police Lexend pour l’espace élève seulement (`app/layout.tsx`, classe `police-eleve`).
+- `regle.tsx` : la moyenne et l’objectif sur une règle de 0 à 20. (Remplacé depuis, voir « Nouveau style » ci-dessous.)
+
+**Nouveau style (24 décembre 2026)**, choisi par l’utilisateur sur maquette (« essai 3 »), étape 1 sur 3 :
+- `tailwind.config.ts` : l’échelle `indigo` devient le bleu nuit de GradeTrack ; fonds doux `sauge`, `sable`, `terre`. Polices Figtree (texte) et Bricolage Grotesque (titres, `font-titre`).
+- `app/page.tsx` : page de présentation publique (`/` est dans `PUBLIC_PATHS`) ; une personne connectée va toujours vers son espace.
+- `components/layout/workspace-shell.tsx` : menu en haut pour tous les rôles, menu latéral en `<dialog>`. `components/ui/photo.tsx` : photo sous voile. Photos et licences dans `public/photos/CREDITS.txt`.
+- Espace élève : photo d’accueil et moyenne côte à côte, matières en photos (`cahiers.tsx`).
+- À faire : étape 2, contenu des espaces parent, professeur et direction ; étape 3, supervision. Ne pas écrire « Bénin » dans les textes de l’interface.
 
 **Reste à faire** :
-1. Lenteur des pages : corrections écrites et testées (contrôle local du jeton, connexions gardées ouvertes vers Supabase, fonctions Vercel à Francfort, lectures simultanées partagées, écrans d’attente, réveil de l’API dès la page de connexion). Reste à déployer, puis à mesurer en ligne. Facultatif : `supabase/ops/garder_api_eveillee.sql` empêche l’API gratuite de s’endormir en journée ; ce script n’a pas été testé.
+1. Lenteur des pages : corrections écrites et testées (contrôle local du jeton, connexions gardées ouvertes vers Supabase, fonctions Vercel à Francfort, lectures simultanées partagées, écrans d’attente, réveil de l’API dès la page de connexion). Sur `main` (`505cb82`) ; reste à déployer Render, puis à mesurer en ligne. Facultatif : `supabase/ops/garder_api_eveillee.sql` empêche l’API gratuite de s’endormir en journée ; ce script n’a pas été testé.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.
 3. Nettoyage des comptes de test en ligne, par « Mon compte ».
 4. Professeur et parent : suites possibles (alertes au parent, commentaires du professeur, export des moyennes).

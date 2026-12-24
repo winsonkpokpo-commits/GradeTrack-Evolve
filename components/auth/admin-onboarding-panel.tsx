@@ -339,7 +339,7 @@ export function AdminOnboardingPanel() {
           <button
             type="submit"
             disabled={envoi}
-            className="min-h-11 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+            className="min-h-11 rounded-xl bg-indigo-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
           >
             {envoi ? "Création…" : "Créer l’établissement"}
           </button>
@@ -422,7 +422,7 @@ export function AdminOnboardingPanel() {
               <button
                 type="submit"
                 disabled={envoi}
-                className="min-h-11 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+                className="min-h-11 rounded-xl bg-indigo-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
               >
                 Envoyer la demande d’accès
               </button>

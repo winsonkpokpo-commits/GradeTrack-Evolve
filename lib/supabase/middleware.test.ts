@@ -63,7 +63,7 @@ describe("updateSession site root", () => {
     expect(mocks.getClaims).not.toHaveBeenCalled();
   });
 
-  it("sends an anonymous visitor of the root to /login without an error", async () => {
+  it("shows the public home page to an anonymous visitor of the root", async () => {
     mocks.getClaims.mockResolvedValue({
       data: null,
       error: new AuthSessionMissingError(),
@@ -72,10 +72,9 @@ describe("updateSession site root", () => {
     const response = await updateSession(
       new NextRequest("https://grade-track-evolve.vercel.app/"),
     );
-    const location = redirectUrl(response);
 
-    expect(location.pathname).toBe("/login");
-    expect(location.search).toBe("");
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.status).toBe(200);
   });
 
   it("treats a missing session on a protected page as a plain sign-in request", async () => {

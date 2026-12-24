@@ -6,12 +6,12 @@ import { AlarmClock, Check, CheckCircle2, PartyPopper, Undo2 } from "lucide-reac
 
 import { ApercuLien } from "@/components/ui/apercu-lien";
 import { boutonAction, petitNeutre } from "@/components/ui/boutons";
-import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
+import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { cocherTravail, fetchMonCahier, type DocumentFamille, type MonCahier as Donnees, type Travail } from "@/lib/api/cahier";
 import { jourLong } from "@/lib/classe/appel";
 import { ajouterAuCarnet, echeance, parEcheance, travauxUtiles } from "@/lib/classe/cahier";
 
-const carte = "rounded-2xl border border-slate-200 bg-white p-5";
+const carte = "rounded-3xl bg-indigo-50 p-5 sm:p-7";
 const resume = "min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900";
 const bouton =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
@@ -87,11 +87,11 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
   return (
     <section className={carte}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 className="text-xl font-bold text-slate-900 focus:outline-none" ref={titre} tabIndex={-1}>
+        <h2 className="text-2xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
           Travail à faire
         </h2>
         {aFaire.length ? (
-          <span className="rounded-full bg-indigo-100 px-3 py-1 text-sm font-semibold text-indigo-900">
+          <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-indigo-900">
             {aFaire.length} à faire
           </span>
         ) : null}
@@ -141,7 +141,7 @@ export function MonCahier({ eleveId, complet = false }: { eleveId?: string; comp
           <summary className={resume}>Déjà fait ({faits.length})</summary>
           <ul className="grid gap-2 sm:grid-cols-2">
             {faits.map((t) => (
-              <li className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 text-sm" key={t.id}>
+              <li className="flex items-center gap-3 rounded-2xl bg-white p-3 text-sm" key={t.id}>
                 <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-700" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-slate-900">{t.matiere}</span>
@@ -210,8 +210,8 @@ function EnTeteJour({ cle }: { cle: string }) {
   const mot = echeance(cle).replace(/^pour /, "");
   return (
     <h3 className="flex items-center gap-3 text-sm font-semibold text-slate-900">
-      <span aria-hidden="true" className="w-12 overflow-hidden rounded-xl border border-slate-300 text-center">
-        <span className="block bg-slate-950 text-xs leading-4 text-white">
+      <span aria-hidden="true" className="w-12 overflow-hidden rounded-xl border border-indigo-900 bg-white text-center">
+        <span className="block bg-indigo-900 text-xs leading-4 text-white">
           {date.toLocaleDateString("fr-FR", { month: "short" })}
         </span>
         <span className="block text-lg leading-7">{date.getDate()}</span>
@@ -223,7 +223,7 @@ function EnTeteJour({ cle }: { cle: string }) {
 
 function Carte({ travail: t, coche, onCocher }: { travail: Travail; coche: boolean; onCocher?: () => void }) {
   return (
-    <div className={`flex items-center gap-3 rounded-xl p-3 ${styleMatiere(t.matiere).doux}`}>
+    <div className={"flex items-center gap-3 rounded-2xl bg-white p-3"}>
       <PastilleMatiere nom={t.matiere} />
       <span className="min-w-0 flex-1 text-sm">
         <span className="block font-semibold text-slate-900">{t.matiere}</span>
@@ -266,7 +266,7 @@ function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pou
   }
 
   return (
-    <li className={`space-y-2 rounded-xl p-3 text-sm ${styleMatiere(document.matiere).doux}`}>
+    <li className="space-y-2 rounded-2xl bg-white p-3 text-sm">
       <div className="flex items-center gap-3">
         <PastilleMatiere nom={document.matiere} />
         <p className="min-w-0 break-words">

@@ -5,6 +5,7 @@ import {
   CalendarClock,
   FileSpreadsheet,
   GraduationCap,
+  House,
   Layers,
   Menu,
   NotebookPen,
@@ -21,8 +22,7 @@ export type StudentPage =
 
 type StudentNavigationProps = {
   currentPage: StudentPage;
-  variant?: "pills" | "sidebar";
-  collapsed?: boolean;
+  variant?: "pills" | "sidebar" | "barre";
   pendingInvitationsCount?: number;
   onNavigate?: () => void;
 };
@@ -30,30 +30,56 @@ type StudentNavigationProps = {
 const links: {
   href: string;
   label: string;
+  court: string;
   page: StudentPage;
   icon: typeof BarChart3;
 }[] = [
-  { href: "/dashboard", label: "Ma progression", page: "progression", icon: BarChart3 },
-  { href: "/dashboard/notes", label: "Mes notes", page: "notes", icon: FileSpreadsheet },
+  { href: "/dashboard", label: "Ma progression", court: "Accueil", page: "progression", icon: BarChart3 },
+  { href: "/dashboard/notes", label: "Mes notes", court: "Notes", page: "notes", icon: FileSpreadsheet },
   {
     href: "/dashboard/planification",
-    label: "Planification",
+    label: "Planification", court: "Planning",
     page: "planification",
     icon: CalendarClock,
   },
-  { href: "/dashboard/ressources", label: "Ressources", page: "ressources", icon: BookOpen },
-  { href: "/dashboard/carnets", label: "Mes carnets", page: "carnets", icon: NotebookPen },
-  { href: "/dashboard/revisions", label: "Révisions", page: "revisions", icon: Layers },
-  { href: "/ecole", label: "Mon école", page: "school", icon: GraduationCap },
+  { href: "/dashboard/ressources", label: "Ressources", court: "Ressources", page: "ressources", icon: BookOpen },
+  { href: "/dashboard/carnets", label: "Mes carnets", court: "Carnets", page: "carnets", icon: NotebookPen },
+  { href: "/dashboard/revisions", label: "Révisions", court: "Révisions", page: "revisions", icon: Layers },
+  { href: "/ecole", label: "Mon école", court: "École", page: "school", icon: GraduationCap },
 ];
+
+/** Lien du menu du haut, le même pour tous les rôles. */
+export const lienBarre =
+  "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 font-medium text-slate-800 transition-colors hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-700 aria-[current=page]:bg-sauge/60 aria-[current=page]:font-bold aria-[current=page]:text-sauge-fonce";
 
 export function StudentNavigation({
   currentPage,
   variant = "pills",
-  collapsed = false,
   pendingInvitationsCount = 0,
   onNavigate,
 }: StudentNavigationProps) {
+  if (variant === "barre") {
+    return (
+      <nav aria-label="Navigation de l’espace élève">
+        <ul className="flex gap-0.5 xl:gap-1">
+          {links.map(({ href, court, page }) => (
+            <li key={page}>
+              <Link href={href} aria-current={page === currentPage ? "page" : undefined} className={lienBarre}>
+                {court}
+                {page === "school" && pendingInvitationsCount > 0 ? (
+                  <span className="rounded-full bg-sable px-1.5 text-xs font-bold leading-5 text-indigo-900">
+                    {pendingInvitationsCount}
+                    <span className="sr-only"> invitation{pendingInvitationsCount > 1 ? "s" : ""} en attente</span>
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
+  }
+
   if (variant === "sidebar") {
     return (
       <nav aria-label="Navigation de l’espace élève">
@@ -66,10 +92,7 @@ export function StudentNavigation({
                   href={href}
                   onClick={onNavigate}
                   aria-current={current ? "page" : undefined}
-                  title={collapsed ? label : undefined}
                   className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
-                    collapsed ? "justify-center px-2" : ""
-                  } ${
                     current
                       ? "bg-white font-semibold text-indigo-950"
                       : "font-medium text-indigo-100 hover:bg-white/10 hover:text-white"
@@ -81,11 +104,9 @@ export function StudentNavigation({
                     }`}
                     aria-hidden="true"
                   />
-                  {!collapsed ? (
-                    <span className="flex-1 truncate">{label}</span>
-                  ) : null}
-                  {!collapsed && page === "school" && pendingInvitationsCount > 0 ? (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-cyan-400/20 px-1.5 text-xs font-bold text-cyan-200 ring-1 ring-cyan-400/40">
+                  <span className="flex-1 truncate">{label}</span>
+                  {page === "school" && pendingInvitationsCount > 0 ? (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sable px-1.5 text-xs font-bold text-indigo-900">
                       {pendingInvitationsCount}
                     </span>
                   ) : null}
@@ -127,7 +148,7 @@ export function StudentNavigation({
 }
 
 const raccourcis: { href: string; label: string; page: StudentPage; icon: typeof BarChart3 }[] = [
-  { href: "/dashboard", label: "Progression", page: "progression", icon: BarChart3 },
+  { href: "/dashboard", label: "Accueil", page: "progression", icon: House },
   { href: "/dashboard/carnets", label: "Carnets", page: "carnets", icon: NotebookPen },
   { href: "/dashboard/revisions", label: "Révisions", page: "revisions", icon: Layers },
   { href: "/dashboard/notes", label: "Notes", page: "notes", icon: FileSpreadsheet },
@@ -137,7 +158,7 @@ const raccourcis: { href: string; label: string; page: StudentPage; icon: typeof
 export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPage; onMore: () => void }) {
   const ailleurs = !raccourcis.some((r) => r.page === currentPage);
   const element =
-    "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 pb-1 pt-1.5 text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-700";
+    "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 pb-1 pt-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-700";
   return (
     <nav
       aria-label="Raccourcis de l’espace élève"
@@ -151,7 +172,7 @@ export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPag
               <Link
                 aria-current={courant ? "page" : undefined}
                 className={`${element} ${
-                  courant ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-700 hover:text-slate-900"
+                  courant ? "border-sauge-fonce text-sauge-fonce" : "border-transparent text-slate-700 hover:text-slate-900"
                 }`}
                 href={href}
               >
@@ -163,7 +184,7 @@ export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPag
         })}
         <li className="flex flex-1">
           <button
-            className={`${element} ${ailleurs ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-700 hover:text-slate-900"}`}
+            className={`${element} ${ailleurs ? "border-sauge-fonce text-sauge-fonce" : "border-transparent text-slate-700 hover:text-slate-900"}`}
             onClick={onMore}
             type="button"
           >

@@ -70,7 +70,7 @@ describe("StudentTabBar", () => {
 
     expect(within(barre).getByRole("link", { name: "Carnets" })).toHaveAttribute("aria-current", "page");
     expect(within(barre).getByRole("link", { name: "Révisions" })).toHaveAttribute("href", "/dashboard/revisions");
-    expect(within(barre).getByRole("link", { name: "Progression" })).not.toHaveAttribute("aria-current");
+    expect(within(barre).getByRole("link", { name: "Accueil" })).not.toHaveAttribute("aria-current");
     fireEvent.click(within(barre).getByRole("button", { name: "Plus" }));
     expect(onMore).toHaveBeenCalledTimes(1);
   });
