@@ -124,13 +124,13 @@ export async function fetchBulletins(classeId: string, trimestreId: string): Pro
 }
 
 /** Texte vide : retour à l'appréciation automatique. */
-export async function enregistrerAppreciation(
+export async function enregistrerAppreciations(
   classeId: string,
   trimestreId: string,
   matiereId: string,
-  ligne: { inscription_id: string; texte: string },
+  lignes: { inscription_id: string; texte: string }[],
 ): Promise<void> {
-  await put(`${chemin(classeId, trimestreId)}/appreciations/${encodeURIComponent(matiereId)}`, { lignes: [ligne] });
+  await put(`${chemin(classeId, trimestreId)}/appreciations/${encodeURIComponent(matiereId)}`, { lignes });
 }
 
 /** Chaque ligne remplace toute la saisie du conseil pour l'élève. */

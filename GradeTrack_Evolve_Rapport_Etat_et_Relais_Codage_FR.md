@@ -100,6 +100,11 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 - Autres pages, même style : Notes, Planning (plans d’abord, formulaires repliés), Ressources, Carnets et un carnet, Révisions, École, Compte, Messages, « Inviter des élèves », et les rubriques Quiz, Télécharger et Annonces.
 - Ne pas écrire « Bénin » dans les textes de l’interface.
 
+**Aide aux appréciations (E6)**, sans migration ni IA (les notes ne partent pas chez un fournisseur) : `lib/classe/appreciations.ts` propose des phrases par règles.
+- Par matière : niveau (mêmes bornes que `appreciation_auto`), évolution depuis la période précédente (1,5 point), composition comparée aux devoirs (3 points), notes irrégulières (6 points). Un zéro peut être une absence : aucune comparaison. Phrases à part pour la conduite. Jamais d’accord avec l’élève, dont le genre est inconnu.
+- Conseil : niveau, évolution, points forts, matières à renforcer.
+- `bulletins-panel.tsx` : « Proposer pour N élèves » prépare, sans rien enregistrer ; le professeur garde, corrige, change ou retire. Une moyenne provisoire n’est pas préparée d’office.
+
 **Reste à faire** :
 1. Lenteur des pages : corrections écrites et testées (contrôle local du jeton, connexions gardées ouvertes vers Supabase, fonctions Vercel à Francfort, lectures simultanées partagées, écrans d’attente, réveil de l’API dès la page de connexion). Sur `main` (`505cb82`) ; Render déployé. Mesuré en ligne le 24 décembre 2026 : API réveillée environ 0,65 s, premier réveil 5,5 s, accueil 0,65 à 1,3 s, connexion 0,6 à 1,2 s. Facultatif : `supabase/ops/garder_api_eveillee.sql` empêche l’API gratuite de s’endormir en journée ; ce script n’a pas été testé.
 2. Lancer le test de charge contre l’API déployée (le compte de test attend l’exécution de `scripts/charge/compte_charge.local.sql`) et dimensionner l’hébergement du pilote.

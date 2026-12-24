@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { AlertTriangle, Lock, Printer, Send } from "lucide-react";
+import { AlertTriangle, Check, Lightbulb, Lock, Printer, RefreshCw, Send, TrendingDown, TrendingUp, Undo2 } from "lucide-react";
 
 import { DialogueBulletins, type BulletinIllustre } from "@/components/school/bulletin-imprimable";
 import {
   cloturerPeriode,
-  enregistrerAppreciation,
+  enregistrerAppreciations,
   enregistrerConseil,
   fetchBulletins,
   publierBulletins,
@@ -15,10 +15,13 @@ import {
   type BulletinEleve,
   type BulletinsClasse,
   type ConseilEleve,
+  type LigneBulletin,
 } from "@/lib/api/bulletins";
 import type { TrimestreClasse } from "@/lib/api/ecole";
 import { fetchFichesClasse } from "@/lib/api/fiches";
 import { fetchMoyennesClasse, type AnomalieMoyenne } from "@/lib/api/moyennes";
+import { boutonAction, boutonPrincipal, petitAction, petitNeutre } from "@/components/ui/boutons";
+import { appreciationAuto, evolution, proposerConseil, proposerMatiere } from "@/lib/classe/appreciations";
 import { DECISIONS, DISTINCTIONS, nomBulletin, SANCTIONS } from "@/lib/classe/bulletin";
 import { afficherMoyenne, afficherRang, decrireAnomalie, periodeEnCours, sousLeSeuil } from "@/lib/classe/moyennes";
 
@@ -104,6 +107,7 @@ export function BulletinsPanel({
         key={trimestreId}
         lectureSeule={lectureSeule}
         onSaisir={onSaisir}
+        precedenteId={parDate[parDate.findIndex((t) => t.id === trimestreId) - 1]?.id ?? null}
         trimestreId={trimestreId}
       />
     </div>
@@ -115,11 +119,13 @@ type Dialogue = "cloture" | "reouverture" | "publication" | "retrait";
 function Periode({
   classeId,
   trimestreId,
+  precedenteId,
   lectureSeule,
   onSaisir,
 }: {
   classeId: string;
   trimestreId: string;
+  precedenteId: string | null;
   lectureSeule: boolean;
   onSaisir?: () => void;
 }) {
@@ -320,7 +326,7 @@ function Periode({
 
       <section className={carte}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-slate-900" id={`bulletins-${trimestreId}`}>
+          <h3 className="text-2xl font-bold" id={`bulletins-${trimestreId}`}>
             Élèves et conseil de classe
           </h3>
           {modifiable && droits.conseil && proposes.length > 0 ? (
@@ -384,7 +390,7 @@ function Periode({
                       {donnees.derniere ? (
                         <td data-label="Année">
                           {afficherMoyenne(c.annuelle?.moyenne)}
-                          {c.decision ? ` · ${DECISIONS[c.decision]}` : ""}
+                          {c.decision ? `, ${DECISIONS[c.decision]}` : ""}
                         </td>
                       ) : null}
                       <td data-label="Bulletin">
@@ -424,12 +430,12 @@ function Periode({
           classeId={classeId}
           eleves={eleves}
           matieres={mesMatieres}
-          onEnregistree={(inscription, matiere, texte) =>
+          onEnregistrees={(matiere, textes) =>
             setDonnees((avant) =>
               avant && {
                 ...avant,
                 eleves: avant.eleves.map((e) =>
-                  e.inscription_id !== inscription
+                  !textes.has(e.inscription_id)
                     ? e
                     : {
                         ...e,
@@ -437,7 +443,11 @@ function Periode({
                           ...e.contenu,
                           matieres: e.contenu.matieres.map((m) =>
                             m.matiere_id === matiere
-                              ? { ...m, appreciation_saisie: texte || null, appreciation: texte || null }
+                              ? {
+                                  ...m,
+                                  appreciation_saisie: textes.get(e.inscription_id) || null,
+                                  appreciation: textes.get(e.inscription_id) || appreciationAuto(m.moyenne),
+                                }
                               : m,
                           ),
                         },
@@ -446,6 +456,7 @@ function Periode({
               },
             )
           }
+          precedenteId={precedenteId}
           trimestreId={trimestreId}
         />
       ) : null}
@@ -656,6 +667,15 @@ function Conseil({
   const id = useId();
   const c = eleve.contenu;
   const annuelle = c.annuelle?.moyenne ?? null;
+  const texteConseil = useRef<HTMLTextAreaElement>(null);
+  const propositions = proposerConseil(c, eleve.inscription_id);
+  const [idee, setIdee] = useState(-1);
+
+  function proposer() {
+    const suivante = (idee + 1) % propositions.length;
+    if (texteConseil.current) texteConseil.current.value = propositions[suivante];
+    setIdee(suivante);
+  }
 
   function soumettre(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -679,8 +699,8 @@ function Conseil({
   return (
     <Modale onFermer={onFermer} titre={nomBulletin(c)}>
       <p className="mt-1 text-sm tabular-nums text-slate-700">
-        Moyenne {afficherMoyenne(c.moyenne)} · rang {afficherRang(c.rang, c.ex_aequo)}
-        {annuelle !== null ? ` · année ${afficherMoyenne(annuelle)}` : ""}
+        Moyenne {afficherMoyenne(c.moyenne)}, rang {afficherRang(c.rang, c.ex_aequo)}
+        {annuelle !== null ? `, année ${afficherMoyenne(annuelle)}` : ""}
       </p>
       <form className="mt-4 space-y-4" onSubmit={soumettre}>
         <Choix
@@ -741,8 +761,24 @@ function Conseil({
             id={`${id}-appreciation`}
             maxLength={400}
             name="appreciation"
-            rows={3}
+            ref={texteConseil}
+            rows={4}
           />
+          {propositions.length > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <button className={petitAction} onClick={proposer} type="button">
+                {idee < 0 ? (
+                  <Lightbulb aria-hidden="true" className="h-4 w-4" />
+                ) : (
+                  <RefreshCw aria-hidden="true" className="h-4 w-4" />
+                )}
+                {idee < 0 ? "Proposer une phrase" : "Autre idée"}
+              </button>
+              <p className="text-sm text-slate-700" role="status">
+                {idee < 0 ? "" : "Phrase proposée : relisez-la avant d’enregistrer."}
+              </p>
+            </div>
+          ) : null}
         </div>
         {erreur ? (
           <p className="text-sm font-medium text-rose-800" role="alert">
@@ -770,34 +806,184 @@ function Conseil({
 function Appreciations({
   classeId,
   trimestreId,
+  precedenteId,
   eleves,
   matieres,
-  onEnregistree,
+  onEnregistrees,
 }: {
   classeId: string;
   trimestreId: string;
+  precedenteId: string | null;
   eleves: BulletinEleve[];
   matieres: { matiere_id: string; nom: string }[];
-  onEnregistree: (inscription: string, matiere: string, texte: string) => void;
+  /** Textes enregistrés, par inscription. */
+  onEnregistrees: (matiere: string, textes: Map<string, string>) => void;
 }) {
   const id = useId();
   const [matiereId, setMatiereId] = useState(matieres[0].matiere_id);
+  /** Propositions pas encore enregistrées : « matière-inscription » → numéro de la phrase. */
+  const [brouillons, setBrouillons] = useState<Record<string, number>>({});
+  const [precedentes, setPrecedentes] = useState<Map<string, number | null>>(new Map());
+  const [envoi, setEnvoi] = useState(false);
+  const [statut, setStatut] = useState<{ texte: string; echec: boolean } | null>(null);
+
+  // Moyennes de la période d'avant, pour dire « en progrès » ou « en baisse ». Sans elles, on propose quand même.
+  useEffect(() => {
+    if (!precedenteId) return;
+    let actif = true;
+    fetchBulletins(classeId, precedenteId)
+      .then((lus) => {
+        if (!actif) return;
+        setPrecedentes(
+          new Map(
+            lus.eleves.flatMap((e) =>
+              e.contenu.matieres.map((m) => [`${m.matiere_id}-${e.inscription_id}`, m.moyenne] as const),
+            ),
+          ),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      actif = false;
+    };
+  }, [classeId, precedenteId]);
+
+  const cle = (inscription: string) => `${matiereId}-${inscription}`;
+  const lignes = eleves.flatMap((eleve) => {
+    const ligne = eleve.contenu.matieres.find((m) => m.matiere_id === matiereId);
+    if (!ligne) return [];
+    const precedente = precedentes.get(cle(eleve.inscription_id));
+    const phrases = proposerMatiere(ligne, {
+      cle: eleve.inscription_id,
+      precedente,
+      calendrier: eleve.contenu.periode.calendrier,
+    });
+    const numero = brouillons[cle(eleve.inscription_id)];
+    return [
+      {
+        eleve,
+        ligne,
+        phrases,
+        ecart: evolution(ligne.moyenne, precedente),
+        brouillon: numero === undefined || !phrases.length ? null : phrases[numero % phrases.length],
+      },
+    ];
+  });
+  // Une moyenne provisoire changera : on ne prépare pas sa phrase d'office.
+  const aPreparer = lignes.filter(
+    (l) => !l.ligne.appreciation_saisie && l.brouillon === null && l.ligne.etat === "complete" && l.phrases.length > 0,
+  );
+  const provisoires = lignes.filter((l) => !l.ligne.appreciation_saisie && l.ligne.etat === "provisoire").length;
+  const enAttente = lignes.filter((l) => l.brouillon !== null);
+
+  function retirerBrouillons(inscriptions: string[]) {
+    const cles = new Set(inscriptions.map(cle));
+    setBrouillons((avant) => Object.fromEntries(Object.entries(avant).filter(([k]) => !cles.has(k))));
+  }
+
+  async function enregistrer(textes: Map<string, string>) {
+    await enregistrerAppreciations(
+      classeId,
+      trimestreId,
+      matiereId,
+      [...textes].map(([inscription_id, texte]) => ({ inscription_id, texte })),
+    );
+    onEnregistrees(matiereId, textes);
+  }
+
+  async function garderTout() {
+    setEnvoi(true);
+    setStatut(null);
+    const textes = new Map(enAttente.map((l) => [l.eleve.inscription_id, l.brouillon!]));
+    let gardees = textes.size;
+    try {
+      try {
+        await enregistrer(textes);
+        retirerBrouillons([...textes.keys()]);
+      } catch (cause) {
+        // Un seul élève parti ferait refuser toute la classe : on reprend alors un par un.
+        if (!message(cause).includes("eleve_hors_classe")) throw cause;
+        for (const [inscription, texte] of textes) {
+          try {
+            await enregistrer(new Map([[inscription, texte]]));
+          } catch (seul) {
+            if (!message(seul).includes("eleve_hors_classe")) throw seul;
+            gardees -= 1;
+          }
+          retirerBrouillons([inscription]);
+        }
+      }
+      const partis = textes.size - gardees;
+      setStatut({
+        texte:
+          `${gardees} appréciation${gardees > 1 ? "s enregistrées" : " enregistrée"}.` +
+          (partis ? ` ${partis} élève${partis > 1 ? "s ne sont" : " n’est"} plus dans la classe.` : ""),
+        echec: false,
+      });
+    } catch (cause) {
+      setStatut({ texte: `Non enregistré : ${message(cause)}`, echec: true });
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
   return (
-    <section className={carte}>
-      <h3 className="text-sm font-semibold text-slate-900">Appréciations</h3>
-      <p className="mt-1 max-w-prose text-sm text-slate-700">
-        Un champ vide garde l’appréciation automatique, tirée de la moyenne. Votre texte s’enregistre dès que vous
-        quittez le champ.
+    <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h3 className="text-2xl font-bold">Appréciations</h3>
+          <p className="mt-1 max-w-prose text-sm text-slate-700">
+            GradeTrack propose une phrase d’après les notes. Vous relisez, vous corrigez, vous gardez. Un champ vide
+            garde la mention automatique.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {aPreparer.length > 0 ? (
+            <button
+              className={enAttente.length ? boutonAction : boutonPrincipal}
+              disabled={envoi}
+              onClick={() => {
+                setStatut(null);
+                setBrouillons((avant) => ({
+                  ...avant,
+                  ...Object.fromEntries(aPreparer.map((l) => [cle(l.eleve.inscription_id), 0])),
+                }));
+              }}
+              type="button"
+            >
+              <Lightbulb aria-hidden="true" className="h-4 w-4" />
+              Proposer pour {aPreparer.length} élève{aPreparer.length > 1 ? "s" : ""}
+            </button>
+          ) : null}
+          {enAttente.length > 0 ? (
+            <button className={boutonPrincipal} disabled={envoi} onClick={() => void garderTout()} type="button">
+              <Check aria-hidden="true" className="h-4 w-4" />
+              {envoi
+                ? "Enregistrement…"
+                : `Garder ${enAttente.length > 1 ? `les ${enAttente.length} propositions` : "la proposition"}`}
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <p
+        className={`mt-3 text-sm font-medium empty:hidden ${statut?.echec ? "text-rose-800" : "text-sauge-fonce"}`}
+        role="status"
+      >
+        {statut?.texte}
       </p>
       {matieres.length > 1 ? (
-        <div className="mt-3 sm:max-w-xs">
+        <div className="mt-4 sm:max-w-xs">
           <label className={etiquette} htmlFor={`${id}-matiere`}>
             Matière
           </label>
           <select
             className={champ}
+            disabled={envoi}
             id={`${id}-matiere`}
-            onChange={(event) => setMatiereId(event.target.value)}
+            onChange={(event) => {
+              setStatut(null);
+              setMatiereId(event.target.value);
+            }}
             value={matiereId}
           >
             {matieres.map((m) => (
@@ -808,80 +994,202 @@ function Appreciations({
           </select>
         </div>
       ) : (
-        <p className="mt-2 text-sm font-medium text-slate-900">{matieres[0].nom}</p>
+        <p className="mt-3 text-sm font-semibold text-indigo-900">{matieres[0].nom}</p>
       )}
-      <ul className="mt-4 space-y-4">
-        {eleves.map((eleve) => (
-          <LigneAppreciation
-            eleve={eleve}
-            key={`${matiereId}-${eleve.inscription_id}`}
-            matiereId={matiereId}
-            onEnregistrer={async (texte) => {
-              await enregistrerAppreciation(classeId, trimestreId, matiereId, {
-                inscription_id: eleve.inscription_id,
-                texte,
-              });
-              onEnregistree(eleve.inscription_id, matiereId, texte);
-            }}
-          />
-        ))}
+      {provisoires > 0 ? (
+        <p className="mt-3 text-sm text-slate-700">
+          {provisoires} moyenne{provisoires > 1 ? "s" : ""} encore provisoire{provisoires > 1 ? "s" : ""} : attendez les
+          dernières notes, ou demandez une idée élève par élève.
+        </p>
+      ) : null}
+      <ul className="mt-4 space-y-2">
+        {lignes.map(({ eleve, ligne, phrases, ecart, brouillon }) => {
+          const numero = brouillons[cle(eleve.inscription_id)];
+          return (
+            <LigneAppreciation
+              brouillon={brouillon}
+              bloque={envoi}
+              calendrier={eleve.contenu.periode.calendrier}
+              ecart={ecart}
+              key={cle(eleve.inscription_id)}
+              ligne={ligne}
+              nom={nomBulletin(eleve.contenu)}
+              onAnnuler={() => retirerBrouillons([eleve.inscription_id])}
+              onEnregistrer={(texte) => enregistrer(new Map([[eleve.inscription_id, texte]]))}
+              onProposer={
+                phrases.length
+                  ? () =>
+                      setBrouillons((avant) => ({
+                        ...avant,
+                        [cle(eleve.inscription_id)]: numero === undefined ? 0 : (numero + 1) % phrases.length,
+                      }))
+                  : null
+              }
+            />
+          );
+        })}
       </ul>
     </section>
   );
 }
 
 function LigneAppreciation({
-  eleve,
-  matiereId,
+  ligne,
+  nom,
+  ecart,
+  calendrier,
+  brouillon,
+  bloque,
+  onProposer,
+  onAnnuler,
   onEnregistrer,
 }: {
-  eleve: BulletinEleve;
-  matiereId: string;
+  ligne: LigneBulletin;
+  nom: string;
+  /** Écart avec la période précédente. */
+  ecart: number | null;
+  calendrier: "trimestre" | "semestre";
+  /** Phrase proposée, pas encore enregistrée. */
+  brouillon: string | null;
+  bloque: boolean;
+  onProposer: (() => void) | null;
+  onAnnuler: () => void;
   onEnregistrer: (texte: string) => Promise<void>;
 }) {
   const id = useId();
-  const ligne = eleve.contenu.matieres.find((m) => m.matiere_id === matiereId);
-  const enregistre = useRef(ligne?.appreciation_saisie ?? "");
+  const enregistre = ligne.appreciation_saisie ?? "";
+  /** Texte tapé, pas encore enregistré. */
+  const [saisie, setSaisie] = useState<string | null>(null);
   const [etat, setEtat] = useState<{ texte: string; echec: boolean } | null>(null);
-  if (!ligne) return null;
+  const enCours = useRef(false);
 
-  async function quitter(texte: string) {
-    if (texte === enregistre.current && !etat?.echec) return;
+  async function garder(brut: string) {
+    if (enCours.current) return;
+    // Le bulletin l'imprime sur une ligne de tableau.
+    const texte = brut.replace(/\s+/g, " ").trim();
+    if (texte === enregistre) {
+      setSaisie(null);
+      onAnnuler();
+      setEtat(null);
+      return;
+    }
+    enCours.current = true;
     setEtat({ texte: "Enregistrement…", echec: false });
     try {
       await onEnregistrer(texte);
-      enregistre.current = texte;
+      // Une proposition demandée pendant l'envoi d'un texte tapé reste affichée.
+      if (brut === brouillon) onAnnuler();
+      setSaisie((avant) => (avant === brut ? null : avant));
       setEtat({ texte: "Enregistré", echec: false });
     } catch (cause) {
       setEtat({ texte: `Non enregistré : ${message(cause)}`, echec: true });
+    } finally {
+      enCours.current = false;
     }
   }
 
+  const propose = brouillon !== null;
   return (
-    <li className="grid gap-1 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-x-4">
-      <label className="text-sm font-medium text-slate-900" htmlFor={id}>
-        {nomBulletin(eleve.contenu)}{" "}
-        <span className="font-normal tabular-nums text-slate-600">{afficherMoyenne(ligne.moyenne)}</span>
-      </label>
+    <li
+      className={`grid gap-x-4 gap-y-2 rounded-2xl p-3 sm:grid-cols-[13rem_1fr] sm:p-4 ${propose ? "bg-sable" : "bg-white"}`}
+    >
       <div>
-        <input
+        <label className="text-sm font-semibold text-slate-900" htmlFor={id}>
+          {nom}
+        </label>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm tabular-nums text-slate-700">
+          <span className="font-semibold">{afficherMoyenne(ligne.moyenne)}</span>
+          {ligne.etat === "provisoire" ? <span>provisoire</span> : null}
+          {ecart ? (
+            <span className={`inline-flex items-center gap-1 ${ecart > 0 ? "text-sauge-fonce" : "text-terre-fonce"}`}>
+              {ecart > 0 ? (
+                <TrendingUp aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <TrendingDown aria-hidden="true" className="h-4 w-4" />
+              )}
+              {ecart > 0 ? "+" : "−"}
+              {afficherMoyenne(Math.abs(ecart))}
+              <span className="sr-only"> depuis le {calendrier} précédent</span>
+            </span>
+          ) : null}
+        </p>
+      </div>
+      <div>
+        <textarea
           aria-describedby={`${id}-etat`}
           aria-invalid={etat?.echec || undefined}
-          className={`${champ} placeholder:text-slate-600`}
-          defaultValue={ligne.appreciation_saisie ?? ""}
+          className={`${champ} block resize-none [field-sizing:content] placeholder:text-slate-600`}
+          disabled={bloque}
           id={id}
           maxLength={200}
-          onBlur={(event) => void quitter(event.target.value.trim())}
-          placeholder={ligne.appreciation_saisie ? undefined : (ligne.appreciation ?? undefined)}
-          type="text"
+          onBlur={(event) => {
+            // Passer sur une proposition ne l'enregistre pas : il faut la garder ou la corriger.
+            if (!propose && saisie !== null) void garder(event.target.value);
+          }}
+          onChange={(event) => {
+            setSaisie(event.target.value);
+            setEtat(null);
+            if (propose) onAnnuler();
+          }}
+          placeholder={enregistre ? undefined : (ligne.appreciation ?? undefined)}
+          rows={2}
+          value={brouillon ?? saisie ?? enregistre}
         />
-        <p
-          className={`text-sm empty:hidden ${etat?.echec ? "font-medium text-rose-800" : "text-slate-600"}`}
-          id={`${id}-etat`}
-          role="status"
-        >
-          {etat?.texte}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {propose ? (
+            <button
+              aria-label={`Garder la proposition pour ${nom}`}
+              className={petitNeutre}
+              disabled={bloque}
+              onClick={() => {
+                setSaisie(null);
+                void garder(brouillon);
+              }}
+              type="button"
+            >
+              <Check aria-hidden="true" className="h-4 w-4" />
+              Garder
+            </button>
+          ) : null}
+          {onProposer ? (
+            <button
+              aria-label={`${propose ? "Autre idée" : "Proposer une phrase"} pour ${nom}`}
+              className={propose ? petitNeutre : petitAction}
+              disabled={bloque}
+              onClick={() => {
+                setEtat(null);
+                onProposer();
+              }}
+              type="button"
+            >
+              {propose ? (
+                <RefreshCw aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <Lightbulb aria-hidden="true" className="h-4 w-4" />
+              )}
+              {propose ? "Autre idée" : "Proposer"}
+            </button>
+          ) : null}
+          {propose ? (
+            <button
+              aria-label={`Retirer la proposition pour ${nom}`}
+              className={petitNeutre}
+              disabled={bloque}
+              onClick={onAnnuler}
+              type="button"
+            >
+              <Undo2 aria-hidden="true" className="h-4 w-4" />
+              Retirer
+            </button>
+          ) : null}
+          <p
+            className={`text-sm empty:hidden ${etat?.echec ? "font-medium text-rose-800" : "text-slate-700"}`}
+            id={`${id}-etat`}
+            role="status"
+          >
+            {propose && !etat ? "À relire" : etat?.texte}
+          </p>
+        </div>
       </div>
     </li>
   );

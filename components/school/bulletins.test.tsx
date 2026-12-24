@@ -83,18 +83,104 @@ describe("Bulletins", () => {
 
   it("enregistre une appréciation en quittant le champ, et garde le texte après un échec", async () => {
     panneau();
-    const champ = await screen.findByLabelText(/AGBO Ama/, { selector: "input" });
+    const champ = await screen.findByLabelText(/AGBO Ama/, { selector: "textarea" });
     expect(champ).toHaveAttribute("placeholder", "Bien");
     fireEvent.blur(champ);
-    expect(api.enregistrerAppreciation).not.toHaveBeenCalled();
-    vi.mocked(api.enregistrerAppreciation).mockRejectedValueOnce(new Error("coupure"));
+    expect(api.enregistrerAppreciations).not.toHaveBeenCalled();
+    vi.mocked(api.enregistrerAppreciations).mockRejectedValueOnce(new Error("coupure"));
     fireEvent.change(champ, { target: { value: " Régulier " } });
     fireEvent.blur(champ);
     expect(await screen.findByText("Non enregistré : coupure")).toBeInTheDocument();
     expect(champ).toHaveValue(" Régulier ");
     fireEvent.blur(champ);
     expect(await screen.findByText("Enregistré")).toBeInTheDocument();
-    expect(api.enregistrerAppreciation).toHaveBeenLastCalledWith("c1", "t1", "m1", { inscription_id: "i1", texte: "Régulier" });
+    expect(api.enregistrerAppreciations).toHaveBeenLastCalledWith("c1", "t1", "m1", [{ inscription_id: "i1", texte: "Régulier" }]);
+  });
+
+  it("propose une phrase à toute la classe, et n'enregistre qu'après relecture", async () => {
+    panneau();
+    fireEvent.click(await screen.findByRole("button", { name: "Proposer pour 2 élèves" }));
+    const champ = screen.getByLabelText(/AGBO Ama/, { selector: "textarea" }) as HTMLTextAreaElement;
+    const premiere = champ.value;
+    expect(premiere).not.toBe("");
+    fireEvent.blur(champ);
+    expect(api.enregistrerAppreciations).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Autre idée pour AGBO Ama" }));
+    const seconde = champ.value;
+    expect(seconde).not.toBe(premiere);
+    fireEvent.click(screen.getByRole("button", { name: "Garder les 2 propositions" }));
+    expect(await screen.findByText("2 appréciations enregistrées.")).toBeInTheDocument();
+    expect(api.enregistrerAppreciations).toHaveBeenCalledTimes(1);
+    expect(api.enregistrerAppreciations).toHaveBeenCalledWith("c1", "t1", "m1", [
+      { inscription_id: "i1", texte: seconde }, { inscription_id: "i2", texte: expect.any(String) },
+    ]);
+    expect(champ).toHaveValue(seconde);
+    expect(screen.queryByRole("button", { name: /^Garder/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Proposer pour/ })).toBeNull();
+  });
+
+  it("corriger une proposition l'enregistre ; la retirer rend le texte d'avant", async () => {
+    panneau();
+    fireEvent.click(await screen.findByRole("button", { name: "Proposer une phrase pour AGBO Ama" }));
+    const champ = screen.getByLabelText(/AGBO Ama/, { selector: "textarea" });
+    fireEvent.change(champ, { target: { value: "Bon travail,\n à l'oral aussi." } });
+    fireEvent.blur(champ);
+    expect(await screen.findByText("Enregistré")).toBeInTheDocument();
+    expect(api.enregistrerAppreciations).toHaveBeenLastCalledWith("c1", "t1", "m1", [
+      { inscription_id: "i1", texte: "Bon travail, à l'oral aussi." },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Proposer une phrase pour AGBO Ama" }));
+    expect(champ).not.toHaveValue("Bon travail, à l'oral aussi.");
+    fireEvent.click(screen.getByRole("button", { name: "Retirer la proposition pour AGBO Ama" }));
+    expect(champ).toHaveValue("Bon travail, à l'oral aussi.");
+    expect(api.enregistrerAppreciations).toHaveBeenCalledTimes(1);
+  });
+
+  it("ne prépare pas d'office une moyenne provisoire", async () => {
+    const donnees = classe();
+    donnees.eleves[1].contenu.matieres[0].etat = "provisoire";
+    vi.mocked(api.fetchBulletins).mockResolvedValue(donnees);
+    panneau();
+    expect(await screen.findByRole("button", { name: "Proposer pour 1 élève" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Proposer une phrase pour ZINSOU Ama" })).toBeInTheDocument();
+  });
+
+  it("garde les autres élèves quand l'un d'eux a quitté la classe", async () => {
+    const parti = new Error("Un élève n'est plus inscrit dans la classe. (eleve_hors_classe)");
+    vi.mocked(api.enregistrerAppreciations).mockImplementation(async (_c, _t, _m, lignes) => {
+      if (lignes.some((l) => l.inscription_id === "i2")) throw parti;
+    });
+    panneau();
+    fireEvent.click(await screen.findByRole("button", { name: "Proposer pour 2 élèves" }));
+    fireEvent.click(screen.getByRole("button", { name: "Garder les 2 propositions" }));
+    expect(await screen.findByText(/^1 appréciation enregistrée\. 1 élève n’est plus dans la classe\./)).toBeInTheDocument();
+  });
+
+  it("compare avec la période précédente", async () => {
+    vi.mocked(api.fetchBulletins).mockImplementation(async (_c, t) =>
+      t === "t1" ? classe({ eleves: [{ ...classe().eleves[0], contenu: contenu("agbo", 11) }] }) : classe(),
+    );
+    panneau({
+      trimestres: [trimestres[0], { ...trimestres[0], id: "t2", nom: "Trimestre 2", date_debut: "2026-09-16" }],
+    });
+    expect(await screen.findByText(/3,50/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Proposer une phrase pour AGBO Ama" }));
+    const champ = screen.getByLabelText(/AGBO Ama/, { selector: "textarea" }) as HTMLTextAreaElement;
+    expect(champ.value).toContain("En progrès depuis le trimestre précédent.");
+  });
+
+  it("propose l'appréciation du conseil, enregistrée avec le reste", async () => {
+    panneau();
+    fireEvent.click(await screen.findByRole("button", { name: "Conseil de classe : AGBO Ama" }));
+    const dialogue = screen.getByRole("dialog", { name: "AGBO Ama" });
+    fireEvent.click(within(dialogue).getByRole("button", { name: "Proposer une phrase" }));
+    const texte = (within(dialogue).getByLabelText(/Appréciation du conseil/) as HTMLTextAreaElement).value;
+    expect(texte).toContain("Point fort : Maths.");
+    expect(api.enregistrerConseil).not.toHaveBeenCalled();
+    fireEvent.click(within(dialogue).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() =>
+      expect(api.enregistrerConseil).toHaveBeenCalledWith("c1", "t1", [expect.objectContaining({ appreciation: texte })]),
+    );
   });
 
   it("enchaîne les élèves pendant le conseil", async () => {
