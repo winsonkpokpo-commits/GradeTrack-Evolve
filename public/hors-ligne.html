@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#12294b" />
+    <title>Pas de connexion, GradeTrack</title>
+    <style>
+      body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #fff; color: #12294b; font: 1.0625rem/1.6 system-ui, sans-serif; }
+      main { box-sizing: border-box; width: min(28rem, 100% - 2rem); padding: 2rem; border-radius: 1.5rem; background: #eef3f8; }
+      span { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 1rem; background: #12294b; color: #fff; font-weight: 800; font-size: 1.25rem; }
+      h1 { margin: 1.25rem 0 0.5rem; font-size: 1.75rem; line-height: 1.2; }
+      p { margin: 0 0 1.5rem; }
+      button { min-height: 2.75rem; padding: 0.5rem 1.25rem; border: 0; border-radius: 0.75rem; background: #12294b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+      button:hover { background: #1f4a7c; }
+      button:focus-visible { outline: 2px solid #2a5c96; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span aria-hidden="true">GT</span>
+      <h1>Pas de connexion</h1>
+      <p>Vérifiez le Wi-Fi ou les données mobiles. La page revient toute seule dès que la connexion est là.</p>
+      <button type="button" onclick="location.reload()">Réessayer</button>
+    </main>
+    <script>
+      addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>

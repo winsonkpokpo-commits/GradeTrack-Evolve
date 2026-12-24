@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 
+import { InstallerApp } from "@/components/app/installer-app";
 import { logout } from "@/lib/actions/auth";
 import type { UserRole } from "@/lib/auth";
 import {
@@ -259,6 +260,7 @@ export function WorkspaceShell({
           ) : null}
 
           <div className="mt-auto space-y-2 border-t border-white/15 pt-4">
+            <InstallerApp />
             <Link
               className="flex min-h-12 items-center gap-3 rounded-xl p-2 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               href="/compte"

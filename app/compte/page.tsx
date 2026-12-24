@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { InstallerApp } from "@/components/app/installer-app";
 import { MonNom } from "@/components/compte/mon-nom";
 import { SuppressionCompte } from "@/components/compte/suppression-compte";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
@@ -19,6 +20,7 @@ export default async function ComptePage() {
       userEmail={user.email}
     >
       <div className="max-w-2xl space-y-6">
+        <InstallerApp />
         <MonNom id={user.id} nom={user.nom ?? ""} prenom={user.prenom ?? ""} />
         <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
           <h2 className="text-2xl font-bold">Compte</h2>

@@ -196,7 +196,7 @@ describe("ProfessorWorkspace", () => {
         created_at: "2026-12-21T00:00:00Z",
       },
     ]);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Mathématiques" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Mathématiques" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter le professeur" }));
 
     await waitFor(() =>
