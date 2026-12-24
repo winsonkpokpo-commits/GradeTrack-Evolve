@@ -76,7 +76,7 @@ export function GuidePanel({
       <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
         <h2 className="text-2xl font-bold">L’essentiel</h2>
         <p className="mt-2 max-w-prose">
-          Ajoutez un cours : l’IA en tire un résumé, les points clés et les mots à connaître.
+          Ajoutez un cours : Eureka en tire un résumé, les points clés et les mots à connaître.
         </p>
         <button className={`mt-4 ${boutonPrincipal}`} onClick={onAjouter} type="button">
           Ajouter un cours
@@ -149,7 +149,7 @@ export function GuidePanel({
           <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
             <h2 className="break-words text-2xl font-bold">{actuel.titre}</h2>
             <p className="mt-2 max-w-prose">
-              L’IA lit ce cours et relie ses idées sur une carte. Vous appuyez sur une notion pour la voir expliquée.
+              Eureka lit ce cours et relie ses idées sur une carte. Vous appuyez sur une notion pour la voir expliquée.
             </p>
             <button className={`mt-4 ${boutonPrincipal}`} disabled={occupe} onClick={() => onDessiner(actuel)} type="button">
               <Network aria-hidden="true" className="h-4 w-4" />
@@ -173,7 +173,7 @@ export function GuidePanel({
             <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-8"><TexteEnLigne texte={guide.resume} /></p>
             {guide.partiel ? (
               <p className="mt-3 text-sm text-indigo-100">
-                Ce cours est long : l’IA en a lu des extraits, répartis du début à la fin.
+                Ce cours est long : Eureka en a lu des extraits, répartis du début à la fin.
               </p>
             ) : null}
           </section>
@@ -248,7 +248,7 @@ export function GuidePanel({
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <p>L’IA peut se tromper : votre cours fait foi.</p>
+            <p>Eureka est une IA et peut se tromper : votre cours fait foi.</p>
             <button className={petitNeutre} disabled={occupe} onClick={() => onPreparer(actuel)} type="button">
               Refaire
             </button>
@@ -259,7 +259,7 @@ export function GuidePanel({
         <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
           <h2 className="break-words text-2xl font-bold">{actuel.titre}</h2>
           <p className="mt-2 max-w-prose">
-            L’IA lit ce cours et en tire un résumé, les points clés, les mots à connaître et des questions.
+            Eureka lit ce cours et en tire un résumé, les points clés, les mots à connaître et des questions.
           </p>
           <button
             className={`mt-4 ${boutonPrincipal}`}

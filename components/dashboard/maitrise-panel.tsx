@@ -210,7 +210,7 @@ export function SuiviMatiere({ ligne, onChange }: { ligne: MaitriseMatiere; onCh
               <NotebookPen aria-hidden="true" className="h-4 w-4 shrink-0" />
               Créer un carnet pour cette matière
             </Link>
-            <p className="mt-1.5 text-center text-xs text-slate-600">L’IA en tirera fiches et quiz.</p>
+            <p className="mt-1.5 text-center text-xs text-slate-600">Eureka en tirera fiches et quiz.</p>
           </div>
         )}
       </div>

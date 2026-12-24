@@ -167,7 +167,7 @@ def test_quota_partage_atteint(client_eleve_a: TestClient) -> None:
     client = _brancher(client_eleve_a, base, _reponse_ia("ok [P1]"))
     reponse = client.post(f"/carnets/{CARNET_A}/demander", json={"question": "Loi d'Ohm ?"})
     assert reponse.status_code == 429
-    assert "20 utilisations de l'IA du jour" in reponse.json()["error"]["message"]
+    assert "20 demandes du jour à Eureka" in reponse.json()["error"]["message"]
 
 
 def test_ia_non_configuree_et_anonyme(client_eleve_a: TestClient, client_anonyme: TestClient) -> None:

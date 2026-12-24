@@ -38,7 +38,7 @@ _MESSAGES = MESSAGES_LIMITES | {
     "cours_non_prepare": "Ce cours n'est pas encore préparé.",
     "cours_invalide": "Cours trop long ou incomplet : gardez un résumé et raccourcissez les textes.",
     "eleve_seulement": "Seul un élève ajoute un cours à son carnet.",
-    "ia_quota_reached": f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} utilisations de l'IA du jour. Elles reviennent demain.",
+    "ia_quota_reached": f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} demandes du jour à Eureka. Elles reviennent demain.",
 }
 
 
@@ -124,7 +124,7 @@ def _preparer(client_ia: ClientIa, titre: str, passages: list[str]) -> CoursCont
             # Le résumé reste utile seul ; le professeur peut refaire.
             generation = Generation(fiches=[], questions=[])
     if guide is None:
-        raise IaIndisponibleError("L'IA n'a pas su préparer ce cours. Réessayez, ou ajoutez plus de texte.")
+        raise IaIndisponibleError("Eureka n'a pas su préparer ce cours. Réessayez, ou ajoutez plus de texte.")
     return CoursContenu.model_validate(
         {
             "resume": guide.resume,

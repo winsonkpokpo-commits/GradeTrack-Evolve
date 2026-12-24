@@ -139,7 +139,7 @@ export function RessourcesDuCarnet({
             </ul>
           )}
           <p className="text-sm text-slate-700">
-            L’IA ne lit pas ces sites. Pour des fiches et un quiz, collez un passage dans « Texte ».
+            Eureka ne lit pas ces sites. Pour des fiches et un quiz, collez un passage dans « Texte ».
           </p>
         </>
       ) : erreur ? null : (

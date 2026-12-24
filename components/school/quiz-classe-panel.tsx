@@ -316,7 +316,7 @@ function Editeur({
       onChange((actuel) => actuel && { ...actuel, questions: [...actuel.questions, ...questions].slice(0, 20) });
       setIa({
         etat: "fait",
-        texte: `${questions.length} question${questions.length > 1 ? "s proposées" : " proposée"}. Relisez-les : l’IA peut se tromper. Il vous reste ${restantes} proposition${restantes > 1 ? "s" : ""} aujourd’hui.`,
+        texte: `${questions.length} question${questions.length > 1 ? "s proposées" : " proposée"}. Relisez-les : Eureka est une IA et peut se tromper. Il vous reste ${restantes} proposition${restantes > 1 ? "s" : ""} aujourd’hui.`,
       });
     } catch (cause) {
       setIa({ etat: "erreur", texte: message(cause) });
@@ -373,7 +373,7 @@ function Editeur({
           </div>
         ) : null}
         <label className={etiquette} htmlFor={`${id}-cours`}>
-          Texte du cours. N’écrivez aucun nom d’élève : ce texte est envoyé à l’IA.
+          Texte du cours. N’écrivez aucun nom d’élève : ce texte est envoyé à Eureka.
         </label>
         <textarea
           className={`${champ} max-h-72 min-h-28 [field-sizing:content]`}
@@ -389,7 +389,7 @@ function Editeur({
           type="button"
         >
           <Sparkles aria-hidden="true" className="h-4 w-4" />
-          {ia?.etat === "attente" ? "L’IA prépare les questions…" : "Proposer des questions"}
+          {ia?.etat === "attente" ? "Eureka prépare les questions…" : "Proposer des questions"}
         </button>
         <p className="text-sm font-medium text-slate-900 empty:hidden" role="status">
           {ia?.etat === "fait" ? ia.texte : null}

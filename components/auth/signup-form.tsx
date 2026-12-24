@@ -94,6 +94,10 @@ export function SignupForm() {
             </span>
           </span>
         </label>
+        <p className="flex items-center gap-2 px-3.5 text-sm text-slate-700">
+          <span className="rounded-full bg-sable px-2.5 py-0.5 font-bold text-indigo-900">À venir</span>
+          Étudiant à l’université
+        </p>
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2">

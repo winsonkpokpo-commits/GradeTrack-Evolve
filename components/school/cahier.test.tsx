@@ -171,7 +171,7 @@ describe("Cours préparé par l'IA", () => {
     vi.mocked(api.fetchCahier).mockResolvedValue(cahier({ documents: [d] }));
     vi.mocked(api.ajouterDocument).mockResolvedValue({ id: "d1" });
     vi.mocked(cours.fetchCours).mockResolvedValue(lu());
-    vi.mocked(cours.preparerCours).mockRejectedValue(new Error("L’IA est occupée"));
+    vi.mocked(cours.preparerCours).mockRejectedValue(new Error("Eureka est occupée"));
     render(<CahierPanel classeId="c1" />);
     fireEvent.click(await screen.findByText("Partager un document"));
     fireEvent.click(screen.getByLabelText("Un texte de cours"));
@@ -181,9 +181,9 @@ describe("Cours préparé par l'IA", () => {
     fireEvent.click(screen.getByRole("button", { name: "Partager avec la classe" }));
     expect(await screen.findByText("Document partagé avec la classe.")).toBeInTheDocument();
     expect(cours.fetchCours).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Préparer avec l’IA : Fiche" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("L’IA est occupée");
-    expect(screen.getByRole("button", { name: "Préparer avec l’IA" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Préparer avec Eureka : Fiche" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Eureka est occupée");
+    expect(screen.getByRole("button", { name: "Préparer avec Eureka" })).toBeEnabled();
   });
 
   it("montre où en est chaque cours ; la direction lit seulement", async () => {

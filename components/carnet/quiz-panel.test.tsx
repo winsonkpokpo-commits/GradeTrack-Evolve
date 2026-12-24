@@ -206,14 +206,14 @@ describe("QuizPanel", () => {
     vi.mocked(fetchQuestions).mockResolvedValue([QCM]);
     vi.mocked(fetchQuiz).mockResolvedValue([{ id: "q2", type: "vrai_faux", enonce: "L’ohm mesure l’intensité.", choix: [] }]);
     vi.mocked(corrigerQuiz).mockResolvedValue(RATEE);
-    vi.mocked(expliquerErreur).mockRejectedValue(new Error("Vous avez utilisé vos 20 utilisations de l'IA du jour."));
+    vi.mocked(expliquerErreur).mockRejectedValue(new Error("Vous avez utilisé vos 20 demandes du jour à Eureka."));
     render(<QuizPanel carnetId="c1" />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Lancer le quiz" }));
     fireEvent.click(within(await screen.findByRole("form", { name: "Quiz" })).getByRole("button", { name: "Valider mes réponses" }));
     fireEvent.click(await screen.findByRole("button", { name: "Comprendre mon erreur à la question 1" }));
 
-    expect(await screen.findByText("Vous avez utilisé vos 20 utilisations de l'IA du jour.", { selector: "p.mt-1" })).toBeTruthy();
+    expect(await screen.findByText("Vous avez utilisé vos 20 demandes du jour à Eureka.", { selector: "p.mt-1" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Comprendre mon erreur à la question 1" }).textContent).toContain(
       "Réessayer l’explication",
     );
@@ -231,7 +231,7 @@ describe("QuizPanel", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Lancer le quiz" }));
     fireEvent.click(within(await screen.findByRole("form", { name: "Quiz" })).getByRole("button", { name: "Valider mes réponses" }));
-    fireEvent.click(await screen.findByRole("button", { name: "M’entraîner sur mes erreurs (IA)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "M’entraîner sur mes erreurs avec Eureka" }));
 
     const entrainement = await screen.findByRole("form", { name: "Entraînement ciblé" });
     expect(lancerEntrainement).toHaveBeenCalledWith("c1", ["q2"]);

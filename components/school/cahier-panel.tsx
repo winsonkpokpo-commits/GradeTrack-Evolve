@@ -243,7 +243,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
                 <div className="flex flex-wrap gap-2">
                   {d.contenu && (d.modifiable || d.cours) ? (
                     <button
-                      aria-label={`${d.cours ? (d.cours.publie_le || !d.modifiable ? "Voir" : "Relire et envoyer") : "Préparer avec l’IA"} : ${d.titre}`}
+                      aria-label={`${d.cours ? (d.cours.publie_le || !d.modifiable ? "Voir" : "Relire et envoyer") : "Préparer avec Eureka"} : ${d.titre}`}
                       className={d.cours?.publie_le || !d.modifiable ? boutonNeutre : d.cours ? boutonPrincipal : boutonAction}
                       disabled={envoi}
                       onClick={() => ouvrirCours(d.id, !d.cours)}
@@ -254,7 +254,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
                       ) : (
                         <>
                           <Sparkles aria-hidden="true" className="h-4 w-4" />
-                          Préparer avec l’IA
+                          Préparer avec Eureka
                         </>
                       )}
                     </button>
@@ -625,7 +625,7 @@ function FormulaireDocument({
           )}
           {type === "photo" ? (
             <div className="rounded-2xl bg-indigo-50 p-4">
-              <PhotosCours {...photos} quota="Chaque photo compte pour une de vos 20 utilisations de l’IA du jour." />
+              <PhotosCours {...photos} quota="Chaque photo compte pour une de vos 20 demandes du jour à Eureka." />
               {tropLong ? (
                 <p className="mt-3 rounded-xl bg-sable p-3 text-sm font-medium" role="status">
                   Ce cours est trop long. Retirez une page et partagez-la dans un second document.
@@ -685,7 +685,7 @@ function FormulaireDocument({
                 <input className="h-5 w-5 shrink-0 accent-indigo-700" defaultChecked name="preparer" type="checkbox" />
                 <span>
                   <span className="block font-semibold">Préparer un résumé, des fiches et un quiz</span>
-                  <span className="block text-sm">L’IA s’en charge, vous relisez avant l’envoi.</span>
+                  <span className="block text-sm">Eureka s’en charge, vous relisez avant l’envoi.</span>
                 </span>
               </label>
           )}

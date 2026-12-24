@@ -131,7 +131,7 @@ describe("FichesPanel", () => {
     vi.mocked(fetchFiches).mockResolvedValue([FICHE, { ...FICHE, id: "f9", recto: "Unité ?", origine: "ia" }]);
     render(<FichesPanel carnetId="c1" />);
     await screen.findByText("Unité ?");
-    const badges = screen.getAllByTitle("Créée par l’IA à partir de vos sources");
+    const badges = screen.getAllByTitle("Créée par Eureka à partir de vos sources");
     expect(badges).toHaveLength(1);
     expect(badges[0].closest("p")?.textContent).toContain("Unité ?");
   });

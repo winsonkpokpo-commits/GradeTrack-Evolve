@@ -27,8 +27,8 @@ export type BrouillonFiche = { recto: string; verso: string; passage_id: string 
 
 function BadgeIa() {
   return (
-    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-xs font-semibold text-indigo-700" title="Créée par l’IA à partir de vos sources">
-      IA
+    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-xs font-semibold text-indigo-700" title="Créée par Eureka à partir de vos sources">
+      Eureka
     </span>
   );
 }
@@ -235,7 +235,7 @@ export function FichesPanel({
                 type="button"
               >
                 <Target className="h-4 w-4" aria-hidden="true" />
-                {entrainement.enCours ? "L’IA prépare vos questions…" : "M’entraîner sur ces points (IA)"}
+                {entrainement.enCours ? "Eureka prépare vos questions…" : "M’entraîner sur ces points avec Eureka"}
               </button>
               {entrainement.erreur ? (
                 <p className="mt-2 text-xs text-red-800" role="alert">

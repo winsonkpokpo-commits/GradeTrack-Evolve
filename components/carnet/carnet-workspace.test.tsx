@@ -233,7 +233,7 @@ describe("CarnetWorkspace", () => {
     render(<CarnetWorkspace carnetId="c1" />);
     await screen.findByRole("heading", { name: "PCT — électricité" });
 
-    const caseIa = screen.getByRole("checkbox", { name: /Préparer automatiquement l’essentiel, les fiches et le quiz/ });
+    const caseIa = screen.getByRole("checkbox", { name: /Laisser Eureka préparer l’essentiel, les fiches et le quiz/ });
     expect(caseIa).toBeChecked();
     fireEvent.click(screen.getByRole("tab", { name: "Texte" }));
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
@@ -250,7 +250,7 @@ describe("CarnetWorkspace", () => {
     expect(screen.getByRole("heading", { name: "Résumé en bref" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: "Sources" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /Préparer automatiquement/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Laisser Eureka préparer/ }));
     fireEvent.click(screen.getByRole("tab", { name: "Texte" }));
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
     fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "Encore" } });
@@ -379,7 +379,7 @@ describe("CarnetWorkspace", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cours du 12 novembre (Texte)" }));
     const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
-    fireEvent.click(within(lecture).getByRole("button", { name: "Générer fiches et quiz (IA)" }));
+    fireEvent.click(within(lecture).getByRole("button", { name: "Générer fiches et quiz avec Eureka" }));
     expect((await screen.findByRole("alert")).textContent).toContain("10 générations du jour");
     expect(genererDepuisSource).toHaveBeenCalledWith("c1", "s1");
   });
@@ -519,7 +519,7 @@ describe("CarnetWorkspace", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Fiches" }));
     fireEvent.change(await screen.findByLabelText("Question (recto)"), { target: { value: "Brouillon en cours" } });
-    fireEvent.click(await screen.findByRole("button", { name: "M’entraîner sur ces points (IA)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "M’entraîner sur ces points avec Eureka" }));
 
     const entrainement = await screen.findByRole("form", { name: "Entraînement ciblé" });
     expect(screen.getByRole("tab", { name: "Quiz" })).toHaveAttribute("aria-selected", "true");

@@ -28,7 +28,7 @@ _MESSAGES = {
     "classe_non_geree": "Vous n'avez pas accès à cette classe.",
     "cahier_non_autorise": "Seul le professeur de cette matière crée ses quiz.",
     "annee_close": "L'année de cette classe est close : elle se consulte, mais ne se modifie plus.",
-    "ia_quota_reached": f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} utilisations de l'IA du jour. "
+    "ia_quota_reached": f"Vous avez utilisé vos {GENERATIONS_PAR_JOUR} demandes du jour à Eureka. "
     "Elles reviennent demain ; vous pouvez écrire les questions vous-même.",
     "quiz_introuvable": "Ce quiz n'existe plus. Actualisez la page.",
     "quiz_invalide": "Quiz invalide : un titre, 1 à 20 questions, et 2 à 5 choix différents par question.",
@@ -253,7 +253,7 @@ def proposer(
     try:
         questions = generer_quiz_classe(client_ia, donnees.cours)
         if not questions:
-            raise IaIndisponibleError("L'IA n'a rien proposé d'exploitable. Réessayez avec un cours plus complet.")
+            raise IaIndisponibleError("Eureka n'a rien proposé d'exploitable. Réessayez avec un cours plus complet.")
     except AppError:
         appeler(client, "annuler_ia_professeur", {}, _MESSAGES)
         raise

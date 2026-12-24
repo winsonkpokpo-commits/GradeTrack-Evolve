@@ -27,6 +27,8 @@ vi.mock("@/lib/api/planification", () => ({
   updateSeanceStatut: vi.fn(),
 }));
 
+vi.mock("@/components/dashboard/planning-propose", () => ({ PlanningPropose: () => null }));
+
 describe("PlanificationPanel", () => {
   afterEach(cleanup);
 

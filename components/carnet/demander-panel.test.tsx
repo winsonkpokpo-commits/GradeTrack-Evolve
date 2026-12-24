@@ -48,7 +48,7 @@ describe("DemanderPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "[1] Électricité, passage 1" }));
     expect(onCitation).toHaveBeenLastCalledWith(C1);
 
-    expect(screen.getByText("Il vous reste 18 utilisations de l’IA aujourd’hui.")).toBeTruthy();
+    expect(screen.getByText("Il vous reste 18 demandes à Eureka aujourd’hui.")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Réponse prête.");
   });
 
@@ -81,18 +81,18 @@ describe("DemanderPanel", () => {
 
     expect(await screen.findByText("Je ne trouve rien sur ce sujet dans vos sources.")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Réponse prête : rien trouvé dans vos sources.");
-    expect(screen.queryByText(/utilisations? de l’IA/)).toBeNull();
+    expect(screen.queryByText(/demandes? à Eureka/)).toBeNull();
   });
 
   it("affiche l'erreur de l'API sous la question, sans perdre l'échange", async () => {
     vi.mocked(demanderAuCarnet).mockRejectedValue(
-      new Error("Vous avez utilisé vos 20 utilisations de l'IA du jour. Elles reviennent demain. (ia_quota_reached)"),
+      new Error("Vous avez utilisé vos 20 demandes du jour à Eureka. Elles reviennent demain. (ia_quota_reached)"),
     );
     render(<Panneau />);
     fireEvent.change(screen.getByLabelText("Votre question"), { target: { value: "Loi d'Ohm ?" } });
     fireEvent.click(screen.getByRole("button", { name: "Demander" }));
 
-    expect(await screen.findByText(/20 utilisations de l'IA du jour/, { selector: "li p" })).toBeTruthy();
+    expect(await screen.findByText(/20 demandes du jour à Eureka/, { selector: "li p" })).toBeTruthy();
     expect(screen.getByText("Loi d'Ohm ?")).toBeTruthy();
   });
 
@@ -132,7 +132,7 @@ describe("DemanderPanel", () => {
     render(<Panneau />);
     fireEvent.click(screen.getByRole("button", { name: "Interroge-moi sur ce cours." }));
     const reponse = await screen.findByLabelText("Votre réponse");
-    expect(screen.getByRole("status").textContent).toBe("L’IA vous pose une question.");
+    expect(screen.getByRole("status").textContent).toBe("Eureka vous pose une question.");
     expect(screen.queryByRole("button", { name: "Plus simple" })).toBeNull();
     expect(screen.getByRole("button", { name: "Un indice" })).toBeTruthy();
     fireEvent.change(reponse, { target: { value: "R × I" } });

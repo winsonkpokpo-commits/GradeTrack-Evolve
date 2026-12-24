@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Calculator, BookText, Languages, Leaf, TrendingUp, type LucideIcon } from "lucide-react";
+import { Calculator, BookText, Languages, Layers, Leaf, MessageCircle, Network, TrendingUp, type LucideIcon } from "lucide-react";
 
 import { EssaiMoyenne, EssaiQuiz } from "@/components/accueil/essayer";
 import { Espaces } from "@/components/accueil/espaces";
+import { Questions } from "@/components/accueil/questions";
 import { Logo } from "@/components/ui/logo";
+import { Eureka } from "@/components/ui/personnages";
 import { Photo } from "@/components/ui/photo";
 
 export const metadata: Metadata = {
@@ -25,6 +27,11 @@ const TRAVAUX: [LucideIcon, string, string, string][] = [
   [Languages, "bg-amber-50 text-amber-800", "Apprendre les verbes irréguliers", "Anglais, lundi"],
   [Leaf, "bg-emerald-50 text-emerald-700", "Quiz : la respiration, 5 questions", "SVT, cette semaine"],
 ];
+const EUREKA: [LucideIcon, string, string][] = [
+  [Layers, "Des fiches et un quiz", "Tirés du cours que vous ajoutez, même en photo."],
+  [Network, "Une carte mentale", "Les idées du cours reliées, formules comprises."],
+  [MessageCircle, "Des réponses", "Avec le passage du cours où elle les a trouvées."],
+];
 const COURBE = [8, 12, 15, 9, 13, 11, 11, 16, 14.5, 16, 8.5, 12, 9.5, 18, 17, 14, 13]
   .map((note, n) => `${(n * 20).toFixed(0)},${100 - note * 5}`)
   .join(" ");
@@ -42,7 +49,8 @@ export default function Accueil() {
             {[
               ["#essayer", "Essayer"],
               ["#espaces", "Les espaces"],
-              ["#classe", "Rejoindre sa classe"],
+              ["#eureka", "Eureka"],
+              ["#questions", "Questions"],
             ].map(([href, texte]) => (
               <a className="rounded-xl px-3.5 py-2.5 font-medium hover:bg-indigo-50" href={href} key={href}>
                 {texte}
@@ -150,9 +158,43 @@ export default function Accueil() {
           </div>
         </section>
 
+        <section className={`pt-20 lg:pt-28 ${large}`} id="eureka">
+          <div className="grid items-center gap-8 rounded-[1.75rem] bg-sable p-5 sm:p-10 lg:grid-cols-[1fr_1.4fr] lg:gap-14 lg:p-14">
+            <Eureka className="mx-auto w-48 sm:w-64 lg:w-full lg:max-w-80" />
+            <div>
+              <h2 className="text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">Eureka&nbsp;! J’ai compris.</h2>
+              <p className="mt-4 max-w-prose text-pretty text-lg">
+                Eureka est l’IA de GradeTrack. Elle lit le cours de l’élève et l’aide à le retenir.
+              </p>
+              <ul className="mt-6 divide-y divide-slate-200 rounded-2xl bg-white px-4">
+                {EUREKA.map(([Icone, titre, detail]) => (
+                  <li className="flex items-center gap-3.5 py-3" key={titre}>
+                    <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700">
+                      <Icone className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{titre}</span>
+                      <span className="block text-sm text-slate-700">{detail}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
         <section className={`pt-20 lg:pt-28 ${large}`} id="espaces">
           <h2 className={grandTitre}>Chacun voit ce qui le concerne</h2>
           <Espaces />
+        </section>
+
+        <section aria-labelledby="titre-questions" className={`pt-20 lg:pt-28 ${large}`} id="questions">
+          <h2 className={grandTitre} id="titre-questions">
+            Questions fréquentes
+          </h2>
+          <div className="rounded-[1.75rem] bg-indigo-50 p-2 sm:p-3.5">
+            <Questions />
+          </div>
         </section>
 
         <section className={`pt-20 lg:pt-28 ${large}`}>

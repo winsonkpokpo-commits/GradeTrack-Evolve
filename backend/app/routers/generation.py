@@ -3,7 +3,7 @@
 Déroulé : vérifier que la source appartient à l'élève, réserver une
 génération du quota du jour (0030), appeler l'IA avec le seul texte de la
 source, garder ce qui passe les validations, puis tout insérer d'un coup
-avec le jeton de l'élève (RLS). Si l'IA échoue ou ne produit rien, la
+avec le jeton de l'élève (RLS). Si Eureka échoue ou ne produit rien, la
 génération réservée est rendue.
 """
 from __future__ import annotations
@@ -71,7 +71,7 @@ def _reserver(client: SupabaseRestClient) -> int:
     except UpstreamError as exc:
         if (exc.details or {}).get("upstream_code") == "PT429":
             raise QuotaIaError(
-                f"Vous avez utilisé vos {UTILISATIONS_IA_PAR_JOUR} utilisations de l'IA du jour. "
+                f"Vous avez utilisé vos {UTILISATIONS_IA_PAR_JOUR} demandes du jour à Eureka. "
                 "Elles reviennent demain."
             ) from exc
         raise
@@ -135,7 +135,7 @@ def generer_depuis_source(
     if not generation.fiches and not generation.questions:
         _rendre(client)
         raise IaIndisponibleError(
-            "L'IA n'a rien produit d'exploitable pour cette source. Réessayez, ou ajoutez plus de texte."
+            "Eureka n'a rien produit d'exploitable pour cette source. Réessayez, ou ajoutez plus de texte."
         )
 
     commun = {"carnet_id": str(carnet_id), "eleve_id": eleve_id, "origine": "ia"}
@@ -295,7 +295,7 @@ def creer_guide(
         carnet_id=carnet_id,
         source_id=source_id,
         preparer=preparer_guide,
-        echec="L'IA n'a pas su résumer cette source. Réessayez, ou ajoutez plus de texte.",
+        echec="Eureka n'a pas su résumer cette source. Réessayez, ou ajoutez plus de texte.",
     )
     return GuideRead(source_id=source_id, **contenu)
 
@@ -332,7 +332,7 @@ def creer_carte(
         carnet_id=carnet_id,
         source_id=source_id,
         preparer=preparer_carte,
-        echec="L'IA n'a pas su dessiner la carte de cette source. Réessayez, ou ajoutez plus de texte.",
+        echec="Eureka n'a pas su dessiner la carte de cette source. Réessayez, ou ajoutez plus de texte.",
     )
     return CarteRead(source_id=source_id, **contenu)
 
@@ -444,7 +444,7 @@ def demander_au_carnet(
     client_ia: ClientIaDep,
 ) -> ReponseCarnetRead:
     if client_ia is None:
-        raise IaIndisponibleError("Les réponses de l'IA ne sont pas encore activées sur ce serveur.")
+        raise IaIndisponibleError("Les réponses d'Eureka ne sont pas encore activées sur ce serveur.")
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
     carnet_ou_404(client, carnet_id, eleve_id)
     # Une suite (« plus simple », « 5 volts ») porte sur les passages cités juste avant.
@@ -469,7 +469,7 @@ def demander_au_carnet(
         raise
     if reponse is None:
         _rendre(client)
-        raise IaIndisponibleError("L'IA n'a pas su formuler de réponse. Réessayez.")
+        raise IaIndisponibleError("Eureka n'a pas su formuler de réponse. Réessayez.")
     return _reponse_citee(reponse, passages, restantes)
 
 
@@ -517,7 +517,7 @@ def expliquer_erreur_quiz(
     client_ia: ClientIaDep,
 ) -> ReponseCarnetRead:
     if client_ia is None:
-        raise IaIndisponibleError("Les explications de l'IA ne sont pas encore activées sur ce serveur.")
+        raise IaIndisponibleError("Les explications d'Eureka ne sont pas encore activées sur ce serveur.")
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
     carnet_ou_404(client, carnet_id, eleve_id)
     ligne = client.select_one(
@@ -554,7 +554,7 @@ def expliquer_erreur_quiz(
         raise
     if reponse is None:
         _rendre(client)
-        raise IaIndisponibleError("L'IA n'a pas su expliquer cette erreur. Réessayez.")
+        raise IaIndisponibleError("Eureka n'a pas su expliquer cette erreur. Réessayez.")
     return _reponse_citee(reponse, passages, restantes)
 
 
@@ -626,7 +626,7 @@ def creer_entrainement(
             nouvelles.append(question)
     if not nouvelles:
         _rendre(client)
-        raise IaIndisponibleError("L'IA n'a rien produit d'exploitable. Réessayez dans un instant.")
+        raise IaIndisponibleError("Eureka n'a rien produit d'exploitable. Réessayez dans un instant.")
 
     commun = {"carnet_id": str(carnet_id), "eleve_id": eleve_id, "origine": "ia"}
     try:

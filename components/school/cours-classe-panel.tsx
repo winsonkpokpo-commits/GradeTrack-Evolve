@@ -14,6 +14,7 @@ import {
   type ContenuCours,
   type CoursClasse,
 } from "@/lib/api/cours";
+import { Eureka } from "@/components/ui/personnages";
 
 const bloc = "rounded-3xl bg-indigo-50 p-5 sm:p-7";
 const ligne = "flex items-start gap-3 rounded-2xl bg-white p-3";
@@ -203,23 +204,25 @@ export function CoursClassePanel({
 
       {etat === "preparation" ? (
         <section className="flex items-center gap-4 rounded-3xl bg-indigo-900 p-5 text-white sm:p-7" role="status">
-          <Sparkles aria-hidden="true" className="h-8 w-8 shrink-0 motion-safe:animate-pulse" />
+          <span className="rounded-2xl bg-indigo-50 p-2">
+            <Eureka active className="w-14" />
+          </span>
           <div>
-            <p className="font-titre text-xl font-bold">L’IA lit votre cours…</p>
-            <p>Elle écrit le résumé, les fiches et le quiz. Restez sur cette page.</p>
+            <p className="font-titre text-xl font-bold">Eureka lit votre cours…</p>
+            <p>Le résumé, les fiches et le quiz arrivent. Restez sur cette page.</p>
           </div>
         </section>
       ) : !cours ? (
         <section className={bloc}>
           <p className="max-w-prose">
             {donnees.contenu
-              ? "L’IA lit ce cours une seule fois et en tire un résumé, des fiches et un quiz pour toute la classe. Vous relisez avant d’envoyer."
+              ? "Eureka lit ce cours une seule fois et en tire un résumé, des fiches et un quiz pour toute la classe. Vous relisez avant d’envoyer."
               : "Un lien ne peut pas être préparé : partagez le texte du cours."}
           </p>
           {donnees.modifiable && donnees.contenu ? (
             <button className={`mt-4 ${boutonPrincipal}`} disabled={occupe} onClick={() => void lancer()} type="button">
               <Sparkles aria-hidden="true" className="h-4 w-4" />
-              Préparer avec l’IA
+              Préparer avec Eureka
             </button>
           ) : null}
         </section>
@@ -326,7 +329,7 @@ export function CoursClassePanel({
 
           {cours.questions.length ? (
             <section className="rounded-3xl bg-sauge p-5 sm:p-7">
-              <h3 className="text-2xl font-bold">Questions que l’élève pourra poser à l’IA</h3>
+              <h3 className="text-2xl font-bold">Questions que l’élève pourra poser à Eureka</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {cours.questions.map((q, n) => (
                   <li className="flex items-center gap-1 rounded-2xl bg-white px-4 py-2 font-semibold text-indigo-900" key={q}>

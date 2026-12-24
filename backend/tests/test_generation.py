@@ -155,7 +155,7 @@ def test_quota_du_jour_atteint(client_eleve_a: TestClient, base: FakeQuotaClient
     client = _brancher(client_eleve_a, base, fausse)
     reponse = client.post(_url())
     assert reponse.status_code == 429
-    assert "utilisations de l'IA du jour" in reponse.json()["error"]["message"]
+    assert "demandes du jour à Eureka" in reponse.json()["error"]["message"]
     assert fausse.messages == []
 
 

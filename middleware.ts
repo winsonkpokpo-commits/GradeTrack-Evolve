@@ -10,8 +10,8 @@ export const config = {
   matcher: [
     /*
      * Toutes les routes sauf les assets statiques, les images et les fichiers de
-     * l'application installable, lus sans session.
+     * l'application installable, lus sans session, et la page des questions fréquentes.
      */
-    "/((?!_next/static|_next/image|favicon.ico|sw\\.js$|manifest\\.webmanifest$|hors-ligne\\.html$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js$|manifest\\.webmanifest$|hors-ligne\\.html$|questions$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

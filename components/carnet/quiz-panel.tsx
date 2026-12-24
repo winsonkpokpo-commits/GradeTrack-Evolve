@@ -37,8 +37,8 @@ const LIBELLES_TYPE: Record<TypeQuestion, string> = {
 
 function BadgeIa() {
   return (
-    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-xs font-semibold text-indigo-700" title="Créée par l’IA à partir de vos sources">
-      IA
+    <span className="ml-2 rounded-full bg-indigo-50 px-1.5 py-0.5 align-middle text-xs font-semibold text-indigo-700" title="Créée par Eureka à partir de vos sources">
+      Eureka
     </span>
   );
 }
@@ -298,7 +298,7 @@ function SessionQuiz({
   async function expliquer(correction: CorrectionQuestion) {
     const id = correction.question_id;
     setExplications((actuelles) => ({ ...actuelles, [id]: { etat: "en_cours" } }));
-    setAnnonce("L’IA relit votre cours…");
+    setAnnonce("Eureka relit votre cours…");
     try {
       const reponse = await expliquerErreur(carnetId, id, correction.reponse_donnee);
       setExplications((actuelles) => ({ ...actuelles, [id]: { etat: "ok", reponse } }));
@@ -313,7 +313,7 @@ function SessionQuiz({
   async function sEntrainer(questionIds: string[]) {
     if (!onEntrainement) return;
     setEntrainement({ enCours: true, erreur: null });
-    setAnnonce("L’IA prépare des questions sur vos erreurs…");
+    setAnnonce("Eureka prépare des questions sur vos erreurs…");
     try {
       const { questions: nouvelles } = await lancerEntrainement(carnetId, questionIds);
       onEntrainement(nouvelles);
@@ -351,7 +351,7 @@ function SessionQuiz({
             {titre}
           </h2>
           <p className="mt-0.5 text-sm text-slate-700">
-            De nouvelles questions de l’IA sur les notions que vous ratez, tirées de vos sources.
+            De nouvelles questions d’Eureka sur les notions que vous ratez, tirées de vos sources.
           </p>
         </div>
       ) : null}
@@ -372,7 +372,7 @@ function SessionQuiz({
                 type="button"
               >
                 <Target className="h-4 w-4" aria-hidden="true" />
-                {entrainement.enCours ? "L’IA prépare vos questions…" : "M’entraîner sur mes erreurs (IA)"}
+                {entrainement.enCours ? "Eureka prépare vos questions…" : "M’entraîner sur mes erreurs avec Eureka"}
               </button>
               {entrainement.erreur ? (
                 <p className="mt-2 text-xs text-red-800">{entrainement.erreur}</p>
@@ -447,7 +447,7 @@ function SessionQuiz({
                         <ReponseCitee onCitation={onCitation} reponse={explication.reponse} />
                       </div>
                     ) : explication?.etat === "en_cours" ? (
-                      <p className="mt-2 text-xs text-red-800">L’IA relit votre cours…</p>
+                      <p className="mt-2 text-xs text-red-800">Eureka relit votre cours…</p>
                     ) : (
                       <div className="mt-2">
                         <button

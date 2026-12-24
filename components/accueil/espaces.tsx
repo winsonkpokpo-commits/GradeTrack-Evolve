@@ -7,9 +7,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { Etudiante } from "@/components/ui/personnages";
+
 type Ligne = { icone: LucideIcon; titre: string; detail: string; note?: string };
 
-const ESPACES: { nom: string; photo: string; cadrage: string; fond: string; titre: string; texte: string; lignes: Ligne[] }[] = [
+const ESPACES: { nom: string; photo?: string; cadrage?: string; fond: string; titre: string; texte: string; lignes: Ligne[] }[] = [
   {
     nom: "Élève",
     photo: "biblio",
@@ -62,6 +64,13 @@ const ESPACES: { nom: string; photo: string; cadrage: string; fond: string; titr
       { icone: Users, titre: "Équipe", detail: "Direction et professeurs" },
     ],
   },
+  {
+    nom: "Étudiant",
+    fond: "bg-sauge",
+    titre: "L’université arrive",
+    texte: "Un espace pour les étudiants est à venir. En attendant, GradeTrack accompagne le collège et le lycée.",
+    lignes: [],
+  },
 ];
 
 /** Un onglet par rôle. Flèches gauche et droite pour passer de l'un à l'autre. */
@@ -84,7 +93,7 @@ export function Espaces() {
         {ESPACES.map(({ nom }, n) => (
           <button
             aria-selected={n === actif}
-            className={`min-h-12 rounded-xl px-5 font-bold transition-colors ${
+            className={`min-h-12 rounded-xl px-5 font-bold last:col-span-2 transition-colors ${
               n === actif ? "bg-indigo-900 text-white" : "bg-indigo-50 hover:bg-indigo-100"
             }`}
             id={`onglet-${n}`}
@@ -98,6 +107,9 @@ export function Espaces() {
             type="button"
           >
             {nom}
+            {n === ESPACES.length - 1 ? (
+              <span className="ml-2 rounded-full bg-sable px-2.5 py-0.5 text-sm text-indigo-900">À venir</span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -112,7 +124,7 @@ export function Espaces() {
           <div className="self-center px-5 py-7 sm:p-11">
             <h3 className="font-titre text-2xl font-bold tracking-tight sm:text-3xl">{e.titre}</h3>
             <p className="mt-3 max-w-prose text-pretty text-lg">{e.texte}</p>
-            <ul className="mt-6 divide-y divide-slate-200 rounded-2xl bg-white px-4">
+            {e.lignes.length ? <ul className="mt-6 divide-y divide-slate-200 rounded-2xl bg-white px-4">
               {e.lignes.map(({ icone: Icone, titre, detail, note }) => (
                 <li className="flex items-center gap-3.5 py-3" key={titre}>
                   <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700">
@@ -125,11 +137,17 @@ export function Espaces() {
                   {note ? <span className="font-titre text-xl font-bold">{note}</span> : null}
                 </li>
               ))}
-            </ul>
+            </ul> : null}
           </div>
-          <div className="relative -order-1 h-60 lg:order-none lg:h-auto lg:min-h-[30rem]">
-            <Image alt="" className={`object-cover ${e.cadrage}`} fill sizes="(min-width: 1024px) 40rem, 100vw" src={`/photos/${e.photo}.webp`} />
-          </div>
+          {e.photo ? (
+            <div className="relative -order-1 h-60 lg:order-none lg:h-auto lg:min-h-[30rem]">
+              <Image alt="" className={`object-cover ${e.cadrage}`} fill sizes="(min-width: 1024px) 40rem, 100vw" src={`/photos/${e.photo}.webp`} />
+            </div>
+          ) : (
+            <div className="-order-1 flex items-end justify-center pt-8 lg:order-none lg:min-h-[30rem]">
+              <Etudiante className="w-72 sm:w-96 lg:w-[28rem]" />
+            </div>
+          )}
         </div>
       ))}
     </>

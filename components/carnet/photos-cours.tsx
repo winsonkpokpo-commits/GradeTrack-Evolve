@@ -237,7 +237,7 @@ export function PhotosCours({
         </div>
       )}
       <p className="max-w-prose text-pretty text-sm text-slate-700">
-        L’IA lit la photo, puis GradeTrack l’oublie : seul le texte est gardé. Cadrez le cours, sans nom ni visage. {quota}
+        Eureka lit la photo, puis GradeTrack l’oublie : seul le texte est gardé. Cadrez le cours, sans nom ni visage. {quota}
       </p>
     </div>
   );

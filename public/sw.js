@@ -1,6 +1,6 @@
 /* Hors connexion, montre une page claire au lieu de l'erreur du navigateur.
    Rien d'autre n'est gardé : ni note, ni message, ni cours, car un téléphone se prête. */
-const CACHE = "hors-ligne-1";
+const CACHE = "hors-ligne-2";
 const PAGE = "/hors-ligne.html";
 
 self.addEventListener("install", (event) => {

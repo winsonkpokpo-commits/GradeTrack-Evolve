@@ -35,6 +35,7 @@ import {
   type TypeSource,
 } from "@/lib/api/carnets";
 import { garderPdf, oublierPdf } from "@/lib/documents/appareil";
+import { Eureka } from "@/components/ui/personnages";
 
 const LIBELLES_TYPE: Record<TypeSource, string> = { texte: "Texte", lien: "Lien", pdf: "PDF" };
 const ICONES_TYPE = { texte: FileText, lien: Link2, pdf: FileUp } as const;
@@ -175,7 +176,7 @@ function AjoutSource({
         />
       ) : (
       <form className="mt-4 space-y-3" onSubmit={(event) => void envoyer(event)}>
-        {onglet === "photo" ? <PhotosCours {...photos} quota="Chaque photo compte pour une de vos 20 utilisations de l’IA du jour." /> : null}
+        {onglet === "photo" ? <PhotosCours {...photos} quota="Chaque photo compte pour une de vos 20 demandes du jour à Eureka." /> : null}
         <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
           <span>{onglet === "pdf" || onglet === "photo" ? "Titre (facultatif)" : "Titre"}</span>
           <input
@@ -249,8 +250,8 @@ function AjoutSource({
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input checked={generer} className="mt-0.5" onChange={(event) => setGenerer(event.target.checked)} type="checkbox" />
           <span>
-            <span className="font-semibold">Préparer automatiquement l’essentiel, les fiches et le quiz (IA)</span>
-            <span className="block text-slate-700">L’IA reçoit seulement votre cours, jamais votre compte ni vos notes.</span>
+            <span className="font-semibold">Laisser Eureka préparer l’essentiel, les fiches et le quiz</span>
+            <span className="block text-slate-700">Eureka reçoit seulement votre cours, jamais votre compte ni vos notes.</span>
           </span>
         </label>
         <button
@@ -321,7 +322,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   }
 
   async function lancerGuide(source: { id: string; titre: string }) {
-    setGeneration({ etat: "en_cours", message: `L’IA lit « ${source.titre} » et prépare l’essentiel…` });
+    setGeneration({ etat: "en_cours", message: `Eureka lit « ${source.titre} » et prépare l’essentiel…` });
     try {
       await preparerGuide(source.id);
       setGeneration(null);
@@ -331,7 +332,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   }
 
   async function lancerCarte(source: { id: string; titre: string }) {
-    setGeneration({ etat: "en_cours", message: `L’IA lit « ${source.titre} » et dessine la carte…` });
+    setGeneration({ etat: "en_cours", message: `Eureka lit « ${source.titre} » et dessine la carte…` });
     try {
       const carte = await genererCarte(carnetId, source.id);
       setCartes((actuelles) => [...actuelles.filter((c) => c.source_id !== source.id), carte]);
@@ -345,7 +346,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   async function toutPreparer(source: { id: string; titre: string }) {
     setGeneration({
       etat: "en_cours",
-      message: `L’IA lit « ${source.titre} » et prépare l’essentiel, les fiches et le quiz…`,
+      message: `Eureka lit « ${source.titre} » et prépare l’essentiel, les fiches et le quiz…`,
     });
     const [guide, fiches] = await Promise.allSettled([
       preparerGuide(source.id),
@@ -375,7 +376,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   }
 
   async function lancerGeneration(source: { id: string; titre: string }) {
-    setGeneration({ etat: "en_cours", message: `L’IA prépare vos fiches et votre quiz depuis « ${source.titre} »…` });
+    setGeneration({ etat: "en_cours", message: `Eureka prépare vos fiches et votre quiz depuis « ${source.titre} »…` });
     try {
       const resultat = await genererDepuisSource(carnetId, source.id);
       setGeneration({
@@ -555,7 +556,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           role={generation.etat === "erreur" ? "alert" : "status"}
         >
           <p className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Eureka active={generation.etat === "en_cours"} className="w-10" />
             {generation.message}
           </p>
           <span className="flex flex-wrap gap-2">
@@ -809,7 +810,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                     type="button"
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Générer fiches et quiz (IA)
+                    Générer fiches et quiz avec Eureka
                   </button>
                 ) : null}
               </div>

@@ -167,7 +167,7 @@ function Contenu({ donnees }: { donnees: Supervision }) {
           icone={Sparkles}
           points={ia.map((j) => ({ jour: j.jour, valeur: j.demandes }))}
           sousTitre="Par jour, depuis deux semaines"
-          titre="Demandes à l’IA"
+          titre="Demandes à Eureka"
           dernier="aujourd’hui"
           note="Si les barres montent vite, la limite gratuite approche. Le chiffre exact est dans Cloudflare, page Workers AI."
         />

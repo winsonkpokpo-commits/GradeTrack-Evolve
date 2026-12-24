@@ -6,6 +6,7 @@ import { Lightbulb, ListChecks, MessageCircleQuestion, RotateCcw, Send, Sparkles
 import { ReponseCitee } from "@/components/carnet/reponse-citee";
 import { petitNeutre } from "@/components/ui/boutons";
 import { demanderAuCarnet, type Citation, type ReponseCarnet } from "@/lib/api/etude";
+import { Eureka } from "@/components/ui/personnages";
 
 export type Echange = { id: number; question: string; reponse: ReponseCarnet | null; erreur: string | null };
 
@@ -77,13 +78,13 @@ export function DemanderPanel({
       .slice(-TOURS_ENVOYES);
     onEchanges((actuels) => [...actuels, { id, question: texte, reponse: null, erreur: null }]);
     setEnvoi(true);
-    setAnnonce("L’IA lit vos sources…");
+    setAnnonce("Eureka lit vos sources…");
     try {
       const reponse = await demanderAuCarnet(carnetId, texte, historique);
       onEchanges((actuels) => actuels.map((e) => (e.id === id ? { ...e, reponse } : e)));
       setAnnonce(
         reponse.interroge
-          ? "L’IA vous pose une question."
+          ? "Eureka vous pose une question."
           : reponse.trouve ? "Réponse prête." : "Réponse prête : rien trouvé dans vos sources.",
       );
     } catch (cause) {
@@ -146,10 +147,13 @@ export function DemanderPanel({
           ) : null}
         </div>
         {echanges.length === 0 ? (
-          <p className="mt-1 text-slate-700">
-            L’IA répond à partir de vos sources et cite les passages. Seuls le texte du cours et vos messages lui sont
-            envoyés.
-          </p>
+          <div className="mt-2 flex items-center gap-4">
+            <Eureka className="w-20 sm:w-24" />
+            <p className="max-w-prose text-slate-700">
+              Eureka est une IA. Elle répond à partir de vos sources et cite les passages. Seuls le texte du cours et
+              vos messages lui sont envoyés.
+            </p>
+          </div>
         ) : null}
 
         {echanges.length === 0 ? (
@@ -177,7 +181,10 @@ export function DemanderPanel({
                 ) : echange.erreur ? (
                   <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{echange.erreur}</p>
                 ) : (
-                  <p className="text-sm text-slate-700">L’IA lit vos sources…</p>
+                  <p className="flex items-center gap-2 text-sm text-slate-700">
+                    <Eureka active className="w-9" />
+                    Eureka lit vos sources…
+                  </p>
                 )}
               </li>
             ))}
@@ -229,7 +236,7 @@ export function DemanderPanel({
         </form>
         {restantes != null ? (
           <p className="mt-2 text-sm text-slate-700">
-            Il vous reste {restantes} utilisation{restantes > 1 ? "s" : ""} de l’IA aujourd’hui.
+            Il vous reste {restantes} demande{restantes > 1 ? "s" : ""} à Eureka aujourd’hui.
           </p>
         ) : null}
         {/* Une seule zone d'annonce pour les lecteurs d'écran. */}

@@ -54,6 +54,11 @@ def _niveau(moyenne: float) -> tuple[str, str]:
     return next((bilan, methode) for seuil, bilan, methode in _NIVEAUX if moyenne < seuil)
 
 
+def methode(moyenne: float) -> str:
+    """Comment travailler une matière, selon la moyenne qu'on y a."""
+    return _niveau(moyenne)[1]
+
+
 def _nombre(valeur: float) -> str:
     return f"{valeur:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 

@@ -119,8 +119,8 @@ export function CarteMentale({
       </section>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <p>
-          {carte.partiel ? "Ce cours est long : l’IA en a lu des extraits. " : ""}
-          L’IA peut se tromper : votre cours fait foi.
+          {carte.partiel ? "Ce cours est long : Eureka en a lu des extraits. " : ""}
+          Eureka est une IA et peut se tromper : votre cours fait foi.
         </p>
         <button className={petitNeutre} disabled={occupe} onClick={onRefaire} type="button">
           Refaire la carte

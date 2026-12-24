@@ -10,6 +10,7 @@ import {
 } from "react";
 import { AlertTriangle, Check, Plus, Trash2 } from "lucide-react";
 
+import { PlanningPropose } from "@/components/dashboard/planning-propose";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
 
@@ -287,6 +288,15 @@ export function PlanificationPanel() {
     }, "Statut de la séance mis à jour.");
   }
 
+  const afficherPlan = useCallback(
+    async (planId: string) => {
+      await chargerDonnees();
+      setPlanSelectionne(planId);
+      setSeances(await getSeances(planId));
+    },
+    [chargerDonnees],
+  );
+
   async function supprimerDisponibilite(id: string) {
     await executer(async () => {
       await deleteDisponibilite(id);
@@ -346,6 +356,10 @@ export function PlanificationPanel() {
 
   return (
     <div className="space-y-6">
+      <PlanningPropose
+        onChange={afficherPlan}
+        version={disponibilites.map((d) => d.id).join()}
+      />
       {erreur ? (
         <p
           className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800"
@@ -469,7 +483,7 @@ export function PlanificationPanel() {
             ))}
           </div>
         ) : (
-          <p className="text-slate-700">Aucun plan pour le moment. Créez-en un pour organiser vos séances.</p>
+          <p className="text-slate-700">Aucun plan pour le moment. Il se crée quand vous validez une semaine proposée, ou à la main ci-dessous.</p>
         )}
 
         {planSelectionne ? (
@@ -486,14 +500,14 @@ export function PlanificationPanel() {
                 </label>
                 <ul className="grid gap-3 lg:grid-cols-2">
                   {seances.map((seance) => (
-                    <li className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4" key={seance.id}>
+                    <li className="flex flex-wrap items-start gap-3 rounded-2xl bg-white p-4" key={seance.id}>
                       <DateTuile jour={seance.date_session} />
                       <div className="min-w-0 flex-1 basis-40">
                         <p className="break-words font-bold">{seance.titre}</p>
                         <p className="text-sm tabular-nums text-slate-700">
                           {seance.heure_debut.slice(0, 5)} à {seance.heure_fin.slice(0, 5)}
                         </p>
-                        {seance.objectif ? <p className="break-words text-sm text-slate-700">{seance.objectif}</p> : null}
+                        {seance.objectif ? <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-700">{seance.objectif}</p> : null}
                       </div>
                       {seance.statut === "prevue" ? (
                         <div className="flex gap-2">
@@ -585,7 +599,7 @@ export function PlanificationPanel() {
         </details>
           </>
         ) : null}
-        <details className="rounded-2xl bg-white p-4" open={plans.length === 0}>
+        <details className="rounded-2xl bg-white p-4" >
           <summary className="min-h-6 cursor-pointer font-bold">Nouveau plan</summary>
           <form
             className="mt-4 grid gap-4 sm:grid-cols-2"
@@ -688,7 +702,7 @@ export function PlanificationPanel() {
             ))}
           </ul>
         ) : null}
-        <details className="rounded-2xl bg-white p-4" open={disponibilites.length === 0}>
+        <details className="rounded-2xl bg-white p-4" >
           <summary className="min-h-6 cursor-pointer font-bold">Nouveau créneau</summary>
           <form
             className="mt-4 grid gap-4 sm:grid-cols-2"
