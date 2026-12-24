@@ -39,7 +39,7 @@ describe("DemanderPanel", () => {
 
     const echanges = await screen.findByRole("list", { name: "Questions et réponses" });
     expect(await within(echanges).findByText(/U = R × I/)).toBeTruthy();
-    expect(demanderAuCarnet).toHaveBeenCalledWith("c1", "C'est quoi la loi d'Ohm ?");
+    expect(demanderAuCarnet).toHaveBeenCalledWith("c1", "C'est quoi la loi d'Ohm ?", []);
     expect(within(echanges).getByText("C'est quoi la loi d'Ohm ?")).toBeTruthy();
     expect((screen.getByLabelText("Votre question") as HTMLTextAreaElement).value).toBe("");
 
@@ -96,12 +96,51 @@ describe("DemanderPanel", () => {
     expect(screen.getByText("Loi d'Ohm ?")).toBeTruthy();
   });
 
-  it("propose des exemples de questions", () => {
+  it("continue la conversation d'un appui, avec ce qui précède et les passages cités", async () => {
+    vi.mocked(demanderAuCarnet).mockResolvedValueOnce(REPONSE).mockRejectedValueOnce(new Error("Coupure")).mockResolvedValue(REPONSE);
     render(<Panneau />);
-    fireEvent.click(screen.getByRole("button", { name: "Quelles sont les définitions à retenir ?" }));
-    expect((screen.getByLabelText("Votre question") as HTMLTextAreaElement).value).toBe(
-      "Quelles sont les définitions à retenir ?",
-    );
+    const exemple = "Quelles sont les définitions à retenir ?";
+    fireEvent.click(screen.getByRole("button", { name: exemple }));
+    fireEvent.click(await screen.findByRole("button", { name: "Plus simple" }));
+    const precedent = { question: exemple, reponse: REPONSE.reponse, passage_ids: ["p1", "p3"] };
+    expect(demanderAuCarnet).toHaveBeenLastCalledWith("c1", "Explique plus simplement.", [precedent]);
+    expect(await screen.findByText("Coupure", { selector: "li p" })).toBeTruthy();
+    // L'échange en erreur n'est pas renvoyé à l'IA.
+    fireEvent.change(screen.getByLabelText("Votre question"), { target: { value: "Et en série ?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Demander" }));
+    expect(demanderAuCarnet).toHaveBeenLastCalledWith("c1", "Et en série ?", [precedent]);
+    fireEvent.click(await screen.findByRole("button", { name: "Recommencer" }));
+    expect(screen.queryByRole("list", { name: "Questions et réponses" })).toBeNull();
+    expect(screen.getByLabelText("Votre question")).toHaveFocus();
+  });
+
+  it("n'envoie que les trois derniers échanges", async () => {
+    vi.mocked(demanderAuCarnet).mockResolvedValue(REPONSE);
+    render(<Panneau />);
+    fireEvent.click(screen.getByRole("button", { name: "Interroge-moi sur ce cours." }));
+    for (let i = 2; i <= 5; i++) {
+      await vi.waitFor(() => expect(screen.getByRole("button", { name: "Un exemple" })).toBeEnabled());
+      fireEvent.click(screen.getByRole("button", { name: "Un exemple" }));
+      expect(demanderAuCarnet).toHaveBeenCalledTimes(i);
+    }
+    expect(vi.mocked(demanderAuCarnet).mock.lastCall?.[2]).toHaveLength(3);
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Un exemple" })).toBeEnabled());
+  });
+
+  it("passe en mode réponse quand l'IA interroge", async () => {
+    vi.mocked(demanderAuCarnet).mockResolvedValue({ ...REPONSE, reponse: "Que vaut U ?", citations: [], interroge: true });
+    render(<Panneau />);
+    fireEvent.click(screen.getByRole("button", { name: "Interroge-moi sur ce cours." }));
+    const reponse = await screen.findByLabelText("Votre réponse");
+    expect(screen.getByRole("status").textContent).toBe("L’IA vous pose une question.");
+    expect(screen.queryByRole("button", { name: "Plus simple" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Un indice" })).toBeTruthy();
+    fireEvent.change(reponse, { target: { value: "R × I" } });
+    fireEvent.click(screen.getByRole("button", { name: "Répondre" }));
+    expect(demanderAuCarnet).toHaveBeenLastCalledWith("c1", "R × I", [
+      { question: "Interroge-moi sur ce cours.", reponse: "Que vaut U ?", passage_ids: [] },
+    ]);
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Répondre" })).toBeEnabled());
   });
 });
 

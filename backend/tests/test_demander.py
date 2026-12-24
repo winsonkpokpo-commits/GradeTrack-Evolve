@@ -174,3 +174,43 @@ def test_ia_non_configuree_et_anonyme(client_eleve_a: TestClient, client_anonyme
     client = _brancher(client_eleve_a, _base(), None)
     assert client.post(f"/carnets/{CARNET_A}/demander", json={"question": "Q ?"}).status_code == 503
     assert client_anonyme.post(f"/carnets/{CARNET_A}/demander", json={"question": "Q ?"}).status_code == 401
+
+
+# ----------------------------------------------------------------- Conversation
+
+
+def test_une_suite_envoie_la_conversation_et_les_passages_cites(client_eleve_a: TestClient) -> None:
+    base = _base(nb_caracteres=ia.TEXTE_MAX + 1)
+    fausse = _reponse_ia("Plus la résistance est grande, moins le courant passe [P1].")
+    client = _brancher(client_eleve_a, base, fausse)
+    historique = [{"question": "La tension ?", "reponse": "Elle se mesure en volts [3].",
+                   "passage_ids": [P2, "93100000-0000-4000-8000-0000000000bb"]}]
+
+    corps = client.post(f"/carnets/{CARNET_A}/demander",
+                        json={"question": "Explique plus simplement.", "historique": historique}).json()
+
+    message = fausse.messages[0]
+    # Rien à chercher dans « plus simplement » : le passage cité avant suffit, et rien de B.
+    assert base.recherches == []
+    assert "[P1]\nLa tension se mesure en volts." in message and "Texte de B" not in message
+    # Les anciens numéros ne désignent plus les mêmes passages : ils sont retirés.
+    assert "Élève : La tension ?\nToi : Elle se mesure en volts" in message and "[3]" not in message
+    assert corps["citations"][0]["passage_id"] == P2 and corps["interroge"] is False
+
+
+def test_l_ia_interroge_l_eleve(client_eleve_a: TestClient) -> None:
+    base = _base(nb_caracteres=ia.TEXTE_MAX + 1)
+    fausse = FausseIa(json.dumps({"trouve": True, "interroge": True, "reponse": "Que vaut U ?"}))
+    client = _brancher(client_eleve_a, base, fausse)
+    corps = client.post(f"/carnets/{CARNET_A}/demander", json={"question": "Interroge-moi sur ce cours."}).json()
+    # Une question n'a pas besoin de citation ; sans mot précis, elle porte sur le dernier cours.
+    assert corps["interroge"] is True and corps["trouve"] is True
+    assert base.recherches == [] and "En série" in fausse.messages[0]
+
+
+def test_historique_borne(client_eleve_a: TestClient) -> None:
+    client = _brancher(client_eleve_a, _base(), _reponse_ia("ok [P1]"))
+    tour = {"question": "Q", "reponse": "R"}
+    for historique in ([tour] * 4, [tour | {"reponse": "x" * 3001}], [tour | {"passage_ids": ["x"]}]):
+        reponse = client.post(f"/carnets/{CARNET_A}/demander", json={"question": "Q ?", "historique": historique})
+        assert reponse.status_code == 422

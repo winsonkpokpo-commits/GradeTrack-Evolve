@@ -104,6 +104,8 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **L’essentiel d’un cours** : `0054` (`carnet_guide`), `backend/app/routers/generation.py`, `components/carnet/guide-panel.tsx`. À l’ajout d’un cours, l’IA prépare en parallèle le guide (résumé, points clés, mots, questions à toucher) et les fiches et le quiz : deux utilisations du quota de l’élève. Le guide est enregistré, le rouvrir ne coûte rien. Lecture jusqu’à 40 000 caractères ; au-delà, des passages répartis du début à la fin, et l’élève en est averti. Un message « repli sur le modèle de secours » dans les journaux Render signale que Gemma a échoué. Pas encore essayé avec la vraie IA.
 
+**Conversation avec le carnet** : `POST /carnets/{id}/demander` reçoit les 3 derniers échanges (`historique`) ; l’appareil les garde le temps de la page, rien n’est enregistré. Suites d’un appui (« Plus simple », « Un exemple », « Interroge-moi ») ; `interroge` signale que l’IA attend la réponse de l’élève. Chaque message compte pour une utilisation.
+
 **Cours partagés** : `0056` (`cours_classe`, `cours_recupere`), `backend/app/routers/cours_classe.py`, `components/school/cours-classe-panel.tsx`, `components/carnet/cours-prets.tsx`. Le professeur partage un texte de cours (ou le texte d’un PDF, fichier non gardé) ; l’IA prépare une seule fois le résumé, les fiches et le quiz (une utilisation de son quota de 10 par jour). Il relit, corrige, envoie. L’élève copie le tout dans son carnet d’un appui, sans IA ni quota.
 
 **Prénom et nom** : `0055` remet « NOM Prénom » dans l’ordre quand le nom est en capitales (inscription Google et comptes existants) ; sinon chacun corrige dans « Mon compte » (`components/compte/mon-nom.tsx`).

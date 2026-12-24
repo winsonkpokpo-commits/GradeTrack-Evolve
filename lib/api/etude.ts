@@ -197,12 +197,23 @@ export type ReponseCarnet = {
   /** Texte où `[n]` renvoie à la citation de numéro n. */
   reponse: string;
   citations: Citation[];
+  /** L'IA a posé une question à l'élève et attend sa réponse. */
+  interroge?: boolean;
   utilisations_restantes: number | null;
 };
 
+export type EchangePrecedent = { question: string; reponse: string; passage_ids: string[] };
+
 /** Question libre au carnet : l'IA répond à partir des seules sources, en les citant. */
-export function demanderAuCarnet(carnetId: string, question: string): Promise<ReponseCarnet> {
-  return appelApi(`${carnet(carnetId)}/demander`, { method: "POST", body: JSON.stringify({ question }) });
+export function demanderAuCarnet(
+  carnetId: string,
+  question: string,
+  historique: EchangePrecedent[] = [],
+): Promise<ReponseCarnet> {
+  return appelApi(`${carnet(carnetId)}/demander`, {
+    method: "POST",
+    body: JSON.stringify({ question, historique }),
+  });
 }
 
 /** Découpe une réponse en texte et renvois `[n]` vers les citations connues. */

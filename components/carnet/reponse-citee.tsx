@@ -10,8 +10,8 @@ export function ReponseCitee({
 }) {
   return (
     <div
-      className={`rounded-xl p-4 text-sm leading-6 ${
-        reponse.trouve ? "bg-slate-50 text-slate-800" : "bg-amber-50 text-amber-900"
+      className={`rounded-2xl p-4 leading-7 ${
+        reponse.trouve ? "bg-white text-slate-900" : "bg-amber-50 text-amber-900"
       }`}
     >
       <p className="whitespace-pre-line">
@@ -36,12 +36,12 @@ export function ReponseCitee({
         )}
       </p>
       {reponse.citations.length > 0 ? (
-        <ol className="mt-3 space-y-1 border-t border-slate-200 pt-2 text-sm text-slate-700">
+        <ol aria-label="Passages du cours" className="mt-3 flex flex-wrap gap-2 text-sm">
           {reponse.citations.map((citation) => (
             <li key={citation.numero}>
               {onCitation ? (
                 <button
-                  className="text-left hover:text-indigo-700 hover:underline"
+                  className="min-h-9 rounded-lg bg-indigo-50 px-3 py-1.5 text-left font-semibold text-indigo-800 hover:bg-indigo-100"
                   onClick={() => onCitation(citation)}
                   type="button"
                 >

@@ -257,7 +257,7 @@ describe("CarnetWorkspace", () => {
     expect(await screen.findByText("R est la résistance.")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Demander" })).toHaveAttribute("aria-selected", "true");
     expect(demanderAuCarnet).toHaveBeenCalledTimes(1);
-    expect(demanderAuCarnet).toHaveBeenCalledWith("c1", "Que veut dire R ?");
+    expect(demanderAuCarnet).toHaveBeenCalledWith("c1", "Que veut dire R ?", []);
   });
 
   it("prépare l'essentiel d'un ancien cours, et garde les fiches si l'essentiel échoue", async () => {

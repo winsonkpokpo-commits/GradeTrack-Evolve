@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircleQuestion, Send } from "lucide-react";
+import { Lightbulb, ListChecks, MessageCircleQuestion, RotateCcw, Send, Sparkles } from "lucide-react";
 
 import { ReponseCitee } from "@/components/carnet/reponse-citee";
+import { petitNeutre } from "@/components/ui/boutons";
 import { demanderAuCarnet, type Citation, type ReponseCarnet } from "@/lib/api/etude";
 
 export type Echange = { id: number; question: string; reponse: ReponseCarnet | null; erreur: string | null };
@@ -12,7 +13,23 @@ function messageErreur(erreur: unknown): string {
   return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
 }
 
-const EXEMPLES = ["Explique-moi la notion principale du cours.", "Quelles sont les définitions à retenir ?"];
+const EXEMPLES = [
+  "Explique-moi la notion principale du cours.",
+  "Quelles sont les définitions à retenir ?",
+  "Interroge-moi sur ce cours.",
+];
+/** Suites d'un appui : après une réponse, puis quand l'IA interroge. */
+const SUITES = [
+  { label: "Plus simple", message: "Explique plus simplement.", icone: Sparkles },
+  { label: "Un exemple", message: "Donne-moi un exemple.", icone: Lightbulb },
+  { label: "Interroge-moi", message: "Interroge-moi sur ce point.", icone: ListChecks },
+];
+const SUITES_QUESTION = [
+  { label: "Un indice", message: "Donne-moi un indice.", icone: Lightbulb },
+  { label: "Je ne sais pas", message: "Je ne sais pas, explique-moi la réponse.", icone: Sparkles },
+];
+// Même borne que l'API.
+const TOURS_ENVOYES = 3;
 
 export function DemanderPanel({
   carnetId,
@@ -32,18 +49,43 @@ export function DemanderPanel({
   const [envoi, setEnvoi] = useState(false);
   const [annonce, setAnnonce] = useState("");
   const formulaire = useRef<HTMLFormElement>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
+  const liste = useRef<HTMLOListElement>(null);
+  const derniere = echanges.at(-1)?.reponse ?? null;
+  const interroge = derniere?.interroge === true;
   const restantes = [...echanges].reverse().find((e) => e.reponse?.utilisations_restantes != null)?.reponse
     ?.utilisations_restantes;
 
+  // Le nouveau message, puis sa réponse, restent visibles sans défiler à la main.
+  const suivi = `${echanges.length}-${derniere ? "lue" : ""}`;
+  const premierSuivi = useRef(suivi);
+  useEffect(() => {
+    if (premierSuivi.current === suivi) return;
+    premierSuivi.current = "";
+    const doux = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    liste.current?.lastElementChild?.scrollIntoView?.({ block: "nearest", behavior: doux ? "smooth" : "auto" });
+  }, [suivi]);
+
   async function poser(texte: string) {
     const id = Date.now();
+    const historique = echanges
+      .flatMap((e) =>
+        e.reponse
+          ? [{ question: e.question, reponse: e.reponse.reponse, passage_ids: e.reponse.citations.map((c) => c.passage_id) }]
+          : [],
+      )
+      .slice(-TOURS_ENVOYES);
     onEchanges((actuels) => [...actuels, { id, question: texte, reponse: null, erreur: null }]);
     setEnvoi(true);
     setAnnonce("L’IA lit vos sources…");
     try {
-      const reponse = await demanderAuCarnet(carnetId, texte);
+      const reponse = await demanderAuCarnet(carnetId, texte, historique);
       onEchanges((actuels) => actuels.map((e) => (e.id === id ? { ...e, reponse } : e)));
-      setAnnonce(reponse.trouve ? "Réponse prête." : "Réponse prête : rien trouvé dans vos sources.");
+      setAnnonce(
+        reponse.interroge
+          ? "L’IA vous pose une question."
+          : reponse.trouve ? "Réponse prête." : "Réponse prête : rien trouvé dans vos sources.",
+      );
     } catch (cause) {
       const erreur = messageErreur(cause);
       onEchanges((actuels) => actuels.map((e) => (e.id === id ? { ...e, erreur } : e)));
@@ -82,14 +124,33 @@ export function DemanderPanel({
   return (
     <div className="space-y-4">
       <section aria-labelledby="titre-demander" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
-        <h2 className="flex items-center gap-2 text-2xl font-bold" id="titre-demander">
-          <MessageCircleQuestion className="h-5 w-5 text-indigo-600" aria-hidden="true" />
-          Demander à mon cours
-        </h2>
-        <p className="mt-1 text-sm text-slate-700">
-          L’IA répond uniquement à partir de vos sources et cite les passages utilisés. Seuls le texte du cours et
-          votre question lui sont envoyés.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-2xl font-bold" id="titre-demander">
+            <MessageCircleQuestion className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+            Demander à mon cours
+          </h2>
+          {echanges.length > 0 ? (
+            <button
+              className={petitNeutre}
+              disabled={envoi}
+              onClick={() => {
+                onEchanges(() => []);
+                setAnnonce("Nouvelle conversation.");
+                champ.current?.focus();
+              }}
+              type="button"
+            >
+              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+              Recommencer
+            </button>
+          ) : null}
+        </div>
+        {echanges.length === 0 ? (
+          <p className="mt-1 text-slate-700">
+            L’IA répond à partir de vos sources et cite les passages. Seuls le texte du cours et vos messages lui sont
+            envoyés.
+          </p>
+        ) : null}
 
         {echanges.length === 0 ? (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -97,7 +158,7 @@ export function DemanderPanel({
               <button
                 className="min-h-11 rounded-2xl bg-white px-4 py-2 text-left font-semibold hover:bg-indigo-100"
                 key={exemple}
-                onClick={() => setQuestion(exemple)}
+                onClick={() => void poser(exemple)}
                 type="button"
               >
                 {exemple}
@@ -105,10 +166,10 @@ export function DemanderPanel({
             ))}
           </div>
         ) : (
-          <ol aria-label="Questions et réponses" className="mt-4 space-y-4">
+          <ol aria-label="Questions et réponses" className="mt-4 space-y-4" ref={liste}>
             {echanges.map((echange) => (
-              <li className="space-y-2" key={echange.id}>
-                <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-indigo-900 px-4 py-2 text-white">
+              <li className="scroll-mb-72 scroll-mt-28 sm:scroll-mb-48 space-y-2" key={echange.id}>
+                <p className="ml-auto w-fit max-w-[85%] whitespace-pre-line break-words rounded-2xl bg-indigo-900 px-4 py-2 text-white">
                   {echange.question}
                 </p>
                 {echange.reponse ? (
@@ -123,9 +184,26 @@ export function DemanderPanel({
           </ol>
         )}
 
+        {derniere?.trouve ? (
+          <div aria-label="Continuer" className="mt-3 flex flex-wrap gap-2" role="group">
+            {(interroge ? SUITES_QUESTION : SUITES).map(({ label, message, icone: Icone }) => (
+              <button
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-sauge px-4 py-2 font-semibold text-slate-900 hover:bg-emerald-200 disabled:opacity-60"
+                disabled={envoi}
+                key={label}
+                onClick={() => void poser(message)}
+                type="button"
+              >
+                <Icone aria-hidden="true" className="h-4 w-4" />
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         <form className="mt-4 flex items-end gap-2" onSubmit={envoyer} ref={formulaire}>
           <label className="sr-only" htmlFor="question-carnet">
-            Votre question
+            {interroge ? "Votre réponse" : "Votre question"}
           </label>
           <textarea
             className="min-h-[2.75rem] max-h-[10lh] w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 [field-sizing:content] focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
@@ -133,7 +211,10 @@ export function DemanderPanel({
             maxLength={500}
             onChange={(event) => setQuestion(event.target.value)}
             onKeyDown={touche}
-            placeholder="Posez une question sur votre cours…"
+            placeholder={
+              interroge ? "Votre réponse…" : echanges.length ? "Continuer…" : "Posez une question…"
+            }
+            ref={champ}
             rows={1}
             value={question}
           />
@@ -143,7 +224,7 @@ export function DemanderPanel({
             type="submit"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
-            Demander
+            {interroge ? "Répondre" : "Demander"}
           </button>
         </form>
         {restantes != null ? (

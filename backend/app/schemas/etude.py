@@ -255,12 +255,24 @@ class GuideRead(GuideContenu):
     source_id: UUID
 
 
-class QuestionCarnetCreate(BaseModel):
-    """Question libre posée à son carnet."""
+class EchangePrecedent(BaseModel):
+    """Tour précédent de la conversation, renvoyé par l'appareil : rien n'est gardé ici."""
 
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(max_length=500)
+    reponse: str = Field(max_length=3000)
+    # Passages cités : une suite comme « plus simple » porte sur eux.
+    passage_ids: list[UUID] = Field(default_factory=list, max_length=20)
+
+
+class QuestionCarnetCreate(BaseModel):
+    """Message de l'élève à son carnet, avec la conversation récente."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(max_length=500)
+    historique: list[EchangePrecedent] = Field(default_factory=list, max_length=3)
 
     _question = field_validator("question")(_nettoyer)
 
@@ -279,6 +291,8 @@ class ReponseCarnetRead(BaseModel):
     trouve: bool
     reponse: str
     citations: list[CitationRead] = Field(default_factory=list)
+    # L'IA interroge l'élève : elle attend sa réponse.
+    interroge: bool = False
     utilisations_restantes: int | None = None
 
 

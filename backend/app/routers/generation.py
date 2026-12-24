@@ -38,6 +38,7 @@ from app.services.ia import (
     QuotaIaError,
     ReponseCours,
     TEXTE_MAX,
+    choisir_passages,
     client_ia_depuis_env,
     expliquer_erreur,
     generer,
@@ -243,11 +244,14 @@ def _passages_pour_question(
     eleve_id: str,
     question: str,
     prioritaires: list[str] | None = None,
+    *,
+    en_general: bool = False,
 ) -> list[dict[str, Any]]:
     """Passages envoyés à l'IA : tout le carnet s'il est court, sinon les meilleurs résultats.
 
     Les passages ``prioritaires`` (ceux d'une question ratée, par exemple)
-    passent en tête s'ils appartiennent bien à ce carnet.
+    passent en tête s'ils appartiennent bien à ce carnet. ``en_general`` : une demande sans
+    mot précis (« interroge-moi ») reçoit des passages répartis dans le dernier cours ajouté.
     """
     sources = client.select_many(
         "carnet_source",
@@ -285,6 +289,16 @@ def _passages_pour_question(
             )
         }
         passages = [lignes[i] for i in ordre if i in lignes]
+        if en_general and not requete and not prioritaires:
+            dernier = next(s for s in reversed(sources) if int(s.get("nb_caracteres") or 0))
+            tous = client.select_many(
+                "carnet_passage",
+                columns=_COLONNES_PASSAGE,
+                order="ordre.asc",
+                filters={"source_id": str(dernier["id"]), "eleve_id": eleve_id},
+            )
+            gardes = {i for i, _ in choisir_passages([(str(p["id"]), str(p["texte"])) for p in tous], TEXTE_MAX)}
+            passages = [p for p in tous if str(p["id"]) in gardes]
     if prioritaires:
         deja = {str(p["id"]): p for p in passages}
         manquants = [i for i in prioritaires if i not in deja]
@@ -322,14 +336,23 @@ def demander_au_carnet(
         raise IaIndisponibleError("Les réponses de l'IA ne sont pas encore activées sur ce serveur.")
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
     carnet_ou_404(client, carnet_id, eleve_id)
-    passages = _passages_pour_question(client, carnet_id, eleve_id, donnees.question)
+    # Une suite (« plus simple », « 5 volts ») porte sur les passages cités juste avant.
+    cites = [str(i) for i in donnees.historique[-1].passage_ids] if donnees.historique else None
+    passages = _passages_pour_question(
+        client, carnet_id, eleve_id, donnees.question, cites or None, en_general=True
+    )
     if not passages:
         # Rien à lire : pas d'appel à l'IA, pas de quota consommé.
         return ReponseCarnetRead(trouve=False, reponse=_PAS_DE_SOURCE)
 
     restantes = _reserver(client)
     try:
-        reponse = repondre(client_ia, donnees.question, [str(p["texte"]) for p in passages])
+        reponse = repondre(
+            client_ia,
+            donnees.question,
+            [str(p["texte"]) for p in passages],
+            [(e.question, e.reponse) for e in donnees.historique],
+        )
     except AppError:
         _rendre(client)
         raise
@@ -356,6 +379,7 @@ def _reponse_citee(
         trouve=reponse.trouve,
         reponse=reponse.reponse,
         citations=citations,
+        interroge=reponse.interroge,
         utilisations_restantes=restantes,
     )
 
