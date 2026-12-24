@@ -3,10 +3,12 @@
 import { useRef, useState, type FormEvent } from "react";
 
 import { CONFIRMATION_SUPPRESSION, supprimerMonCompte } from "@/lib/api/compte";
+import { oublierTousLesPdf } from "@/lib/documents/appareil";
 import { createClient } from "@/lib/supabase/client";
 
 /** Après suppression, le compte n'existe plus : on efface seulement la session locale. */
 async function quitterApresSuppression(): Promise<void> {
+  await oublierTousLesPdf();
   await createClient().auth.signOut({ scope: "local" });
   window.location.assign("/login?compte=supprime");
 }

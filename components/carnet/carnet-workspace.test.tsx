@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode } from "react";
 
+import { garderPdf, oublierPdf } from "@/lib/documents/appareil";
+
 import { CarnetWorkspace } from "@/components/carnet/carnet-workspace";
 import {
   ajouterLien,
@@ -27,6 +29,7 @@ import {
   type GuideCours,
 } from "@/lib/api/etude";
 
+vi.mock("@/lib/documents/appareil", () => ({ garderPdf: vi.fn(), lirePdf: vi.fn(), oublierPdf: vi.fn() }));
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/lib/api/carnets", async (importOriginal) => {
@@ -100,6 +103,8 @@ describe("CarnetWorkspace", () => {
   afterEach(cleanup);
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(garderPdf).mockResolvedValue(undefined);
+    vi.mocked(oublierPdf).mockResolvedValue(undefined);
     vi.mocked(fetchCarnet).mockResolvedValue(CARNET);
     vi.mocked(fetchGuides).mockResolvedValue([]);
     vi.mocked(genererGuide).mockImplementation((_, id) => Promise.resolve({ ...GUIDE, source_id: id }));
@@ -196,6 +201,7 @@ describe("CarnetWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
     expect(await screen.findByRole("button", { name: "chapitre-3 (PDF)" })).toBeTruthy();
     expect(ajouterPdf).toHaveBeenCalledWith("c1", fichier, "");
+    expect(garderPdf).toHaveBeenCalledWith("s3", fichier);
     expect(screen.getByRole("heading", { name: "Sources (3)" })).toBeTruthy();
   });
 
@@ -326,6 +332,7 @@ describe("CarnetWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmer" }));
     expect(await screen.findByText("Ajoutez un cours, un lien ou un PDF pour commencer.")).toBeTruthy();
     expect(supprimerSource).toHaveBeenCalledWith("c1", "s1");
+    expect(oublierPdf).toHaveBeenCalledWith(["s1"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer le carnet" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmer la suppression" }));

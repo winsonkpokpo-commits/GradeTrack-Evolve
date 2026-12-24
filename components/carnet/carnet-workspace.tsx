@@ -10,6 +10,7 @@ import { boutonErreur, boutonNuit, petitAction, petitDanger, petitNeutre } from 
 import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel";
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { GuidePanel } from "@/components/carnet/guide-panel";
+import { PdfDeSource } from "@/components/carnet/lecteur-pdf";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
 import { fetchGuides, genererDepuisSource, genererGuide, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
 import {
@@ -28,6 +29,7 @@ import {
   type SourceDetail,
   type TypeSource,
 } from "@/lib/api/carnets";
+import { garderPdf, oublierPdf } from "@/lib/documents/appareil";
 
 const LIBELLES_TYPE: Record<TypeSource, string> = { texte: "Texte", lien: "Lien", pdf: "PDF" };
 const ICONES_TYPE = { texte: FileText, lien: Link2, pdf: FileUp } as const;
@@ -97,6 +99,8 @@ function AjoutSource({
       } else {
         if (!fichier) throw new Error("Choisissez un fichier PDF.");
         source = await ajouterPdf(carnetId, fichier, titre);
+        // Refusé (appareil plein, navigation privée) : le texte suffit, le PDF se rechoisira.
+        await garderPdf(source.id, fichier).catch(() => undefined);
       }
       // Un lien sans note n'a pas de texte : rien à générer.
       onAjout(source, generer && (onglet !== "lien" || Boolean(contenu.trim())));
@@ -177,7 +181,7 @@ function AjoutSource({
               />
             </label>
             <p className="text-slate-700" id="aide-pdf">
-              Seul le texte du PDF est conservé. Un scan ou une photo ne contient pas de texte :
+              Le PDF reste sur cet appareil, pour le lire ici. GradeTrack ne garde que son texte. Un scan ou une photo ne contient pas de texte :
               recopiez-le plutôt dans une source « Texte ».
             </p>
           </div>
@@ -388,6 +392,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
     setErreur(null);
     try {
       await supprimerSource(carnetId, sourceId);
+      void oublierPdf([sourceId]);
       setCarnet((actuel) =>
         actuel
           ? { ...actuel, sources: actuel.sources.filter((s) => s.id !== sourceId), nb_sources: actuel.nb_sources - 1 }
@@ -407,6 +412,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
     setErreur(null);
     try {
       await supprimerCarnet(carnetId);
+      void oublierPdf(carnet?.sources.map((s) => s.id) ?? []);
       router.push("/dashboard/carnets");
     } catch (cause) {
       setErreur(messageErreur(cause));
@@ -727,6 +733,9 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                     Ouvrir le lien
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
+                ) : null}
+                {lecture.source.type === "pdf" ? (
+                  <PdfDeSource key={lecture.source.id} sourceId={lecture.source.id} titre={lecture.source.titre} />
                 ) : null}
                 {lecture.source.passages.length > 0 ? (
                   <button
