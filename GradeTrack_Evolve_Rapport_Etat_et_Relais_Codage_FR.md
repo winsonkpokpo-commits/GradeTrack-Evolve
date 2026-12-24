@@ -106,6 +106,8 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Conversation avec le carnet** : `POST /carnets/{id}/demander` reçoit les 3 derniers échanges (`historique`) ; l’appareil les garde le temps de la page, rien n’est enregistré. Suites d’un appui (« Plus simple », « Un exemple », « Interroge-moi ») ; `interroge` signale que l’IA attend la réponse de l’élève. Chaque message compte pour une utilisation.
 
+**Photo du cahier** : `POST /carnets/{id}/photos/lire` recopie une page avec Gemma 4 (`lire_photo`, sans modèle de secours pour les images) et rend un texte à relire ; ni la photo ni le texte ne sont enregistrés à cette étape. L’appareil réduit la photo à 1 600 px en JPEG et en retire les informations cachées (`lib/documents/photo.ts`). Jusqu’à 5 pages par cours (`components/carnet/photos-cours.tsx`), une utilisation d’IA par photo, puis le cours entre comme une source « Texte ». Pas de migration. Qualité sur une vraie écriture à vérifier.
+
 **Écouter le cours** : le résumé, les points clés, les mots et les fiches sont lus par la voix française de l’appareil (`lib/audio/`, `components/carnet/lecteur-audio.tsx`). Ni IA, ni serveur, ni quota. Le bouton n’apparaît pas si l’appareil n’a pas de voix française.
 
 **Conseils « Pour progresser »** : `GET /recommandations` calcule à chaque lecture 1 à 4 conseils pour tout élève, quel que soit son niveau : bilan, matière qui rapporte le plus, chute récente, matière faible, point fort. Cible à deux points au plus et note à viser. Rien n’est enregistré ni envoyé à l’IA ; `POST /recommandations/generer` et le seuil de 10/20 n’existent plus, la table `recommandation_ia` n’est plus utilisée. Les mentions plus bas décrivent l’ancienne version.

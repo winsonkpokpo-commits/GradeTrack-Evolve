@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
 from app.core.errors import AppError, UpstreamError
 from app.db.rest_client import SupabaseRestClient
@@ -24,6 +24,7 @@ from app.schemas.etude import (
     ExplicationErreurCreate,
     GenerationRead,
     GuideRead,
+    PhotoLueRead,
     QuestionCarnetCreate,
     QuestionQuizRead,
     QuestionRead,
@@ -43,6 +44,7 @@ from app.services.ia import (
     expliquer_erreur,
     generer,
     generer_entrainement,
+    lire_photo,
     preparer_guide,
     repondre,
     requete_recherche,
@@ -147,6 +149,49 @@ def generer_depuis_source(
         nb_questions=len(generation.questions),
         generations_restantes=restantes,
     )
+
+
+# ------------------------------------------------------- Photo d'un cours
+
+# L'appareil réduit la photo avant l'envoi : bien au-delà, ce n'est pas la nôtre.
+_PHOTO_MAX = 3 * 1024 * 1024
+
+
+@router.post(
+    "/carnets/{carnet_id}/photos/lire",
+    response_model=PhotoLueRead,
+    summary="Recopier le texte d'une photo de cours (IA) ; la photo n'est jamais gardée",
+)
+def lire_photo_cours(
+    carnet_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    client_ia: ClientIaDep,
+    photo: UploadFile = File(...),
+) -> PhotoLueRead:
+    if client_ia is None:
+        raise IaIndisponibleError("La lecture des photos n'est pas encore activée sur ce serveur.")
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    carnet_ou_404(client, carnet_id, eleve_id)
+    jpeg = photo.file.read(_PHOTO_MAX + 1)
+    if len(jpeg) > _PHOTO_MAX:
+        raise HTTPException(status_code=413, detail="Cette photo est trop lourde.")
+    if not jpeg.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(status_code=422, detail="Ce fichier n'est pas une photo lisible.")
+
+    restantes = _reserver(client)
+    try:
+        page = lire_photo(client_ia, jpeg)
+    except AppError:
+        _rendre(client)
+        raise
+    if page is None:
+        # L'IA a travaillé : l'utilisation reste comptée, sinon les essais seraient sans fin.
+        raise HTTPException(
+            status_code=422,
+            detail="Aucun cours lisible sur cette photo. Reprenez-la de plus près, à plat et bien éclairée.",
+        )
+    return PhotoLueRead(titre=page.titre, texte=page.texte, utilisations_restantes=restantes)
 
 
 # ------------------------------------------------- L'essentiel d'un cours (0054)

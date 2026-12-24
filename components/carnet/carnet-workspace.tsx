@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpenText, ExternalLink, FileText, FileUp, Layers, Link2, ListChecks, MessageCircleQuestion, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, BookOpenText, Camera, ExternalLink, FileText, FileUp, Layers, Link2, ListChecks, MessageCircleQuestion, Search, Sparkles, Trash2, X } from "lucide-react";
 
 import { Onglets, type Onglet as DefinitionOnglet } from "@/components/ui/onglets";
 import { boutonErreur, boutonNuit, petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
@@ -12,6 +12,7 @@ import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel"
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { GuidePanel } from "@/components/carnet/guide-panel";
 import { PdfDeSource } from "@/components/carnet/lecteur-pdf";
+import { PhotosCours, texteDesPages, usePhotosCours } from "@/components/carnet/photos-cours";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
 import { fetchGuides, genererDepuisSource, genererGuide, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
 import {
@@ -34,6 +35,11 @@ import { garderPdf, oublierPdf } from "@/lib/documents/appareil";
 
 const LIBELLES_TYPE: Record<TypeSource, string> = { texte: "Texte", lien: "Lien", pdf: "PDF" };
 const ICONES_TYPE = { texte: FileText, lien: Link2, pdf: FileUp } as const;
+
+/** Une photo entre dans le carnet comme un texte : l'image n'est jamais gardée. */
+type ModeAjout = TypeSource | "photo";
+const LIBELLES_MODE: Record<ModeAjout, string> = { photo: "Photo", ...LIBELLES_TYPE };
+const ICONES_MODE = { photo: Camera, ...ICONES_TYPE } as const;
 
 const champ =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
@@ -65,7 +71,7 @@ function AjoutSource({
   carnetId: string;
   onAjout: (source: SourceCarnet, generer: boolean) => void;
 }) {
-  const [onglet, setOnglet] = useState<TypeSource>("texte");
+  const [onglet, setOnglet] = useState<ModeAjout>("photo");
   const [titre, setTitre] = useState("");
   const [contenu, setContenu] = useState("");
   const [url, setUrl] = useState("");
@@ -74,6 +80,10 @@ function AjoutSource({
   const [erreur, setErreur] = useState<string | null>(null);
   const [generer, setGenerer] = useState(true);
   const champFichier = useRef<HTMLInputElement>(null);
+  const photos = usePhotosCours(carnetId);
+  const titrePhotos = photos.pages.find((p) => p.titre)?.titre;
+  // Une page sans texte manquerait au cours sans que l'élève le voie.
+  const photosPretes = photos.pages.length > 0 && photos.pages.every((p) => p.etat !== "lecture" && p.texte.trim());
 
   function reinitialiser() {
     setTitre("");
@@ -89,7 +99,13 @@ function AjoutSource({
     setEnvoi(true);
     try {
       let source: SourceCarnet;
-      if (onglet === "texte") {
+      if (onglet === "photo") {
+        source = await ajouterTexte(carnetId, {
+          titre: titre.trim() || titrePhotos || "Cours en photo",
+          contenu: texteDesPages(photos.pages),
+        });
+        photos.vider();
+      } else if (onglet === "texte") {
         source = await ajouterTexte(carnetId, { titre: titre.trim(), contenu });
       } else if (onglet === "lien") {
         source = await ajouterLien(carnetId, {
@@ -121,11 +137,13 @@ function AjoutSource({
       <h2 className="text-2xl font-bold" id="titre-ajout-source">
         Ajouter une source
       </h2>
-      <div aria-label="Type de source" className="mt-3 flex gap-1.5" role="tablist">
-        {(Object.keys(LIBELLES_TYPE) as TypeSource[]).map((type) => (
+      <div aria-label="Type de source" className="mt-3 flex flex-wrap gap-1 sm:gap-1.5" role="tablist">
+        {(Object.keys(LIBELLES_MODE) as ModeAjout[]).map((type) => {
+          const Icone = ICONES_MODE[type];
+          return (
           <button
             aria-selected={onglet === type}
-            className={`min-h-11 rounded-xl px-4 text-sm font-semibold transition-colors ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm sm:px-3.5 font-semibold transition-colors ${
               onglet === type ? "bg-indigo-900 text-white" : "bg-white text-indigo-900 hover:bg-indigo-100"
             }`}
             key={type}
@@ -136,20 +154,29 @@ function AjoutSource({
             role="tab"
             type="button"
           >
-            {LIBELLES_TYPE[type]}
+            <Icone aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {LIBELLES_MODE[type]}
           </button>
-        ))}
+          );
+        })}
       </div>
 
       <form className="mt-4 space-y-3" onSubmit={(event) => void envoyer(event)}>
+        {onglet === "photo" ? <PhotosCours {...photos} /> : null}
         <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
-          <span>{onglet === "pdf" ? "Titre (facultatif)" : "Titre"}</span>
+          <span>{onglet === "pdf" || onglet === "photo" ? "Titre (facultatif)" : "Titre"}</span>
           <input
             className={champ}
             maxLength={200}
             onChange={(event) => setTitre(event.target.value)}
-            placeholder={onglet === "lien" ? "Exemple : simulation PhET — circuits" : "Exemple : cours du 12 novembre"}
-            required={onglet !== "pdf"}
+            placeholder={
+              onglet === "photo" && titrePhotos
+                ? titrePhotos
+                : onglet === "lien"
+                  ? "Exemple : simulation PhET, circuits"
+                  : "Exemple : cours du 12 novembre"
+            }
+            required={onglet === "texte" || onglet === "lien"}
             value={titre}
           />
         </label>
@@ -182,11 +209,12 @@ function AjoutSource({
               />
             </label>
             <p className="text-slate-700" id="aide-pdf">
-              Le PDF reste sur cet appareil, pour le lire ici. GradeTrack ne garde que son texte. Un scan ou une photo ne contient pas de texte :
-              recopiez-le plutôt dans une source « Texte ».
+              Le PDF reste sur cet appareil, pour le lire ici. GradeTrack ne garde que son texte. Un PDF scanné ne contient pas de texte :
+              prenez plutôt ses pages en photo.
             </p>
           </div>
-        ) : (
+        ) : null}
+        {onglet === "texte" || onglet === "lien" ? (
           <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
             <span>{onglet === "lien" ? "Note (facultatif, utilisée par la recherche)" : "Contenu"}</span>
             <textarea
@@ -198,7 +226,7 @@ function AjoutSource({
               value={contenu}
             />
           </label>
-        )}
+        ) : null}
 
         {erreur ? (
           <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900" role="alert">
@@ -209,12 +237,12 @@ function AjoutSource({
           <input checked={generer} className="mt-0.5" onChange={(event) => setGenerer(event.target.checked)} type="checkbox" />
           <span>
             <span className="font-semibold">Préparer automatiquement l’essentiel, les fiches et le quiz (IA)</span>
-            <span className="block text-slate-700">Seul le texte du cours est envoyé à l’IA, jamais votre nom ni vos notes.</span>
+            <span className="block text-slate-700">L’IA reçoit seulement votre cours, jamais votre compte ni vos notes.</span>
           </span>
         </label>
         <button
           className="min-h-11 rounded-xl bg-indigo-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-          disabled={envoi}
+          disabled={envoi || (onglet === "photo" && !photosPretes)}
           type="submit"
         >
           {envoi ? "Ajout en cours…" : "Ajouter au carnet"}
@@ -655,7 +683,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
             </h2>
             {carnet.sources.length === 0 ? (
               <p className="mt-2 text-sm text-slate-700">
-                Ajoutez un cours, un lien ou un PDF pour commencer.
+                Prenez un cours en photo pour commencer, ou ajoutez un texte, un lien, un PDF.
               </p>
             ) : (
               <ul className="mt-3 space-y-2">

@@ -11,6 +11,7 @@ import {
   ajouterTexte,
   fetchCarnet,
   fetchSource,
+  lirePhoto,
   rechercherCarnet,
   supprimerCarnet,
   supprimerSource,
@@ -29,6 +30,7 @@ import {
   type GuideCours,
 } from "@/lib/api/etude";
 
+vi.mock("@/lib/documents/photo", () => ({ preparerPhoto: vi.fn((f: File) => Promise.resolve(f)) }));
 vi.mock("@/lib/documents/appareil", () => ({ garderPdf: vi.fn(), lirePdf: vi.fn(), oublierPdf: vi.fn() }));
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
@@ -41,6 +43,7 @@ vi.mock("@/lib/api/carnets", async (importOriginal) => {
     ajouterTexte: vi.fn(),
     fetchCarnet: vi.fn(),
     fetchSource: vi.fn(),
+    lirePhoto: vi.fn(),
     rechercherCarnet: vi.fn(),
     supprimerCarnet: vi.fn(),
     supprimerSource: vi.fn(),
@@ -189,6 +192,7 @@ describe("CarnetWorkspace", () => {
     render(<CarnetWorkspace carnetId="c1" />);
     await screen.findByRole("heading", { name: "PCT — électricité" });
 
+    fireEvent.click(screen.getByRole("tab", { name: "Texte" }));
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
     fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "U = R × I" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
@@ -212,6 +216,7 @@ describe("CarnetWorkspace", () => {
 
     const caseIa = screen.getByRole("checkbox", { name: /Préparer automatiquement l’essentiel, les fiches et le quiz/ });
     expect(caseIa).toBeChecked();
+    fireEvent.click(screen.getByRole("tab", { name: "Texte" }));
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
     fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "U = R × I" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
@@ -227,6 +232,7 @@ describe("CarnetWorkspace", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Sources" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Préparer automatiquement/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "Texte" }));
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
     fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "Encore" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
@@ -272,6 +278,7 @@ describe("CarnetWorkspace", () => {
 
     vi.mocked(genererGuide).mockRejectedValue(new Error("panne"));
     fireEvent.click(screen.getByRole("tab", { name: "Sources" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Texte" }));
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Résumé" } });
     fireEvent.change(screen.getByLabelText("Contenu"), { target: { value: "U = R × I" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter au carnet" }));
@@ -305,6 +312,37 @@ describe("CarnetWorkspace", () => {
     expect(genererDepuisSource).toHaveBeenCalledWith("c1", "s1");
   });
 
+  it("lit deux photos, laisse corriger, et ajoute un seul cours", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
+    vi.mocked(lirePhoto)
+      .mockResolvedValueOnce({ titre: "La loi d'Ohm", texte: "U = [?] × I", utilisations_restantes: 9 })
+      .mockRejectedValueOnce(new Error("Aucun cours lisible sur cette photo."))
+      .mockResolvedValueOnce({ titre: "", texte: "Exercices", utilisations_restantes: 7 });
+    vi.mocked(ajouterTexte).mockResolvedValue({ ...SOURCE, id: "s2", titre: "La loi d'Ohm" });
+    render(<CarnetWorkspace carnetId="c1" />);
+    await screen.findByRole("heading", { name: "PCT — électricité" });
+    const ajouter = screen.getByRole("button", { name: "Ajouter au carnet" });
+    expect(ajouter).toBeDisabled();
+
+    const photo = (nom: string) => new File(["x"], nom, { type: "image/jpeg" });
+    fireEvent.change(screen.getByLabelText("Choisir des photos"), { target: { files: [photo("1.jpg"), photo("2.jpg")] } });
+    const page1 = await screen.findByLabelText("Texte de la page 1");
+    expect(screen.getByText("1 passage à vérifier, marqué [?]")).toBeTruthy();
+    expect(await screen.findByText("Aucun cours lisible sur cette photo.")).toBeTruthy();
+    expect(ajouter).toBeDisabled();
+
+    fireEvent.change(page1, { target: { value: "U = R × I" } });
+    fireEvent.click(screen.getByRole("button", { name: "Relire la page 2" }));
+    await screen.findByDisplayValue("Exercices");
+    expect(ajouter).toBeEnabled();
+    fireEvent.click(ajouter);
+
+    await screen.findByRole("button", { name: "La loi d'Ohm (Texte)" });
+    expect(ajouterTexte).toHaveBeenCalledWith("c1", { titre: "La loi d'Ohm", contenu: "U = R × I\n\nExercices" });
+    expect(genererGuide).toHaveBeenCalledWith("c1", "s2");
+    expect(screen.queryByLabelText("Texte de la page 1")).toBeNull();
+  });
+
   it("affiche le refus d'un PDF scanné", async () => {
     vi.mocked(ajouterPdf).mockRejectedValue(
       new Error("Aucun texte n'a été trouvé dans ce PDF. S'il s'agit d'une photo ou d'un scan, copiez le texte dans une source « Texte »."),
@@ -330,7 +368,7 @@ describe("CarnetWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la source Cours du 12 novembre" }));
     expect(supprimerSource).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Confirmer" }));
-    expect(await screen.findByText("Ajoutez un cours, un lien ou un PDF pour commencer.")).toBeTruthy();
+    expect(await screen.findByText("Prenez un cours en photo pour commencer, ou ajoutez un texte, un lien, un PDF.")).toBeTruthy();
     expect(supprimerSource).toHaveBeenCalledWith("c1", "s1");
     expect(oublierPdf).toHaveBeenCalledWith(["s1"]);
 

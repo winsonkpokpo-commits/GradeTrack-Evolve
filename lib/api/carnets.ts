@@ -99,6 +99,15 @@ export function ajouterPdf(
   return appelApi(`${base(carnetId)}/sources/pdf`, { method: "POST", body: formulaire });
 }
 
+export type PhotoLue = { titre: string; texte: string; utilisations_restantes: number };
+
+/** Recopie une page photographiée. Rien n'est enregistré : le texte revient pour être relu. */
+export function lirePhoto(carnetId: string, photo: Blob): Promise<PhotoLue> {
+  const formulaire = new FormData();
+  formulaire.set("photo", photo, "page.jpg");
+  return appelApi(`${base(carnetId)}/photos/lire`, { method: "POST", body: formulaire });
+}
+
 export function fetchSource(carnetId: string, sourceId: string): Promise<SourceDetail> {
   return appelApi(`${base(carnetId)}/sources/${encodeURIComponent(sourceId)}`);
 }

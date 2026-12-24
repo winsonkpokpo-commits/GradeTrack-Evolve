@@ -312,6 +312,14 @@ class EntrainementCreate(BaseModel):
     question_ids: list[UUID] = Field(default_factory=list, max_length=50)
 
 
+class PhotoLueRead(BaseModel):
+    """Texte recopié d'une photo, à relire par l'élève. Rien n'est enregistré."""
+
+    titre: str
+    texte: str
+    utilisations_restantes: int
+
+
 class EntrainementRead(BaseModel):
     """Nouvelles questions créées par l'IA, posées sans leurs réponses."""
 
