@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0055` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0056` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -103,6 +103,8 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 **Aide aux appréciations (E6)**, sans migration ni IA (les notes ne partent pas chez un fournisseur) : `lib/classe/appreciations.ts` propose des phrases par règles.
 
 **L’essentiel d’un cours** : `0054` (`carnet_guide`), `backend/app/routers/generation.py`, `components/carnet/guide-panel.tsx`. À l’ajout d’un cours, l’IA prépare en parallèle le guide (résumé, points clés, mots, questions à toucher) et les fiches et le quiz : deux utilisations du quota de l’élève. Le guide est enregistré, le rouvrir ne coûte rien. Lecture jusqu’à 40 000 caractères ; au-delà, des passages répartis du début à la fin, et l’élève en est averti. Un message « repli sur le modèle de secours » dans les journaux Render signale que Gemma a échoué. Pas encore essayé avec la vraie IA.
+
+**Cours partagés** : `0056` (`cours_classe`, `cours_recupere`), `backend/app/routers/cours_classe.py`, `components/school/cours-classe-panel.tsx`, `components/carnet/cours-prets.tsx`. Le professeur partage un texte de cours (ou le texte d’un PDF, fichier non gardé) ; l’IA prépare une seule fois le résumé, les fiches et le quiz (une utilisation de son quota de 10 par jour). Il relit, corrige, envoie. L’élève copie le tout dans son carnet d’un appui, sans IA ni quota.
 
 **Prénom et nom** : `0055` remet « NOM Prénom » dans l’ordre quand le nom est en capitales (inscription Google et comptes existants) ; sinon chacun corrige dans « Mon compte » (`components/compte/mon-nom.tsx`).
 

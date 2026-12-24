@@ -65,6 +65,12 @@ class QuizNouveau(_Element):
     titre: str
 
 
+class CoursNouveau(_Element):
+    type: Literal["cours"]
+    matiere: str
+    titre: str
+
+
 class AnnonceNouvelle(_Element):
     # Une seule fois pour toute la famille : sans prénom.
     type: Literal["annonce"]
@@ -74,7 +80,7 @@ class AnnonceNouvelle(_Element):
 
 
 Nouveaute = Annotated[
-    NoteNouvelle | AbsenceNouvelle | BulletinNouveau | TravailNouveau | QuizNouveau | AnnonceNouvelle,
+    NoteNouvelle | AbsenceNouvelle | BulletinNouveau | TravailNouveau | QuizNouveau | CoursNouveau | AnnonceNouvelle,
     Field(discriminator="type"),
 ]
 

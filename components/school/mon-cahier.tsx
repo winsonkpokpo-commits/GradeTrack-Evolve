@@ -9,7 +9,7 @@ import { boutonAction, petitNeutre } from "@/components/ui/boutons";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { cocherTravail, fetchMonCahier, type DocumentFamille, type MonCahier as Donnees, type Travail } from "@/lib/api/cahier";
 import { jourLong } from "@/lib/classe/appel";
-import { ajouterAuCarnet, echeance, parEcheance, travauxUtiles } from "@/lib/classe/cahier";
+import { ajouterAuCarnet, contenuCours, echeance, parEcheance, travauxUtiles } from "@/lib/classe/cahier";
 
 const carte = "rounded-3xl bg-indigo-50 p-5 sm:p-7";
 const resume = "min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900";
@@ -254,7 +254,8 @@ function Carte({ travail: t, coche, onCocher }: { travail: Travail; coche: boole
 
 function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pourEleve: boolean }) {
   const [etat, setEtat] = useState<"envoi" | { carnetId: string } | { erreur: string } | null>(null);
-  const carnetId = etat && typeof etat === "object" && "carnetId" in etat ? etat.carnetId : null;
+  const dejaAjoute = document.cours?.carnet_id ?? null;
+  const carnetId = etat && typeof etat === "object" && "carnetId" in etat ? etat.carnetId : dejaAjoute;
 
   async function ajouter() {
     setEtat("envoi");
@@ -271,7 +272,10 @@ function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pou
         <PastilleMatiere nom={document.matiere} />
         <p className="min-w-0 break-words">
           {document.url ? null : <span className="block font-semibold text-slate-900">{document.titre}</span>}
-          <span className="text-slate-700">{document.matiere}</span>
+          <span className="text-slate-700">
+            {document.matiere}
+            {document.cours ? ` : ${contenuCours(document)}` : ""}
+          </span>
         </p>
       </div>
       {document.url ? (
@@ -284,7 +288,7 @@ function LigneDocument({ document, pourEleve }: { document: DocumentFamille; pou
       )}
       {!pourEleve ? null : carnetId ? (
         <p role="status">
-          Ajouté.{" "}
+          {dejaAjoute ? null : "Ajouté. "}
           <Link className={boutonAction} href={`/dashboard/carnets/${carnetId}`}>
             Ouvrir le carnet de {document.matiere}
           </Link>

@@ -18,15 +18,18 @@ def _nettoyer(valeur: str) -> str:
     return valeur
 
 
-class FicheCreate(BaseModel):
+class FicheContenu(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     recto: str = Field(max_length=1000)
     verso: str = Field(max_length=2000)
-    passage_id: UUID | None = None
 
     _recto = field_validator("recto")(_nettoyer)
     _verso = field_validator("verso")(_nettoyer)
+
+
+class FicheCreate(FicheContenu):
+    passage_id: UUID | None = None
 
 
 class FicheUpdate(BaseModel):
@@ -86,7 +89,7 @@ class RevisionRead(BaseModel):
     prochaine_revision: date
 
 
-class QuestionCreate(BaseModel):
+class QuestionContenu(BaseModel):
     """QCM : 2 à 6 choix, une bonne réponse parmi eux. Vrai/faux : la bonne
     réponse est « vrai » ou « faux ». Réponse courte : 1 à 10 réponses
     acceptées, comparées sans tenir compte des majuscules ni des accents."""
@@ -98,7 +101,6 @@ class QuestionCreate(BaseModel):
     choix: list[str] = Field(default_factory=list, max_length=6)
     reponses_acceptees: list[str] = Field(min_length=1, max_length=10)
     explication: str | None = Field(default=None, max_length=2000)
-    passage_id: UUID | None = None
 
     _enonce = field_validator("enonce")(_nettoyer)
 
@@ -116,7 +118,7 @@ class QuestionCreate(BaseModel):
         return (valeur or "").strip() or None
 
     @model_validator(mode="after")
-    def _forme(self) -> "QuestionCreate":
+    def _forme(self) -> "QuestionContenu":
         if self.type == "qcm":
             if not 2 <= len(self.choix) <= 6:
                 raise ValueError("Un QCM a entre 2 et 6 choix.")
@@ -132,6 +134,10 @@ class QuestionCreate(BaseModel):
         elif self.choix:
             raise ValueError("Une question à réponse courte n'a pas de choix.")
         return self
+
+
+class QuestionCreate(QuestionContenu):
+    passage_id: UUID | None = None
 
 
 class QuestionRead(BaseModel):

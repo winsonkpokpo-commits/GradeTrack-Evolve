@@ -5,9 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Plus } from "lucide-react";
 
+import { CoursPrets } from "@/components/carnet/cours-prets";
 import { styleMatiere } from "@/components/school/pastille-matiere";
 
 import { boutonErreur } from "@/components/ui/boutons";
+import { fetchMonCahier, type DocumentFamille } from "@/lib/api/cahier";
 import { creerCarnet, fetchCarnets, type Carnet } from "@/lib/api/carnets";
 import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
 
@@ -43,6 +45,7 @@ function CarteCarnet({ carnet, matiere }: { carnet: Carnet; matiere: string }) {
 
 export function CarnetsList() {
   const [carnets, setCarnets] = useState<Carnet[]>([]);
+  const [documents, setDocuments] = useState<DocumentFamille[]>([]);
   const [matieres, setMatieres] = useState<MatiereOption[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -56,7 +59,10 @@ export function CarnetsList() {
     setErreur(null);
     setChargement(true);
     try {
-      setCarnets(await fetchCarnets());
+      // Ensemble, pour que la page ne bouge pas ; sans école ou en panne, les carnets s'affichent quand même.
+      const [lus, cahier] = await Promise.all([fetchCarnets(), fetchMonCahier().catch(() => null)]);
+      setCarnets(lus);
+      setDocuments(cahier?.documents ?? []);
     } catch (cause) {
       setErreur(messageErreur(cause));
     } finally {
@@ -107,6 +113,8 @@ export function CarnetsList() {
           </button>
         </div>
       ) : null}
+
+      {chargement ? null : <CoursPrets documents={documents} />}
 
       {chargement ? (
         <p className="text-sm font-medium text-slate-700" role="status">

@@ -55,6 +55,25 @@ class SeanceCahier(BaseModel):
     modifiable: bool
 
 
+class CoursFamille(BaseModel):
+    """Cours préparé et envoyé par le professeur (0056)."""
+
+    nb_points: int
+    nb_fiches: int
+    nb_questions: int
+    # Déjà dans ce carnet de l'élève ; toujours null pour un parent.
+    carnet_id: UUID | None = None
+
+
+class CoursProfesseur(BaseModel):
+    nb_points: int
+    nb_fiches: int
+    nb_questions: int
+    # null : à relire.
+    publie_le: datetime | None = None
+    nb_eleves: int
+
+
 class DocumentFamille(BaseModel):
     id: UUID
     matiere_id: UUID
@@ -64,10 +83,12 @@ class DocumentFamille(BaseModel):
     url: str | None = None
     contenu: str | None = None
     le: datetime
+    cours: CoursFamille | None = None
 
 
 class DocumentClasse(DocumentFamille):
     modifiable: bool
+    cours: CoursProfesseur | None = None  # type: ignore[assignment]
 
 
 class CahierRead(BaseModel):

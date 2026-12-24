@@ -2,11 +2,18 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CarnetsList } from "@/components/carnet/carnets-list";
+import { fetchMonCahier } from "@/lib/api/cahier";
+import { recupererCours } from "@/lib/api/cours";
 import { creerCarnet, fetchCarnets, type Carnet } from "@/lib/api/carnets";
 import { fetchMatieres } from "@/lib/api/notes";
 
 vi.mock("@/lib/api/carnets", () => ({ creerCarnet: vi.fn(), fetchCarnets: vi.fn() }));
+vi.mock("@/lib/api/cahier", () => ({ fetchMonCahier: vi.fn() }));
+vi.mock("@/lib/api/cours", () => ({ recupererCours: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api/notes", () => ({ fetchMatieres: vi.fn() }));
+
+const push = vi.fn();
 
 const CARNET: Carnet = {
   id: "c1",
@@ -22,7 +29,28 @@ describe("CarnetsList", () => {
   afterEach(cleanup);
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchMonCahier).mockRejectedValue(new Error("Sans école"));
     vi.mocked(fetchMatieres).mockResolvedValue([{ id: "m-pct", nom: "Physique-Chimie", code: "PHC" }]);
+  });
+
+  it("ajoute d'un appui un cours préparé par le professeur, et tait ceux déjà ajoutés", async () => {
+    const cours = (id: string, titre: string, carnet_id: string | null) => ({
+      id, titre, matiere_id: "m", matiere: "Maths", url: null, contenu: "x", le: "2027-01-10T08:00:00Z",
+      cours: { nb_points: 4, nb_fiches: 8, nb_questions: 1, carnet_id },
+    });
+    vi.mocked(fetchCarnets).mockResolvedValue([]);
+    vi.mocked(fetchMonCahier).mockResolvedValue({
+      travaux: [], seances: [], documents: [cours("d1", "Fractions", null), cours("d2", "Aires", "k2")],
+    });
+    vi.mocked(recupererCours).mockRejectedValueOnce(new Error("Coupure")).mockResolvedValue({ carnet_id: "k1" });
+    render(<CarnetsList />);
+    expect(await screen.findByText("Maths : résumé, 8 fiches et 1 question")).toBeTruthy();
+    expect(screen.queryByText("Aires")).toBeNull();
+    const bouton = screen.getByRole("button", { name: "Ajouter à mes carnets : Fractions" });
+    fireEvent.click(bouton);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Coupure");
+    fireEvent.click(bouton);
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/carnets/k1"));
   });
 
   it("guide vers la création quand il n'y a aucun carnet", async () => {

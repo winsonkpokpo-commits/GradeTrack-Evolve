@@ -1,5 +1,6 @@
 import type { DocumentFamille, Travail } from "@/lib/api/cahier";
 import { ajouterLien, ajouterTexte, creerCarnet, fetchCarnets } from "@/lib/api/carnets";
+import { recupererCours } from "@/lib/api/cours";
 import { jourLong, maintenant } from "@/lib/classe/appel";
 
 /** « pour aujourd’hui », « pour demain », « en retard », puis la date. */
@@ -16,8 +17,19 @@ export function travauxUtiles(travaux: Travail[], aujourdhui = maintenant().jour
   return travaux.filter((t) => !t.fait || t.a_rendre_le >= aujourdhui);
 }
 
+/** « résumé, 8 fiches et 6 questions » */
+export function contenuCours({ cours }: Pick<DocumentFamille, "cours">): string {
+  if (!cours) return "";
+  const suite = [
+    cours.nb_fiches ? `${cours.nb_fiches} fiche${cours.nb_fiches > 1 ? "s" : ""}` : "",
+    cours.nb_questions ? `${cours.nb_questions} question${cours.nb_questions > 1 ? "s" : ""}` : "",
+  ].filter(Boolean);
+  return suite.length ? `résumé, ${suite.join(" et ")}` : "résumé";
+}
+
 /** Range le document dans le carnet de sa matière, créé au besoin. */
 export async function ajouterAuCarnet(document: DocumentFamille): Promise<string> {
+  if (document.cours) return (await recupererCours(document.id)).carnet_id;
   const nom = document.matiere.trim().toLocaleLowerCase("fr");
   const existant = (await fetchCarnets()).find((c) => c.titre.trim().toLocaleLowerCase("fr") === nom);
   const carnet = existant ?? (await creerCarnet({ titre: document.matiere.slice(0, 120) }));

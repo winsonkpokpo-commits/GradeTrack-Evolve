@@ -5,12 +5,18 @@ import { AnnoncesPanel } from "@/components/school/annonces-panel";
 import { CahierPanel } from "@/components/school/cahier-panel";
 import { MonCahier } from "@/components/school/mon-cahier";
 import * as api from "@/lib/api/cahier";
+import * as cours from "@/lib/api/cours";
 import * as carnets from "@/lib/api/carnets";
 import { styleMatiere } from "@/components/school/pastille-matiere";
 import { echeance, jourDeCours, parEcheance, semaineDe } from "@/lib/classe/cahier";
 
 vi.mock("@/lib/api/cahier");
 vi.mock("@/lib/api/carnets");
+vi.mock("@/lib/api/cours", async (original) => ({
+  ...(await original<typeof import("@/lib/api/cours")>()),
+  fetchCours: vi.fn(), preparerCours: vi.fn(), corrigerCours: vi.fn(), envoyerCours: vi.fn(), recupererCours: vi.fn(),
+  lirePdfCours: vi.fn(),
+}));
 
 const cahier = (plus: Partial<api.Cahier> = {}): api.Cahier => ({
   matieres: [{ matiere_id: "m1", nom: "Maths" }],
@@ -93,6 +99,100 @@ describe("Cahier de texte du professeur", () => {
     await waitFor(() =>
       expect(api.ajouterDocument).toHaveBeenCalledWith("c1", { matiere_id: "m1", titre: "Fiche", url: null, contenu: "Le cours" }),
     );
+  });
+});
+
+describe("Cours préparé par l'IA", () => {
+  const contenu: cours.ContenuCours = {
+    resume: "Un partage.", points: [{ texte: "Le dénominateur", passage: 1 }], termes: [], questions: ["Pourquoi ?"],
+    fiches: [{ recto: "R1", verso: "V1", passage: null }, { recto: "R2", verso: "V2", passage: null }],
+    quiz: [{ type: "vrai_faux", enonce: "1/2 vaut 0,5", choix: [], reponses_acceptees: ["vrai"], explication: null, passage: 1 }],
+  };
+  const lu = (plus: Partial<cours.CoursClasse> = {}): cours.CoursClasse => ({
+    document_id: "d1", matiere: "Maths", titre: "Fractions", contenu: "Le cours", modifiable: true, publie_le: null,
+    cours: null, ...plus,
+  });
+
+  it("partage un PDF, prépare tout seul, corrige puis envoie", async () => {
+    vi.mocked(api.fetchCahier).mockResolvedValue(cahier());
+    vi.mocked(api.ajouterDocument).mockResolvedValue({ id: "d1" });
+    vi.mocked(cours.lirePdfCours).mockResolvedValue({ texte: "Le cours", coupe: false });
+    vi.mocked(cours.fetchCours).mockResolvedValue(lu());
+    vi.mocked(cours.preparerCours).mockResolvedValue(lu({ cours: contenu }));
+    render(<CahierPanel classeId="c1" />);
+    fireEvent.click(await screen.findByText("Partager un document"));
+    fireEvent.click(screen.getByLabelText("Un texte de cours"));
+    fireEvent.change(screen.getByLabelText("Remplir depuis un PDF"), { target: { files: [new File(["x"], "Fractions.pdf")] } });
+    expect(await screen.findByText(/Texte rempli/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Titre")).toHaveValue("Fractions");
+    fireEvent.click(screen.getByRole("button", { name: "Partager avec la classe" }));
+    expect(await screen.findByText("Un partage.")).toBeInTheDocument();
+    expect(cours.preparerCours).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Bonne réponse").parentElement).toHaveTextContent("vrai");
+
+    fireEvent.click(screen.getByRole("button", { name: "Corriger" }));
+    expect(screen.queryByRole("button", { name: "Envoyer à la classe" })).toBeNull();
+    taper("Résumé", "Un partage égal.");
+    fireEvent.click(screen.getByRole("button", { name: "Retirer la fiche 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Corrections enregistrées.")).toBeInTheDocument();
+    expect(cours.corrigerCours).toHaveBeenCalledWith("d1", {
+      ...contenu, resume: "Un partage égal.", fiches: [contenu.fiches[1]],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer à la classe" }));
+    expect(await screen.findByText("Envoyé")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cahier de texte" }));
+    expect(await screen.findByText("Documents de la classe")).toBeInTheDocument();
+  });
+
+  it("ne prépare rien si la case est décochée ; garde la page en cas de panne", async () => {
+    const d = { ...document, cours: null, modifiable: true };
+    vi.mocked(api.fetchCahier).mockResolvedValue(cahier({ documents: [d] }));
+    vi.mocked(api.ajouterDocument).mockResolvedValue({ id: "d1" });
+    vi.mocked(cours.fetchCours).mockResolvedValue(lu());
+    vi.mocked(cours.preparerCours).mockRejectedValue(new Error("L’IA est occupée"));
+    render(<CahierPanel classeId="c1" />);
+    fireEvent.click(await screen.findByText("Partager un document"));
+    fireEvent.click(screen.getByLabelText("Un texte de cours"));
+    taper("Titre", "Fiche");
+    taper(/Texte, que/, "Le cours");
+    fireEvent.click(screen.getByLabelText(/Préparer un résumé/));
+    fireEvent.click(screen.getByRole("button", { name: "Partager avec la classe" }));
+    expect(await screen.findByText("Document partagé avec la classe.")).toBeInTheDocument();
+    expect(cours.fetchCours).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Préparer avec l’IA : Fiche" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("L’IA est occupée");
+    expect(screen.getByRole("button", { name: "Préparer avec l’IA" })).toBeEnabled();
+  });
+
+  it("montre où en est chaque cours ; la direction lit seulement", async () => {
+    const taille = { nb_points: 1, nb_fiches: 2, nb_questions: 1 };
+    vi.mocked(api.fetchCahier).mockResolvedValue(cahier({
+      matieres: [],
+      documents: [
+        { ...document, modifiable: true, cours: { ...taille, publie_le: null, nb_eleves: 0 } },
+        { ...document, id: "d2", titre: "Aires", modifiable: false, cours: { ...taille, publie_le: "2027-01-10T08:00:00Z", nb_eleves: 3 } },
+      ],
+    }));
+    vi.mocked(cours.fetchCours).mockResolvedValue(lu({ modifiable: false, cours: contenu, publie_le: "2027-01-10T08:00:00Z" }));
+    render(<CahierPanel classeId="c1" />);
+    expect(await screen.findByText("À relire")).toBeInTheDocument();
+    expect(screen.getByText("Envoyé, ajouté par 3 élèves")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Relire et envoyer : Fiche" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Voir : Aires" }));
+    expect(await screen.findByText("Un partage.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Corriger|Envoyer|Refaire/ })).toBeNull();
+  });
+
+  it("l'élève copie le cours préparé au lieu du texte seul", async () => {
+    const d = { ...document, cours: { nb_points: 1, nb_fiches: 2, nb_questions: 0, carnet_id: null } };
+    vi.mocked(api.fetchMonCahier).mockResolvedValue({ travaux: [], seances: [], documents: [d] });
+    vi.mocked(cours.recupererCours).mockResolvedValue({ carnet_id: "k9" });
+    render(<MonCahier complet />);
+    expect(await screen.findByText("Maths : résumé, 2 fiches")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter à mon carnet : Fiche" }));
+    expect(await screen.findByRole("link", { name: /Ouvrir le carnet/ })).toHaveAttribute("href", "/dashboard/carnets/k9");
+    expect(carnets.ajouterTexte).not.toHaveBeenCalled();
   });
 });
 

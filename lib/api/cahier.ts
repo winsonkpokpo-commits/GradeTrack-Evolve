@@ -20,13 +20,21 @@ export type DocumentFamille = {
   url: string | null;
   contenu: string | null;
   le: string;
+  /** Résumé, fiches et quiz envoyés par le professeur ; null sinon. */
+  cours?: (TailleCours & { carnet_id: string | null }) | null;
 };
+
+type TailleCours = { nb_points: number; nb_fiches: number; nb_questions: number };
 
 export type Cahier = {
   /** Matières où le compte connecté peut écrire. */
   matieres: { matiere_id: string; nom: string }[];
   seances: Seance[];
-  documents: (DocumentFamille & { modifiable: boolean })[];
+  documents: (Omit<DocumentFamille, "cours"> & {
+    modifiable: boolean;
+    /** `publie_le` null : à relire. */
+    cours?: (TailleCours & { publie_le: string | null; nb_eleves: number }) | null;
+  })[];
 };
 
 export type SaisieCahier = {

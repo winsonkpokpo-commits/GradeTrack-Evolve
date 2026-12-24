@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 
-import { BookOpen, CalendarDays, ChevronLeft, ChevronRight, Home } from "lucide-react";
+import { BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, FileUp, Home, Sparkles } from "lucide-react";
 
+import { CoursClassePanel } from "@/components/school/cours-classe-panel";
 import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
 import { ApercuLien } from "@/components/ui/apercu-lien";
+import { boutonAction, boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
 import {
   ajouterDocument,
   enregistrerCahier,
@@ -14,6 +16,7 @@ import {
   supprimerDocument,
   type Cahier,
 } from "@/lib/api/cahier";
+import { lirePdfCours, TEXTE_COURS_MAX } from "@/lib/api/cours";
 import { jourLong, maintenant } from "@/lib/classe/appel";
 import { ajouterJours, jourDeCours, semaineDe } from "@/lib/classe/cahier";
 
@@ -39,6 +42,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [statut, setStatut] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const [cours, setCours] = useState<{ id: string; preparer: boolean } | null>(null);
   const demande = useRef(0);
 
   const charger = useCallback(async () => {
@@ -110,6 +114,23 @@ export function CahierPanel({ classeId }: { classeId: string }) {
       </section>
     );
   }
+
+  if (cours) {
+    return (
+      <CoursClassePanel
+        documentId={cours.id}
+        onFermer={() => {
+          setCours(null);
+          setStatut(null);
+          void charger();
+        }}
+        preparer={cours.preparer}
+      />
+    );
+  }
+
+  /** Ouvre un cours, après avoir prévenu si une séance n'est pas enregistrée. */
+  const ouvrirCours = (id: string, preparer: boolean) => choisir(() => setCours({ id, preparer }));
 
   function choisir(action: () => void) {
     if (commence.current && !window.confirm("Changer sans enregistrer ce que vous avez écrit ?")) return;
@@ -214,25 +235,45 @@ export function CahierPanel({ classeId }: { classeId: string }) {
                       <p className="font-semibold text-slate-900">
                         {d.matiere} : {d.titre}
                       </p>
-                      <p className="text-slate-700">Texte de {d.contenu?.length.toLocaleString("fr-FR")} caractères</p>
+                      <EtatCours cours={d.cours ?? null} />
                     </>
                   )}
                 </div>
-                {d.modifiable ? (
-                  <button
-                    aria-label={`Retirer le document ${d.titre}`}
-                    className={`${secondaire} text-rose-800`}
-                    disabled={envoi}
-                    onClick={() => {
-                      if (window.confirm(`Retirer « ${d.titre} » ?`)) {
-                        void agir(() => supprimerDocument(d.id), "Document retiré.");
-                      }
-                    }}
-                    type="button"
-                  >
-                    Retirer
-                  </button>
-                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  {d.contenu && (d.modifiable || d.cours) ? (
+                    <button
+                      aria-label={`${d.cours ? (d.cours.publie_le || !d.modifiable ? "Voir" : "Relire et envoyer") : "Préparer avec l’IA"} : ${d.titre}`}
+                      className={d.cours?.publie_le || !d.modifiable ? boutonNeutre : d.cours ? boutonPrincipal : boutonAction}
+                      disabled={envoi}
+                      onClick={() => ouvrirCours(d.id, !d.cours)}
+                      type="button"
+                    >
+                      {d.cours ? (
+                        d.cours.publie_le || !d.modifiable ? "Voir" : "Relire et envoyer"
+                      ) : (
+                        <>
+                          <Sparkles aria-hidden="true" className="h-4 w-4" />
+                          Préparer avec l’IA
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+                  {d.modifiable ? (
+                    <button
+                      aria-label={`Retirer le document ${d.titre}`}
+                      className={`${secondaire} text-rose-800`}
+                      disabled={envoi}
+                      onClick={() => {
+                        if (window.confirm(`Retirer « ${d.titre} » ?`)) {
+                          void agir(() => supprimerDocument(d.id), "Document retiré.");
+                        }
+                      }}
+                      type="button"
+                    >
+                      Retirer
+                    </button>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>
@@ -243,7 +284,15 @@ export function CahierPanel({ classeId }: { classeId: string }) {
           <FormulaireDocument
             envoi={envoi}
             matieres={cahier.matieres}
-            onAjouter={(d) => agir(() => ajouterDocument(classeId, d), "Document partagé avec la classe.")}
+            onAjouter={(d, preparer) => {
+              let id = "";
+              return agir(async () => {
+                id = (await ajouterDocument(classeId, d)).id;
+              }, "Document partagé avec la classe.").then((reussi) => {
+                if (reussi && preparer) setCours({ id, preparer: true });
+                return reussi;
+              });
+            }}
           />
         ) : null}
       </section>
@@ -451,6 +500,22 @@ function FormulaireSeance({
   );
 }
 
+/** Où en est le cours, en un coup d'œil. */
+function EtatCours({ cours }: { cours: Cahier["documents"][number]["cours"] | null }) {
+  if (!cours) return <p className="text-slate-700">Texte de cours</p>;
+  if (!cours.publie_le) {
+    return <p className="mt-1 inline-block rounded-full bg-sable px-3 py-0.5 font-semibold text-slate-900">À relire</p>;
+  }
+  return (
+    <p className="mt-1 flex items-center gap-1.5 font-semibold text-emerald-800">
+      <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+      {cours.nb_eleves === 0
+        ? "Envoyé"
+        : `Envoyé, ajouté par ${cours.nb_eleves} élève${cours.nb_eleves > 1 ? "s" : ""}`}
+    </p>
+  );
+}
+
 function FormulaireDocument({
   matieres,
   envoi,
@@ -458,22 +523,50 @@ function FormulaireDocument({
 }: {
   matieres: Cahier["matieres"];
   envoi: boolean;
-  onAjouter: (document: Parameters<typeof ajouterDocument>[1]) => Promise<boolean>;
+  onAjouter: (document: Parameters<typeof ajouterDocument>[1], preparer: boolean) => Promise<boolean>;
 }) {
   const id = useId();
   const [type, setType] = useState<"lien" | "texte">("lien");
+  const [lecture, setLecture] = useState<{ etat: "encours" | "lu" | "erreur"; texte: string } | null>(null);
+  const zoneTexte = useRef<HTMLTextAreaElement>(null);
+  const champTitre = useRef<HTMLInputElement>(null);
+
+  async function remplir(fichier: File) {
+    setLecture({ etat: "encours", texte: "Lecture du PDF…" });
+    try {
+      const { texte, coupe } = await lirePdfCours(fichier);
+      if (zoneTexte.current) zoneTexte.current.value = texte;
+      if (champTitre.current && !champTitre.current.value.trim()) {
+        champTitre.current.value = fichier.name.replace(/\.pdf$/i, "").slice(0, 150);
+      }
+      setLecture({
+        etat: "lu",
+        texte: coupe
+          ? `PDF trop long : seuls les ${TEXTE_COURS_MAX.toLocaleString("fr-FR")} premiers caractères sont là. Partagez la suite dans un second document.`
+          : "Texte rempli. Vérifiez-le avant de partager.",
+      });
+    } catch (cause) {
+      setLecture({ etat: "erreur", texte: message(cause) });
+    }
+  }
 
   async function soumettre(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formulaire = event.currentTarget;
     const f = new FormData(formulaire);
-    const reussi = await onAjouter({
-      matiere_id: String(f.get("matiere")),
-      titre: String(f.get("titre")).trim(),
-      url: type === "lien" ? String(f.get("url")).trim() : null,
-      contenu: type === "texte" ? String(f.get("contenu")).trim() : null,
-    });
-    if (reussi) formulaire.reset();
+    const reussi = await onAjouter(
+      {
+        matiere_id: String(f.get("matiere")),
+        titre: String(f.get("titre")).trim(),
+        url: type === "lien" ? String(f.get("url")).trim() : null,
+        contenu: type === "texte" ? String(f.get("contenu")).trim() : null,
+      },
+      type === "texte" && f.get("preparer") === "on",
+    );
+    if (reussi) {
+      formulaire.reset();
+      setLecture(null);
+    }
   }
 
   return (
@@ -485,7 +578,7 @@ function FormulaireDocument({
           <label className={etiquette} htmlFor={`${id}-titre`}>
             Titre
           </label>
-          <input className={champ} id={`${id}-titre`} maxLength={150} name="titre" required />
+          <input className={champ} id={`${id}-titre`} maxLength={150} name="titre" ref={champTitre} required />
         </div>
         <fieldset className="sm:col-span-2">
           <legend className={etiquette}>Type de document</legend>
@@ -527,11 +620,50 @@ function FormulaireDocument({
               type="url"
             />
           ) : (
-            <textarea className={`${zone} min-h-32`} id={`${id}-texte`} maxLength={20000} name="contenu" required />
+            <>
+              <textarea
+                className={`${zone} min-h-32`}
+                id={`${id}-texte`}
+                maxLength={TEXTE_COURS_MAX}
+                name="contenu"
+                ref={zoneTexte}
+                required
+              />
+              <label
+                className={`mt-2 cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-indigo-600 ${boutonAction}`}
+              >
+                <FileUp aria-hidden="true" className="h-4 w-4" />
+                Remplir depuis un PDF
+                <input
+                  accept="application/pdf"
+                  className="sr-only"
+                  disabled={lecture?.etat === "encours"}
+                  onChange={(event) => {
+                    const fichier = event.target.files?.[0];
+                    event.target.value = "";
+                    if (fichier) void remplir(fichier);
+                  }}
+                  type="file"
+                />
+              </label>
+              <p
+                className={`mt-2 text-sm font-medium empty:hidden ${lecture?.etat === "erreur" ? "text-red-800" : "text-slate-800"}`}
+                role="status"
+              >
+                {lecture?.texte}
+              </p>
+              <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-indigo-50 p-3 text-slate-900">
+                <input className="h-5 w-5 shrink-0 accent-indigo-700" defaultChecked name="preparer" type="checkbox" />
+                <span>
+                  <span className="block font-semibold">Préparer un résumé, des fiches et un quiz</span>
+                  <span className="block text-sm">L’IA s’en charge, vous relisez avant l’envoi.</span>
+                </span>
+              </label>
+            </>
           )}
         </div>
         <div className="sm:col-span-2">
-          <button className={principal} disabled={envoi} type="submit">
+          <button className={principal} disabled={envoi || lecture?.etat === "encours"} type="submit">
             Partager avec la classe
           </button>
         </div>

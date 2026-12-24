@@ -243,20 +243,8 @@ def add_source_lien(
     )
 
 
-@router.post(
-    "/{carnet_id}/sources/pdf",
-    response_model=SourceRead,
-    status_code=status.HTTP_201_CREATED,
-    summary="Ajouter un PDF (seul son texte est conservé)",
-)
-async def add_source_pdf(
-    carnet_id: UUID,
-    client: DataClient,
-    current_user_id: CurrentUserId,
-    fichier: UploadFile = File(...),
-    titre: str | None = Form(default=None, max_length=200),
-) -> SourceRead:
-    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+async def lire_texte_pdf(fichier: UploadFile) -> str:
+    """Texte d'un PDF envoyé ; le fichier lui-même n'est jamais gardé."""
     contenu = await fichier.read(TAILLE_MAX_PDF + 1)
     if len(contenu) > TAILLE_MAX_PDF:
         raise HTTPException(status_code=413, detail="Le PDF dépasse 10 Mo.")
@@ -272,6 +260,24 @@ async def add_source_pdf(
                 "ou d'un scan, copiez le texte dans une source « Texte »."
             ),
         )
+    return texte
+
+
+@router.post(
+    "/{carnet_id}/sources/pdf",
+    response_model=SourceRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ajouter un PDF (seul son texte est conservé)",
+)
+async def add_source_pdf(
+    carnet_id: UUID,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+    fichier: UploadFile = File(...),
+    titre: str | None = Form(default=None, max_length=200),
+) -> SourceRead:
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    texte = await lire_texte_pdf(fichier)
     if len(texte) > TAILLE_MAX_SOURCE:
         raise HTTPException(status_code=413, detail=MESSAGES_LIMITES["source_too_large"])
     nom = (titre or "").strip() or (fichier.filename or "Document PDF").removesuffix(".pdf")
