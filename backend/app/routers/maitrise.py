@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Response, status
 from app.dependencies.auth import CurrentUserId, DataClient
 from app.schemas.maitrise import MaitriseMatiereRead, ObjectifRead, ObjectifUpdate
 from app.services.eleve import get_profil_eleve
-from app.services.maitrise import construire_maitrise, date_benin
+from app.services.maitrise import lire_maitrise
 
 router = APIRouter(tags=["maitrise"])
 
@@ -21,18 +21,7 @@ router = APIRouter(tags=["maitrise"])
 @router.get("/maitrise", response_model=list[MaitriseMatiereRead], summary="Maîtrise par matière")
 def get_maitrise(client: DataClient, current_user_id: CurrentUserId) -> list[MaitriseMatiereRead]:
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
-    filtre = {"eleve_id": eleve_id}
-    lignes = construire_maitrise(
-        matieres=client.select_many("matiere", columns="id,nom"),
-        notes=client.select_many("note", columns="matiere_id,valeur,coefficient", filters=filtre),
-        objectifs=client.select_many("objectif_matiere", columns="matiere_id,moyenne_visee", filters=filtre),
-        carnets=client.select_many("carnet", columns="id,titre,matiere_id", filters=filtre),
-        fiches=client.select_many("fiche", columns="carnet_id,boite,prochaine_revision", filters=filtre),
-        tentatives=client.select_many(
-            "tentative_quiz", columns="carnet_id,nb_questions,nb_correctes,created_at", filters=filtre
-        ),
-        aujourd_hui=date_benin(),
-    )
+    lignes, _ = lire_maitrise(client, eleve_id)
     return [MaitriseMatiereRead.model_validate(ligne) for ligne in lignes]
 
 

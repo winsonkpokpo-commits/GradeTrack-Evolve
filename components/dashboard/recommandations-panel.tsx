@@ -1,214 +1,127 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  Bell,
-  BookOpen,
-  Lightbulb,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowRight, Compass, TrendingDown } from "lucide-react";
 
-import { boutonAction, boutonErreur } from "@/components/ui/boutons";
-import {
-  fetchRecommandations,
-  genererRecommandations,
-  type Recommandation,
-} from "@/lib/api/recommandations";
+import { PastilleMatiere } from "@/components/school/pastille-matiere";
+import { boutonAction, boutonClair, boutonErreur } from "@/components/ui/boutons";
+import { souscrireAuxMisesAJourNotes } from "@/lib/api/notes";
+import { fetchRecommandations, type Recommandation } from "@/lib/api/recommandations";
 
-const libellesPriorite: Record<Recommandation["priorite"], string> = {
-  basse: "Priorité basse",
-  normale: "Priorité normale",
-  haute: "Priorité haute",
-};
+const nombre = (valeur: number) => valeur.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+const place = (valeur: number) => `${(Math.max(0, Math.min(20, valeur)) / 20) * 100}%`;
 
-const stylesPriorite: Record<Recommandation["priorite"], string> = {
-  haute: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
-  normale: "bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200",
-  basse: "bg-slate-100 text-slate-700 ring-1 ring-slate-200",
-};
-
-function iconeType(type: Recommandation["type"]) {
-  switch (type) {
-    case "alerte":
-      return AlertTriangle;
-    case "rappel":
-      return Bell;
-    case "ressource":
-      return BookOpen;
-    default:
-      return Lightbulb;
-  }
+/** De la moyenne d'aujourd'hui à la prochaine à atteindre. */
+function Etape({ moyenne, cible, sombre }: { moyenne: number; cible: number | null; sombre: boolean }) {
+  return (
+    <div>
+      <p className="flex items-center gap-2 font-titre text-3xl font-bold tabular-nums">
+        <span className="sr-only">Moyenne actuelle : </span>
+        {nombre(moyenne)}
+        {cible === null ? null : (
+          <>
+            <ArrowRight className={`h-5 w-5 shrink-0 ${sombre ? "text-indigo-200" : "text-slate-600"}`} aria-hidden="true" />
+            <span className="sr-only">, prochaine étape : </span>
+            <span className={sombre ? "text-sauge-clair" : "text-emerald-800"}>{nombre(cible)}</span>
+          </>
+        )}
+      </p>
+      <div aria-hidden="true" className={`relative mt-2 h-2.5 overflow-hidden rounded-full ${sombre ? "bg-indigo-700" : "bg-indigo-100"}`}>
+        {cible === null ? null : (
+          <span className="absolute inset-y-0 left-0 rounded-full bg-sable" style={{ width: place(cible) }} />
+        )}
+        <span
+          className={`absolute inset-y-0 left-0 rounded-full ${sombre ? "bg-sauge-clair" : "bg-indigo-900"}`}
+          style={{ width: place(moyenne) }}
+        />
+      </div>
+    </div>
+  );
 }
 
-export function RecommandationsPanel() {
-  const [recommandations, setRecommandations] = useState<
-    Recommandation[] | null
-  >(null);
-  const [chargement, setChargement] = useState(true);
-  const [generationEnCours, setGenerationEnCours] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+function Conseil({ conseil }: { conseil: Recommandation }) {
+  const sombre = conseil.matiere_nom === null;
+  const alerte = conseil.type === "alerte";
+  return (
+    <article
+      className={`flex h-full flex-col gap-4 rounded-2xl p-5 ${sombre ? "bg-indigo-900 text-white" : alerte ? "bg-terre" : "bg-white"}`}
+    >
+      <header className="flex items-center gap-3">
+        {conseil.matiere_nom ? (
+          <PastilleMatiere nom={conseil.matiere_nom} />
+        ) : (
+          <Compass className="h-8 w-8 shrink-0 text-sauge-clair" aria-hidden="true" />
+        )}
+        <h3 className="min-w-0 flex-1 break-words text-lg font-bold leading-snug">{conseil.titre}</h3>
+        {alerte ? <TrendingDown className="h-6 w-6 shrink-0" aria-hidden="true" /> : null}
+      </header>
+      {conseil.moyenne === null ? null : (
+        <Etape moyenne={conseil.moyenne} cible={conseil.cible} sombre={sombre} />
+      )}
+      <p className={`max-w-prose text-pretty ${sombre ? "text-indigo-50" : "text-slate-800"}`}>{conseil.contenu}</p>
+      <Link href={conseil.action.lien} className={`mt-auto self-start ${sombre ? boutonClair : boutonAction}`}>
+        {conseil.action.texte}
+        <span className="sr-only">{conseil.matiere_nom ? `, ${conseil.matiere_nom}` : ""}</span>
+      </Link>
+    </article>
+  );
+}
 
-  const chargerRecommandations = useCallback(async () => {
-    setChargement(true);
+/** Ce que l'élève peut faire pour s'améliorer, quel que soit son niveau. Se met à jour avec ses notes. */
+export function RecommandationsPanel() {
+  const [conseils, setConseils] = useState<Recommandation[] | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  const charger = useCallback(async () => {
     setErreur(null);
-    setMessage(null);
     try {
-      setRecommandations(await fetchRecommandations());
+      // Une API pas encore à jour renvoie d'anciens conseils, sans action : on les laisse de côté.
+      setConseils((await fetchRecommandations()).filter((c) => c.action));
     } catch (cause: unknown) {
-      setErreur(
-        cause instanceof Error
-          ? cause.message
-          : "Le chargement des recommandations a échoué.",
-      );
-    } finally {
-      setChargement(false);
+      setErreur(cause instanceof Error ? cause.message : "Vos conseils n’ont pas pu être chargés.");
     }
   }, []);
 
   useEffect(() => {
-    void chargerRecommandations();
-  }, [chargerRecommandations]);
+    void charger();
+    return souscrireAuxMisesAJourNotes(() => void charger());
+  }, [charger]);
 
-  async function lancerGeneration() {
-    setGenerationEnCours(true);
-    setErreur(null);
-    setMessage(null);
-    try {
-      const nouvelles = await genererRecommandations();
-      const actualisees = await fetchRecommandations();
-      setRecommandations(actualisees);
-      setMessage(
-        nouvelles.length > 0
-          ? `${nouvelles.length} recommandation${nouvelles.length > 1 ? "s" : ""} générée${nouvelles.length > 1 ? "s" : ""}.`
-          : actualisees.length > 0
-            ? "Vos recommandations sont à jour."
-            : "Génération terminée.",
-      );
-    } catch (cause: unknown) {
-      setErreur(
-        cause instanceof Error
-          ? cause.message
-          : "La génération des recommandations a échoué.",
-      );
-    } finally {
-      setGenerationEnCours(false);
-    }
-  }
+  if (conseils?.length === 0 && !erreur) return null;
 
   return (
     <section
-      aria-labelledby="recommandations-title"
-      aria-busy={chargement || generationEnCours}
-      className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
+      aria-labelledby="conseils-titre"
+      aria-busy={conseils === null && !erreur}
+      className="rounded-3xl bg-indigo-50 p-5 sm:p-7"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <div>
-            <h2
-              id="recommandations-title"
-              className="text-xl font-bold text-slate-900"
-            >
-              Mes recommandations
-            </h2>
-            <p className="mt-1 text-sm text-slate-700">
-              Des conseils calculés à partir de vos résultats.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={lancerGeneration}
-          disabled={chargement || generationEnCours}
-          className={boutonAction}
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${generationEnCours ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
-          <span>
-            {generationEnCours ? "Génération…" : "Générer mes recommandations"}
-          </span>
-        </button>
-      </div>
-
-      {chargement ? (
-        <div className="mt-5 space-y-2.5">
-          <p role="status" className="text-sm text-slate-500">
-            Chargement de vos recommandations…
-          </p>
-          <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-          <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-        </div>
-      ) : null}
-
+      <h2 id="conseils-titre" className="text-2xl font-bold">
+        Pour progresser
+      </h2>
       {erreur ? (
-        <div
-          role="alert"
-          className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4"
-        >
+        <div role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4">
           <p className="text-sm text-red-800">{erreur}</p>
-          {recommandations === null ? (
-            <button
-              type="button"
-              onClick={chargerRecommandations}
-              className={`mt-3 ${boutonErreur}`}
-            >
-              Réessayer
-            </button>
-          ) : null}
+          <button type="button" onClick={() => void charger()} className={`mt-3 ${boutonErreur}`}>
+            Réessayer
+          </button>
         </div>
       ) : null}
-
-      {message ? (
-        <p
-          role="status"
-          className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800"
-        >
-          {message}
-        </p>
+      {conseils === null && !erreur ? (
+        <div className="mt-4">
+          <p role="status" className="text-slate-700">
+            Chargement de vos conseils…
+          </p>
+          <div className="mt-3 h-48 rounded-2xl bg-white" />
+        </div>
       ) : null}
-
-      {recommandations?.length === 0 && !chargement ? (
-        <p className="mt-5 rounded-xl border border-slate-200/80 bg-slate-50 p-4 text-sm text-slate-600">
-          Aucune recommandation pour le moment. La génération propose des
-          conseils lorsqu’une moyenne pondérée est inférieure à 10/20.
-        </p>
-      ) : null}
-
-      {recommandations && recommandations.length > 0 ? (
-        <ul className="mt-5 flex flex-col gap-3">
-          {recommandations.map((recommandation) => {
-            const Icon = iconeType(recommandation.type);
-            return (
-              <li key={recommandation.id}>
-                <article className="rounded-xl bg-slate-50 p-4">
-                  <header className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Icon
-                        className="h-4 w-4 shrink-0 text-indigo-600"
-                        aria-hidden="true"
-                      />
-                      <h3 className="text-sm font-semibold text-slate-900">
-                        {recommandation.titre ?? "Conseil personnalisé"}
-                      </h3>
-                    </div>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        stylesPriorite[recommandation.priorite]
-                      }`}
-                    >
-                      {libellesPriorite[recommandation.priorite]}
-                    </span>
-                  </header>
-                  <p className="mt-2 max-w-prose text-sm leading-6 text-slate-700">
-                    {recommandation.contenu}
-                  </p>
-                </article>
-              </li>
-            );
-          })}
+      {conseils?.length ? (
+        <ul className={`mt-4 grid gap-3 ${conseils.length > 1 ? "md:grid-cols-2" : ""}`}>
+          {conseils.map((conseil) => (
+            <li key={conseil.id} className="md:[&:first-child:nth-last-child(odd):not(:only-child)]:col-span-2">
+              <Conseil conseil={conseil} />
+            </li>
+          ))}
         </ul>
       ) : null}
     </section>

@@ -3,9 +3,31 @@
 import { useState } from "react";
 import { BookOpenText, Sparkles } from "lucide-react";
 
-import { boutonPrincipal, petitAction, petitNeutre } from "@/components/ui/boutons";
+import { BarreLecture, BoutonEcouter, enLecture, useSuivreLecture } from "@/components/carnet/lecteur-audio";
+import { boutonClair, boutonPrincipal, petitAction, petitNeutre } from "@/components/ui/boutons";
 import type { SourceCarnet } from "@/lib/api/carnets";
 import type { GuideCours } from "@/lib/api/etude";
+import { useLecture, type Morceau } from "@/lib/audio/use-lecture";
+
+/** Le guide dans l'ordre où il se lit ; chaque partie est annoncée une fois. */
+function morceauxGuide(guide: GuideCours | undefined): Morceau[] {
+  if (!guide) return [];
+  return [
+    { cle: "resume", titre: "En bref", texte: guide.resume, silence: 800 },
+    ...guide.points.map((p, n) => ({
+      cle: `point-${n}`,
+      titre: `Point clé ${n + 1}`,
+      texte: `${n === 0 ? "Points clés. " : ""}${p.texte}`,
+      silence: 800,
+    })),
+    ...guide.termes.map((t, n) => ({
+      cle: `terme-${n}`,
+      titre: t.terme,
+      texte: `${n === 0 ? "Mots à connaître. " : ""}${t.terme} : ${t.definition}`,
+      silence: 800,
+    })),
+  ];
+}
 
 /** L'essentiel de chaque cours, préparé par l'IA : l'élève lit et appuie, il n'a rien à saisir. */
 export function GuidePanel({
@@ -31,6 +53,11 @@ export function GuidePanel({
   const actuel =
     cours.find((s) => s.id === choix) ?? cours.find((s) => guides.some((g) => g.source_id === s.id)) ?? cours[0];
 
+  const guide = guides.find((g) => g.source_id === actuel?.id);
+  const lecture = useLecture(morceauxGuide(guide), guide?.source_id ?? "");
+  const lu = lecture.actuel?.cle ?? null;
+  const zone = useSuivreLecture(lu);
+
   if (!actuel) {
     return (
       <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
@@ -44,7 +71,6 @@ export function GuidePanel({
       </section>
     );
   }
-  const guide = guides.find((g) => g.source_id === actuel.id);
   const passage = (id: string | null, sujet: string) =>
     id ? (
       <button
@@ -59,7 +85,7 @@ export function GuidePanel({
     ) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" ref={zone}>
       {cours.length > 1 ? (
         <div aria-label="Choisir un cours" className="flex flex-wrap gap-2" role="group">
           {cours.map((source) => (
@@ -78,10 +104,17 @@ export function GuidePanel({
 
       {guide ? (
         <>
-          <section aria-labelledby="titre-en-bref" className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
-            <h2 className="text-2xl font-bold" id="titre-en-bref">
-              {actuel.titre} en bref
-            </h2>
+          <section
+            aria-labelledby="titre-en-bref"
+            className="scroll-mb-44 scroll-mt-28 rounded-3xl bg-indigo-900 p-5 text-white sm:p-7"
+            data-lu="resume"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="min-w-0 break-words text-2xl font-bold" id="titre-en-bref">
+                {actuel.titre} en bref
+              </h2>
+              <BoutonEcouter className={boutonClair} lecture={lecture} sujet="l’essentiel" />
+            </div>
             <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-8">{guide.resume}</p>
             {guide.partiel ? (
               <p className="mt-3 text-sm text-indigo-100">
@@ -118,7 +151,12 @@ export function GuidePanel({
               </h2>
               <ol className="mt-3 space-y-2">
                 {guide.points.map((point, n) => (
-                  <li className="flex items-start gap-3 rounded-2xl bg-white p-3" key={n}>
+                  <li
+                    aria-current={lu === `point-${n}` || undefined}
+                    className={`flex items-start gap-3 rounded-2xl p-3 ${enLecture(lu === `point-${n}`)}`}
+                    data-lu={`point-${n}`}
+                    key={n}
+                  >
                     <span
                       aria-hidden="true"
                       className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-indigo-900 text-sm font-bold text-white"
@@ -137,8 +175,12 @@ export function GuidePanel({
                   Mots à connaître
                 </h2>
                 <dl className="mt-3 space-y-2">
-                  {guide.termes.map((terme) => (
-                    <div className="flex items-start gap-3 rounded-2xl bg-white p-3" key={terme.terme}>
+                  {guide.termes.map((terme, n) => (
+                    <div
+                      className={`flex items-start gap-3 rounded-2xl p-3 ${enLecture(lu === `terme-${n}`)}`}
+                      data-lu={`terme-${n}`}
+                      key={terme.terme}
+                    >
                       <div className="min-w-0 flex-1 break-words leading-7">
                         <dt className="font-bold">{terme.terme}</dt>
                         <dd>{terme.definition}</dd>
@@ -156,6 +198,7 @@ export function GuidePanel({
               Refaire
             </button>
           </div>
+          <BarreLecture lecture={lecture} />
         </>
       ) : (
         <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { dateBenin, FichesPanel } from "@/components/carnet/fiches-panel";
@@ -134,6 +134,26 @@ describe("FichesPanel", () => {
     const badges = screen.getAllByTitle("Créée par l’IA à partir de vos sources");
     expect(badges).toHaveLength(1);
     expect(badges[0].closest("p")?.textContent).toContain("Unité ?");
+  });
+
+  it("lit la question, laisse chercher, puis lit la réponse", async () => {
+    const dites: { text: string; onend?: () => void }[] = [];
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
+    vi.stubGlobal("speechSynthesis", { speak: (u: { text: string }) => dites.push(u), cancel: vi.fn(), getVoices: () => [] });
+    vi.mocked(fetchFiches).mockResolvedValue([FICHE]);
+    render(<FichesPanel carnetId="c1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Écouter les fiches" }));
+    vi.useFakeTimers();
+    expect(dites[0].text).toBe("Loi d’Ohm ?");
+    expect(screen.getByText("Loi d’Ohm ?").closest("li")).toHaveAttribute("aria-current", "true");
+    act(() => dites[0].onend?.());
+    act(() => vi.advanceTimersByTime(3900));
+    expect(dites).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(200));
+    expect(dites[1].text).toBe("Réponse.");
+    vi.useRealTimers();
+    cleanup();
+    vi.unstubAllGlobals();
   });
 
   it("calcule la date du jour à l'heure du Bénin", () => {

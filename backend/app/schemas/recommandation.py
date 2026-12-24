@@ -1,27 +1,24 @@
-"""Schémas API des recommandations persistées."""
+"""Schémas API des conseils personnels."""
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
-from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
-TypeRecommandation = Literal["rappel", "conseil", "ressource", "alerte"]
-PrioriteRecommandation = Literal["basse", "normale", "haute"]
-StatutRecommandation = Literal["non_lue", "lue", "archivee"]
+
+class ActionRecommandation(BaseModel):
+    """Le geste proposé, et la page du site où le faire."""
+
+    texte: str
+    lien: str
 
 
 class RecommandationRead(BaseModel):
-    """Recommandation renvoyée par l'API."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    id: UUID
-    eleve_id: UUID
-    type: TypeRecommandation
-    titre: str | None = None
+    id: str
+    type: Literal["conseil", "alerte"]
+    titre: str
     contenu: str
-    priorite: PrioriteRecommandation = "normale"
-    statut: StatutRecommandation = "non_lue"
-    created_at: datetime | None = None
+    matiere_nom: str | None = None
+    moyenne: float | None = None
+    cible: float | None = None
+    action: ActionRecommandation

@@ -25,6 +25,7 @@ export function AccueilEleve({ prenom }: { prenom?: string }) {
           </section>
         }
       >
+        <RecommandationsPanel />
         {/* Sans école, ces blocs sont vides et disparaissent. */}
         <div className="flex flex-col gap-4 empty:hidden lg:flex-row lg:items-start">
           <div className="min-w-0 space-y-4 empty:hidden lg:flex-[3]">
@@ -37,7 +38,6 @@ export function AccueilEleve({ prenom }: { prenom?: string }) {
         </div>
       </ProgressionDashboard>
       <div className="space-y-4 pt-8">
-        <RecommandationsPanel />
         <ParentInvitationClaim role="eleve" />
         <FamilyLinksPanel />
       </div>

@@ -7,6 +7,7 @@ import { ArrowLeft, BookOpenText, ExternalLink, FileText, FileUp, Layers, Link2,
 
 import { Onglets, type Onglet as DefinitionOnglet } from "@/components/ui/onglets";
 import { boutonErreur, boutonNuit, petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
+import { taireLecture } from "@/lib/audio/use-lecture";
 import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel";
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { GuidePanel } from "@/components/carnet/guide-panel";
@@ -265,6 +266,8 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
   } | null>(null);
 
   function changerOnglet(suivant: Onglet) {
+    // Les commandes de lecture restent dans l'onglet quitté : la voix ne continue pas sans elles.
+    if (suivant !== onglet) taireLecture();
     setOnglet(suivant);
     setVisites((actuels) => (actuels.includes(suivant) ? actuels : [...actuels, suivant]));
   }

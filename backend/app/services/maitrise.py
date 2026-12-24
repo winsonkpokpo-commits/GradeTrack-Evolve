@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import math
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
+
+from app.db.rest_client import SupabaseRestClient
 
 # Le Bénin est à UTC+1 toute l'année (pas d'heure d'été).
 _HEURE_BENIN = timezone(timedelta(hours=1))
@@ -46,6 +49,29 @@ def note_necessaire(notes: list[dict[str, Any]], objectif: float, coefficient: f
     coefficients = sum(float(n["coefficient"]) for n in notes)
     brute = (objectif * (coefficients + coefficient) - points) / coefficient
     return math.ceil(round(brute, 6) * 2) / 2
+
+
+def lire_maitrise(
+    client: SupabaseRestClient, eleve_id: str
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Maîtrise de l'élève et les notes dont elle vient."""
+    filtre = {"eleve_id": eleve_id}
+    lectures: dict[str, tuple[str, str, dict[str, str] | None]] = {
+        "matieres": ("matiere", "id,nom", None),
+        "notes": ("note", "matiere_id,valeur,coefficient,date_evaluation", filtre),
+        "objectifs": ("objectif_matiere", "matiere_id,moyenne_visee", filtre),
+        "carnets": ("carnet", "id,titre,matiere_id", filtre),
+        "fiches": ("fiche", "carnet_id,boite,prochaine_revision", filtre),
+        "tentatives": ("tentative_quiz", "carnet_id,nb_questions,nb_correctes,created_at", filtre),
+    }
+    # Lectures indépendantes : ensemble, elles durent le temps de la plus longue.
+    with ThreadPoolExecutor(max_workers=len(lectures)) as executeur:
+        futurs = {
+            cle: executeur.submit(client.select_many, table, columns=colonnes, filters=filtres)
+            for cle, (table, colonnes, filtres) in lectures.items()
+        }
+        lignes = {cle: futur.result() for cle, futur in futurs.items()}
+    return construire_maitrise(**lignes, aujourd_hui=date_benin()), lignes["notes"]
 
 
 def construire_maitrise(

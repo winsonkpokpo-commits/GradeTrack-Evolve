@@ -1,109 +1,75 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RecommandationsPanel } from "@/components/dashboard/recommandations-panel";
 
-const mocks = vi.hoisted(() => ({
-  fetchRecommandations: vi.fn(),
-  genererRecommandations: vi.fn(),
-}));
+const mocks = vi.hoisted(() => ({ fetchRecommandations: vi.fn(), souscrire: vi.fn() }));
 
-vi.mock("@/lib/api/recommandations", () => ({
-  fetchRecommandations: mocks.fetchRecommandations,
-  genererRecommandations: mocks.genererRecommandations,
-}));
+vi.mock("@/lib/api/recommandations", () => ({ fetchRecommandations: mocks.fetchRecommandations }));
+vi.mock("@/lib/api/notes", () => ({ souscrireAuxMisesAJourNotes: mocks.souscrire }));
 
-const RECOMMANDATION = {
-  id: "r1",
-  type: "conseil" as const,
-  titre: "Renforcer la moyenne générale",
-  contenu: "Planifiez des révisions régulières.",
-  priorite: "haute" as const,
-  statut: "non_lue" as const,
-  createdAt: null,
+const GENERAL = {
+  id: "general",
+  type: "conseil",
+  titre: "Votre prochaine étape",
+  contenu: "Vos bases sont bonnes, vous pouvez viser plus haut.",
+  matiere_nom: null,
+  moyenne: 13.25,
+  cible: 14,
+  action: { texte: "Préparer ma semaine", lien: "/dashboard/planification" },
+};
+const SVT = {
+  ...GENERAL,
+  id: "matiere-svt",
+  titre: "SVT, votre point fort",
+  matiere_nom: "SVT",
+  moyenne: 18.5,
+  cible: null,
+  action: { texte: "Réviser 3 fiches", lien: "/dashboard/revisions" },
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.souscrire.mockReturnValue(() => {});
 });
-
-afterEach(() => {
-  cleanup();
-});
+afterEach(cleanup);
 
 describe("RecommandationsPanel", () => {
-  it("annonce le chargement puis l'état vide", async () => {
-    mocks.fetchRecommandations.mockResolvedValue([]);
-
+  it("montre les conseils sans rien demander, avec l'étape et l'action", async () => {
+    mocks.fetchRecommandations.mockResolvedValue([GENERAL, SVT]);
     render(<RecommandationsPanel />);
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Chargement de vos recommandations",
-    );
-    expect(
-      await screen.findByText(/Aucune recommandation pour le moment/),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Chargement de vos conseils");
+    expect(await screen.findByRole("heading", { name: "Votre prochaine étape" })).toBeInTheDocument();
+    expect(screen.getByText("13,25")).toBeInTheDocument();
+    expect(screen.getByText("14")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Réviser 3 fiches, SVT" })).toHaveAttribute("href", "/dashboard/revisions");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("génère, recharge et affiche les recommandations persistées", async () => {
-    mocks.fetchRecommandations
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([RECOMMANDATION]);
-    mocks.genererRecommandations.mockResolvedValue([RECOMMANDATION]);
-
+  it("se met à jour quand une note change", async () => {
+    mocks.fetchRecommandations.mockResolvedValueOnce([GENERAL]).mockResolvedValueOnce([SVT]);
     render(<RecommandationsPanel />);
-    await screen.findByText(/Aucune recommandation pour le moment/);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Générer mes recommandations" }),
-    );
+    await screen.findByRole("heading", { name: "Votre prochaine étape" });
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "Renforcer la moyenne générale",
-      }),
-    ).toBeInTheDocument();
-    expect(mocks.genererRecommandations).toHaveBeenCalledOnce();
-    expect(mocks.fetchRecommandations).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "1 recommandation générée.",
-    );
+    await act(async () => mocks.souscrire.mock.calls[0][0]());
+
+    expect(screen.getByRole("heading", { name: "SVT, votre point fort" })).toBeInTheDocument();
   });
 
-  it("affiche une erreur de chargement et permet de réessayer", async () => {
-    mocks.fetchRecommandations
-      .mockRejectedValueOnce(new Error("Service indisponible"))
-      .mockResolvedValueOnce([]);
-
+  it("signale une erreur et permet de réessayer", async () => {
+    mocks.fetchRecommandations.mockRejectedValueOnce(new Error("Service indisponible")).mockResolvedValueOnce([GENERAL]);
     render(<RecommandationsPanel />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Service indisponible",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Service indisponible");
     fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
-    expect(
-      await screen.findByText(/Aucune recommandation pour le moment/),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Votre prochaine étape" })).toBeInTheDocument();
   });
 
-  it("affiche une erreur de génération sans masquer les conseils existants", async () => {
-    mocks.fetchRecommandations.mockResolvedValue([RECOMMANDATION]);
-    mocks.genererRecommandations.mockRejectedValue(
-      new Error("Génération impossible"),
-    );
-
-    render(<RecommandationsPanel />);
-    await screen.findByRole("heading", {
-      name: "Renforcer la moyenne générale",
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Générer mes recommandations" }),
-    );
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Génération impossible",
-    );
-    expect(
-      screen.getByRole("heading", { name: "Renforcer la moyenne générale" }),
-    ).toBeInTheDocument();
+  it("ignore les anciens conseils d'une API pas encore à jour", async () => {
+    mocks.fetchRecommandations.mockResolvedValue([{ id: "r1", type: "conseil", titre: "Ancien", contenu: "x" }]);
+    const { container } = render(<RecommandationsPanel />);
+    await act(async () => {});
+    expect(container).toBeEmptyDOMElement();
   });
 });

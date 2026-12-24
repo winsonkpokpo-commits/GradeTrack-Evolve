@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Target, Trash2 } from "lucide-react";
 
-import { petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
+import { BarreLecture, BoutonEcouter, enLecture, useSuivreLecture } from "@/components/carnet/lecteur-audio";
+import { boutonAction, petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { ReviewSession } from "@/components/revision/review-session";
 import {
   creerFiche,
@@ -15,6 +16,7 @@ import {
   type PointFaible,
   type QuestionQuiz,
 } from "@/lib/api/etude";
+import { useLecture, type Morceau } from "@/lib/audio/use-lecture";
 
 const champ =
   "w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-600 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
@@ -42,6 +44,14 @@ export function dateBenin(maintenant: Date = new Date()): string {
     day: "2-digit",
   }).format(maintenant);
 }
+
+/** La question, le temps de chercher, puis la réponse. */
+const TEMPS_DE_REFLEXION = 4000;
+const morceauxFiches = (fiches: Fiche[]): Morceau[] =>
+  fiches.flatMap((f, n) => [
+    { cle: `${f.id}-recto`, titre: `Fiche ${n + 1}, question`, texte: f.recto, silence: TEMPS_DE_REFLEXION },
+    { cle: `${f.id}-verso`, titre: `Fiche ${n + 1}, réponse`, texte: `Réponse. ${f.verso}`, silence: 1500 },
+  ]);
 
 function libelleProchaine(date: string): string {
   if (date <= dateBenin()) return "à réviser aujourd’hui";
@@ -81,6 +91,10 @@ export function FichesPanel({
     enCours: false,
     erreur: null,
   });
+
+  const lecture = useLecture(morceauxFiches(fiches), `${carnetId}-${fiches.length}-${revision}`);
+  const lu = lecture.actuel?.cle.replace(/-(?:recto|verso)$/, "") ?? null;
+  const zone = useSuivreLecture(lu);
 
   async function sEntrainer() {
     if (!onEntrainement) return;
@@ -177,7 +191,7 @@ export function FichesPanel({
   const aReviser = fiches.filter((f) => f.prochaine_revision <= dateBenin()).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" ref={zone}>
       {pointsFaibles.length > 0 ? (
         <section className="rounded-3xl bg-sable p-5 sm:p-7">
           <h2 className="text-2xl font-bold" id="titre-points-faibles">
@@ -280,10 +294,11 @@ export function FichesPanel({
       </form>
 
       <section aria-labelledby="titre-fiches" className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold" id="titre-fiches">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="mr-auto text-2xl font-bold" id="titre-fiches">
             Fiches ({fiches.length})
           </h2>
+          <BoutonEcouter className={boutonAction} lecture={lecture} sujet="les fiches" />
           <button
             className="min-h-11 rounded-xl bg-indigo-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             disabled={aReviser === 0}
@@ -302,7 +317,12 @@ export function FichesPanel({
         ) : (
           <ul className="mt-4 space-y-2">
             {fiches.map((fiche) => (
-              <li className="flex items-start justify-between gap-3 rounded-2xl bg-white p-4" key={fiche.id}>
+              <li
+                aria-current={lu === fiche.id || undefined}
+                className={`flex items-start justify-between gap-3 rounded-2xl p-4 ${enLecture(lu === fiche.id)}`}
+                data-lu={fiche.id}
+                key={fiche.id}
+              >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900">
                     {fiche.recto}
@@ -337,6 +357,7 @@ export function FichesPanel({
           </ul>
         )}
       </section>
+      <BarreLecture lecture={lecture} />
     </div>
   );
 }

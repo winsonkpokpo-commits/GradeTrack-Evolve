@@ -36,7 +36,7 @@ function itemsForRole(role: UserRole): CommandItem[] {
       {
         id: "nav-dashboard",
         label: "Ma progression",
-        description: "Vue d’ensemble, graphiques, simulateur et recommandations",
+        description: "Vue d’ensemble, graphiques, simulateur et conseils",
         href: "/dashboard",
         section: "Navigation",
         keywords: "dashboard progression moyenne graphique simulateur ia",
