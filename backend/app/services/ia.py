@@ -229,6 +229,28 @@ Réponds avec un seul objet JSON, sans texte autour, de cette forme :
  ]}}"""
 
 
+# Le niveau est décidé par des règles (services/niveau.py) : seul son nom arrive ici.
+_CONSIGNES_NIVEAU = {
+    "bases": (
+        "revoir les bases. Vise les définitions, le vocabulaire et les propriétés essentielles, une seule idée à la fois. "
+        "Phrases courtes, questions directes. Chaque explication rappelle la règle du cours, puis l'applique pas à pas."
+    ),
+    "consolider": (
+        "consolider. Mélange des questions de cours et des applications directes. "
+        "Les mauvais choix sont des erreurs fréquentes, et l'explication dit comment les éviter."
+    ),
+    "approfondir": (
+        "approfondir. L'élève connaît déjà les définitions : n'en demande presque pas. Demande d'appliquer, de comparer, "
+        "de justifier ou de relier plusieurs notions du cours, avec des questions en plusieurs étapes. "
+        "Tu peux inventer les données d'une situation, jamais une règle absente du cours."
+    ),
+}
+
+
+def pour_niveau(systeme: str, niveau: str) -> str:
+    return f"{systeme}\n\nNiveau de travail de l'élève : {_CONSIGNES_NIVEAU[niveau]}"
+
+
 def choisir_passages(passages: list[tuple[str, str]], limite: int = LECTURE_MAX) -> list[tuple[str, str]]:
     """Tout le cours s'il tient dans ``limite``, sinon des passages entiers répartis du début à la fin."""
     total = sum(len(texte) for _, texte in passages)
@@ -367,11 +389,15 @@ def analyser_generation(texte: str, passage_ids: list[str]) -> Generation:
     return Generation(fiches=fiches, questions=questions)
 
 
-def generer(client: ClientIa, titre: str, passages: list[tuple[str, str]]) -> Generation:
+def generer(
+    client: ClientIa, titre: str, passages: list[tuple[str, str]], niveau: str = "consolider"
+) -> Generation:
     """passages : (id, texte) dans l'ordre de la source."""
     passages = choisir_passages(passages)
     ids = [p[0] for p in passages]
-    reponse = client.completer(SYSTEME, construire_message(titre, [p[1] for p in passages]), max_tokens=2500)
+    reponse = client.completer(
+        pour_niveau(SYSTEME, niveau), construire_message(titre, [p[1] for p in passages]), max_tokens=2500
+    )
     return analyser_generation(reponse, ids)
 
 
@@ -702,12 +728,12 @@ def construire_message_entrainement(notions: list[str], passages: list[str]) -> 
 
 
 def generer_entrainement(
-    client: ClientIa, notions: list[str], passages: list[tuple[str, str]]
+    client: ClientIa, notions: list[str], passages: list[tuple[str, str]], niveau: str = "consolider"
 ) -> list[QuestionCreate]:
     """passages : (id, texte). Seules les questions valides sont gardées."""
     ids = [p[0] for p in passages]
     message = construire_message_entrainement(notions, [p[1] for p in passages])
-    reponse = client.completer(SYSTEME_ENTRAINEMENT, message, max_tokens=1800)
+    reponse = client.completer(pour_niveau(SYSTEME_ENTRAINEMENT, niveau), message, max_tokens=1800)
     return analyser_generation(reponse, ids).questions[:ENTRAINEMENT_MAX]
 
 

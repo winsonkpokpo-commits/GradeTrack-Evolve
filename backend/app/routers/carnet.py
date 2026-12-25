@@ -19,6 +19,8 @@ from app.schemas.carnet import (
     CarnetDetailRead,
     CarnetRead,
     CarnetUpdate,
+    NiveauRead,
+    NiveauUpdate,
     ResultatRechercheRead,
     SourceDetailRead,
     SourceLienCreate,
@@ -35,6 +37,7 @@ from app.services.carnet import (
     extraire_texte_pdf,
 )
 from app.services.eleve import get_profil_eleve
+from app.services.niveau import lire_niveau
 
 router = APIRouter(prefix="/carnets", tags=["carnets"])
 
@@ -174,6 +177,25 @@ def update_carnet(
     if not lignes:
         raise HTTPException(status_code=404, detail="Carnet introuvable.")
     return CarnetRead.model_validate(lignes[0])
+
+
+@router.get("/{carnet_id}/niveau", response_model=NiveauRead, summary="Le niveau de travail du carnet")
+def get_niveau(carnet_id: UUID, client: DataClient, current_user_id: CurrentUserId) -> NiveauRead:
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    carnet = carnet_ou_404(client, carnet_id, eleve_id)
+    return NiveauRead.model_validate(lire_niveau(client, str(carnet_id), carnet.get("matiere_id"), eleve_id))
+
+
+@router.put("/{carnet_id}/niveau", response_model=NiveauRead, summary="Choisir le niveau, ou laisser les règles décider")
+def put_niveau(
+    carnet_id: UUID, donnees: NiveauUpdate, client: DataClient, current_user_id: CurrentUserId
+) -> NiveauRead:
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    carnet = carnet_ou_404(client, carnet_id, eleve_id)
+    client.update_rows(
+        "carnet", {"niveau_travail": donnees.niveau}, filters={"id": str(carnet_id), "eleve_id": eleve_id}
+    )
+    return NiveauRead.model_validate(lire_niveau(client, str(carnet_id), carnet.get("matiere_id"), eleve_id))
 
 
 @router.delete(

@@ -12,6 +12,11 @@ export type Carnet = {
   updated_at: string | null;
 };
 
+export type NiveauTravail = "bases" | "consolider" | "approfondir";
+
+/** `conseil` et `raison` viennent des règles ; `choisi` : l'élève a décidé lui-même. */
+export type NiveauCarnet = { niveau: NiveauTravail; choisi: boolean; conseil: NiveauTravail; raison: string };
+
 export type SourceCarnet = {
   id: string;
   carnet_id: string;
@@ -62,6 +67,15 @@ export function modifierCarnet(
   donnees: { titre?: string; matiere_id?: string | null; description?: string | null },
 ): Promise<Carnet> {
   return appelApi(base(carnetId), { method: "PATCH", body: JSON.stringify(donnees) });
+}
+
+export function fetchNiveau(carnetId: string): Promise<NiveauCarnet> {
+  return appelApi(`${base(carnetId)}/niveau`);
+}
+
+/** `null` : laisser les règles décider. */
+export function choisirNiveau(carnetId: string, niveau: NiveauTravail | null): Promise<NiveauCarnet> {
+  return appelApi(`${base(carnetId)}/niveau`, { method: "PUT", body: JSON.stringify({ niveau }) });
 }
 
 export function supprimerCarnet(carnetId: string): Promise<void> {

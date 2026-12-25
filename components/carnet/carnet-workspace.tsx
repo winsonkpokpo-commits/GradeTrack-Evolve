@@ -11,6 +11,7 @@ import { taireLecture } from "@/lib/audio/use-lecture";
 import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel";
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { GuidePanel } from "@/components/carnet/guide-panel";
+import { NiveauCarnet } from "@/components/carnet/niveau-carnet";
 import { PdfDeSource } from "@/components/carnet/lecteur-pdf";
 import { RessourcesDuCarnet } from "@/components/carnet/ressources-du-carnet";
 import { PhotosCours, photosPretes, texteDesPages, usePhotosCours } from "@/components/carnet/photos-cours";
@@ -251,7 +252,7 @@ function AjoutSource({
           <input checked={generer} className="mt-0.5" onChange={(event) => setGenerer(event.target.checked)} type="checkbox" />
           <span>
             <span className="font-semibold">{t("Laisser Eureka préparer l’essentiel, les fiches et le quiz")}</span>
-            <span className="block text-slate-700">{t("Eureka reçoit seulement votre cours, jamais votre compte ni vos notes.")}</span>
+            <span className="block text-slate-700">{t("Eureka reçoit votre cours et votre niveau de travail, jamais votre compte ni vos notes.")}</span>
           </span>
         </label>
         <button
@@ -581,6 +582,8 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           </span>
         </div>
       ) : null}
+
+      {carnet.sources.length > 0 ? <NiveauCarnet actualisation={onglet} carnetId={carnetId} /> : null}
 
       <Onglets actif={onglet} label={t("Sections du carnet")} onChange={changerOnglet} onglets={ONGLETS.map((o) => ({ ...o, label: t(o.label) }))} prefixe="onglet" />
 

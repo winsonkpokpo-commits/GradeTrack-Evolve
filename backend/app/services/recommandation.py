@@ -59,7 +59,7 @@ def methode(moyenne: float) -> str:
     return _niveau(moyenne)[1]
 
 
-def _nombre(valeur: float) -> str:
+def nombre(valeur: float) -> str:
     return f"{valeur:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
@@ -74,7 +74,7 @@ def prochaine_cible(moyenne: float, objectif: float | None = None) -> float | No
     return min(visee, math.ceil((moyenne + 2) * 2) / 2)
 
 
-def _ecart_derniere_note(notes: list[dict[str, Any]]) -> tuple[float, float]:
+def ecart_derniere_note(notes: list[dict[str, Any]]) -> tuple[float, float]:
     """Dernière note et son écart avec la moyenne des précédentes (0 sans recul suffisant)."""
     triees = sorted(notes, key=lambda n: str(n.get("date_evaluation") or ""))
     derniere = float(triees[-1]["valeur"])
@@ -97,12 +97,12 @@ def _action(ligne: dict[str, Any]) -> dict[str, str]:
 def _conseil_matiere(ligne: dict[str, Any], notes: list[dict[str, Any]], role: str) -> dict[str, Any]:
     nom, moyenne = ligne["matiere_nom"], ligne["moyenne"]
     cible = prochaine_cible(moyenne, ligne["objectif"])
-    derniere, ecart = _ecart_derniere_note(notes)
+    derniere, ecart = ecart_derniere_note(notes)
     phrases: list[str] = []
 
     if ecart <= -ECART_NOTABLE:
         titre = f"Réagissez vite en {nom}"
-        phrases.append(f"Votre dernière note, {_nombre(derniere)}, est bien sous vos résultats habituels.")
+        phrases.append(f"Votre dernière note, {nombre(derniere)}, est bien sous vos résultats habituels.")
     elif role == "fort":
         titre = f"{nom}, votre point fort"
         if moyenne < 12:
@@ -110,12 +110,12 @@ def _conseil_matiere(ligne: dict[str, Any], notes: list[dict[str, Any]], role: s
     elif role == "levier":
         titre = f"Misez sur {nom}"
         phrases.append(
-            f"2 points de plus ici ajoutent {_nombre(round(ligne['gain'], 1))} à votre moyenne générale."
+            f"2 points de plus ici ajoutent {nombre(round(ligne['gain'], 1))} à votre moyenne générale."
         )
     else:
         titre = f"Progressez en {nom}"
     if ecart >= ECART_NOTABLE:
-        phrases.append(f"Votre dernière note, {_nombre(derniere)}, montre que vous progressez.")
+        phrases.append(f"Votre dernière note, {nombre(derniere)}, montre que vous progressez.")
 
     phrases.append("Reprenez ce devoir question par question." if ecart <= -ECART_NOTABLE else _niveau(moyenne)[1])
     quiz = ligne["dernier_quiz"]
@@ -125,10 +125,10 @@ def _conseil_matiere(ligne: dict[str, Any], notes: list[dict[str, Any]], role: s
         necessaire = note_necessaire(notes, cible, ligne["coefficient_prochain"])
         if necessaire <= NOTE_REALISTE:
             phrases.append(
-                f"Visez {_nombre(necessaire)} au prochain devoir pour passer à {_nombre(cible)} de moyenne."
+                f"Visez {nombre(necessaire)} au prochain devoir pour passer à {nombre(cible)} de moyenne."
             )
         else:
-            phrases.append(f"Visez {_nombre(cible)} de moyenne, sur plusieurs devoirs.")
+            phrases.append(f"Visez {nombre(cible)} de moyenne, sur plusieurs devoirs.")
 
     return {
         "id": f"matiere-{ligne['matiere_id']}",
@@ -197,7 +197,7 @@ def construire_recommandations(
     chutes = [
         (ecart, ligne)
         for ligne in par_nom
-        if (ecart := _ecart_derniere_note(notes_par_matiere[ligne["matiere_id"]])[1]) <= -ECART_NOTABLE
+        if (ecart := ecart_derniere_note(notes_par_matiere[ligne["matiere_id"]])[1]) <= -ECART_NOTABLE
     ]
     candidats: list[tuple[dict[str, Any], str]] = []
     if chutes:

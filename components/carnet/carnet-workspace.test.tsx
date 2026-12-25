@@ -44,6 +44,7 @@ vi.mock("@/lib/api/carnets", async (importOriginal) => {
     ajouterPdf: vi.fn(),
     ajouterTexte: vi.fn(),
     fetchCarnet: vi.fn(),
+    fetchNiveau: vi.fn(() => Promise.reject(new Error("absent"))),
     fetchSource: vi.fn(),
     lirePhoto: vi.fn(),
     rechercherCarnet: vi.fn(),

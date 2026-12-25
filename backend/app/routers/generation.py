@@ -53,6 +53,7 @@ from app.services.ia import (
     repondre,
     requete_recherche,
 )
+from app.services.niveau import lire_niveau
 from app.services.ressource import normaliser
 
 router = APIRouter(tags=["etude"])
@@ -80,6 +81,11 @@ def _reserver(client: SupabaseRestClient) -> int:
 
 def _rendre(client: SupabaseRestClient) -> None:
     client.rpc("annuler_generation_ia", {})
+
+
+def _niveau(client: SupabaseRestClient, carnet_id: UUID, eleve_id: str) -> str:
+    carnet = carnet_ou_404(client, carnet_id, eleve_id)
+    return str(lire_niveau(client, str(carnet_id), carnet.get("matiere_id"), eleve_id)["niveau"])
 
 
 def _source_et_passages(
@@ -125,10 +131,11 @@ def generer_depuis_source(
         raise IaIndisponibleError("La génération automatique n'est pas encore activée sur ce serveur.")
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
     titre, passages = _source_et_passages(client, carnet_id, source_id, eleve_id)
+    niveau = _niveau(client, carnet_id, eleve_id)
 
     restantes = _reserver(client)
     try:
-        generation = generer(client_ia, titre, passages)
+        generation = generer(client_ia, titre, passages, niveau)
     except AppError:
         _rendre(client)
         raise
@@ -609,10 +616,12 @@ def creer_entrainement(
             detail="Ces notions ne sont liées à aucun passage de vos sources : ajoutez le cours correspondant.",
         )
 
+    niveau = _niveau(client, carnet_id, eleve_id)
+
     restantes = _reserver(client)
     try:
         questions = generer_entrainement(
-            client_ia, notions, [(str(p["id"]), str(p["texte"])) for p in passages]
+            client_ia, notions, [(str(p["id"]), str(p["texte"])) for p in passages], niveau
         )
     except AppError:
         _rendre(client)

@@ -50,6 +50,21 @@ class CarnetRead(BaseModel):
     updated_at: datetime | None = None
 
 
+class NiveauUpdate(BaseModel):
+    """null : laisser les règles décider."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    niveau: Literal["bases", "consolider", "approfondir"] | None
+
+
+class NiveauRead(BaseModel):
+    niveau: Literal["bases", "consolider", "approfondir"]
+    choisi: bool
+    conseil: Literal["bases", "consolider", "approfondir"]
+    raison: str
+
+
 class SourceRead(BaseModel):
     model_config = ConfigDict(extra="ignore")
 

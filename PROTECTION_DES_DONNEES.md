@@ -33,7 +33,7 @@ Démonstration, avec des données fictives. Aucune déclaration n'a été faite 
 | Cloudflare Workers AI | Eureka | Réseau mondial |
 | Google | Connexion, si la personne la choisit | Réseau mondial |
 
-Cloudflare reçoit le texte ou la photo d'un cours et les questions de l'élève, sans nom, e-mail ni note ajoutés par GradeTrack. Un élève peut quand même en écrire lui-même dans son cours ou sa question. [Engagement de Cloudflare sur ces contenus](https://developers.cloudflare.com/workers-ai/platform/privacy/).
+Cloudflare reçoit le texte ou la photo d'un cours et les questions de l'élève, sans nom, e-mail ni note ajoutés par GradeTrack. Pour adapter les fiches et les quiz, il reçoit aussi un niveau de travail (bases, consolider, approfondir), déduit des notes et des quiz. Un élève peut quand même en écrire lui-même dans son cours ou sa question. [Engagement de Cloudflare sur ces contenus](https://developers.cloudflare.com/workers-ai/platform/privacy/).
 
 ## Mesures en place
 
