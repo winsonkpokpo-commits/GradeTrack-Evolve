@@ -18,16 +18,19 @@ import {
   type Calendrier,
 } from "@/lib/ecole/benin";
 import { fonctionDe, libelleFonction } from "@/lib/ecole/direction";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const champ =
   "w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
 /** Profil des établissements administrés, modifiable par leur admin. */
 export function ProfilEtablissement() {
+  const t = useT();
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[] | null>(null);
   const [erreurChargement, setErreurChargement] = useState<string | null>(null);
 
@@ -36,9 +39,9 @@ export function ProfilEtablissement() {
       setEtablissements(await fetchEtablissementsAdmin());
       setErreurChargement(null);
     } catch (cause) {
-      setErreurChargement(messageErreur(cause));
+      setErreurChargement(messageErreur(t, cause));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void charger();
@@ -56,7 +59,7 @@ export function ProfilEtablissement() {
   return (
     <section aria-labelledby="profil-etablissement-titre" className="space-y-3">
       <h2 id="profil-etablissement-titre" className="text-2xl font-bold">
-        {etablissements.length > 1 ? "Mes établissements" : "Mon établissement"}
+        {etablissements.length > 1 ? t("Mes établissements") : t("Mon établissement")}
       </h2>
       {etablissements.map((etablissement) => (
         <CarteEtablissement
@@ -80,6 +83,7 @@ function CarteEtablissement({
   etablissement: EtablissementAdmin;
   onModifie: (etablissement: EtablissementAdmin) => void;
 }) {
+  const t = useT();
   const [edition, setEdition] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -88,7 +92,7 @@ function CarteEtablissement({
   const premierChamp = useRef<HTMLInputElement>(null);
   const id = `etab-${etablissement.id}`;
   const calendrier: Calendrier = etablissement.calendrier ?? "trimestre";
-  const typeConnu = TYPES_ETABLISSEMENT.some((t) => t.valeur === etablissement.type_etablissement);
+  const typeConnu = TYPES_ETABLISSEMENT.some((type) => type.valeur === etablissement.type_etablissement);
   const lieu = [etablissement.commune, etablissement.ville, etablissement.departement]
     .filter((valeur, index, liste) => valeur && liste.indexOf(valeur) === index)
     .join(", ");
@@ -113,10 +117,10 @@ function CarteEtablissement({
       });
       onModifie(nouveau);
       setEdition(false);
-      setAnnonce("Profil de l’établissement enregistré.");
+      setAnnonce(t("Profil de l’établissement enregistré."));
       requestAnimationFrame(() => boutonModifier.current?.focus());
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -125,17 +129,16 @@ function CarteEtablissement({
   return (
     <article className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
       <p className="sr-only" role="status">
-        {annonce}
-      </p>
+        {t(annonce)}</p>
       {edition ? (
         <form aria-labelledby={`${id}-titre-form`} onSubmit={enregistrer} className="space-y-4">
           <h3 id={`${id}-titre-form`} className="font-semibold text-slate-900">
-            Modifier le profil de {etablissement.nom}
+            {t("Modifier le profil de {0}", etablissement.nom)}
           </h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label htmlFor={`${id}-nom`} className="mb-1.5 block text-sm font-medium text-slate-700">
-                Nom de l’établissement
+                {t("Nom de l’établissement")}
               </label>
               <input
                 ref={premierChamp}
@@ -150,7 +153,7 @@ function CarteEtablissement({
             </div>
             <div>
               <label htmlFor={`${id}-type`} className="mb-1.5 block text-sm font-medium text-slate-700">
-                Type d’établissement
+                {t("Type d’établissement")}
               </label>
               <select
                 id={`${id}-type`}
@@ -160,19 +163,18 @@ function CarteEtablissement({
               >
                 {!typeConnu && etablissement.type_etablissement ? (
                   <option value={etablissement.type_etablissement}>
-                    {libelleType(etablissement.type_etablissement)}
+                    {t(libelleType(etablissement.type_etablissement))}
                   </option>
                 ) : null}
                 {TYPES_ETABLISSEMENT.map((type) => (
                   <option key={type.valeur} value={type.valeur}>
-                    {type.libelle}
-                  </option>
+                    {t(type.libelle)}</option>
                 ))}
               </select>
             </div>
             <div>
               <label htmlFor={`${id}-departement`} className="mb-1.5 block text-sm font-medium text-slate-700">
-                Département
+                {t("Département")}
               </label>
               <select
                 id={`${id}-departement`}
@@ -180,17 +182,16 @@ function CarteEtablissement({
                 defaultValue={etablissement.departement ?? ""}
                 className={champ}
               >
-                <option value="">Non précisé</option>
+                <option value="">{t("Non précisé")}</option>
                 {DEPARTEMENTS.map((departement) => (
                   <option key={departement} value={departement}>
-                    {departement}
-                  </option>
+                    {departement}</option>
                 ))}
               </select>
             </div>
             <div>
               <label htmlFor={`${id}-commune`} className="mb-1.5 block text-sm font-medium text-slate-700">
-                Commune (facultatif)
+                {t("Commune (facultatif)")}
               </label>
               <input
                 id={`${id}-commune`}
@@ -202,7 +203,7 @@ function CarteEtablissement({
             </div>
             <div>
               <label htmlFor={`${id}-ville`} className="mb-1.5 block text-sm font-medium text-slate-700">
-                Ville
+                {t("Ville")}
               </label>
               <input
                 id={`${id}-ville`}
@@ -216,7 +217,7 @@ function CarteEtablissement({
               />
             </div>
             <fieldset className="sm:col-span-2">
-              <legend className="mb-1.5 text-sm font-medium text-slate-700">Découpage de l’année</legend>
+              <legend className="mb-1.5 text-sm font-medium text-slate-700">{t("Découpage de l’année")}</legend>
               <div className="flex flex-wrap gap-2">
                 {(["trimestre", "semestre"] as const).map((valeur) => (
                   <label
@@ -230,7 +231,7 @@ function CarteEtablissement({
                       defaultChecked={calendrier === valeur}
                       className="accent-indigo-600"
                     />
-                    {valeur === "trimestre" ? "Trimestres (privé)" : "Semestres (public)"}
+                    {valeur === "trimestre" ? t("Trimestres (privé)") : t("Semestres (public)")}
                   </label>
                 ))}
               </div>
@@ -238,8 +239,7 @@ function CarteEtablissement({
           </div>
           {erreur ? (
             <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-              {erreur}
-            </p>
+              {t(erreur)}</p>
           ) : null}
           <div className="flex flex-wrap gap-2">
             <button
@@ -247,7 +247,7 @@ function CarteEtablissement({
               disabled={envoi}
               className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
-              {envoi ? "Enregistrement…" : "Enregistrer le profil"}
+              {envoi ? t("Enregistrement…") : t("Enregistrer le profil")}
             </button>
             <button
               type="button"
@@ -258,7 +258,7 @@ function CarteEtablissement({
               }}
               className={boutonNeutre}
             >
-              Annuler
+              {t("Annuler")}
             </button>
           </div>
         </form>
@@ -270,7 +270,7 @@ function CarteEtablissement({
             </span>
             <div className="min-w-0 space-y-1">
               <h3 className="font-semibold text-slate-900">{etablissement.nom}</h3>
-              <p className="text-sm text-slate-600">{libelleType(etablissement.type_etablissement)}</p>
+              <p className="text-sm text-slate-600">{t(libelleType(etablissement.type_etablissement))}</p>
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700">
                 <li className="flex items-center gap-1.5">
                   <MapPin aria-hidden="true" className="h-4 w-4 text-slate-500" />
@@ -278,10 +278,10 @@ function CarteEtablissement({
                 </li>
                 <li className="flex items-center gap-1.5">
                   <CalendarDays aria-hidden="true" className="h-4 w-4 text-slate-500" />
-                  {libelleCalendrier(calendrier)}
+                  {t(libelleCalendrier(calendrier))}
                 </li>
                 {etablissement.fonction ? (
-                  <li>Votre fonction : {libelleFonction(etablissement.fonction)}</li>
+                  <li>{t("Votre fonction : {0}", t(libelleFonction(etablissement.fonction)))}</li>
                 ) : null}
               </ul>
             </div>
@@ -297,8 +297,8 @@ function CarteEtablissement({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
           >
             <Pencil aria-hidden="true" className="h-4 w-4" />
-            Modifier le profil
-            <span className="sr-only"> de {etablissement.nom}</span>
+            {t("Modifier le profil")}
+            <span className="sr-only">{" "}{t("de {0}", etablissement.nom)}</span>
           </button>
           ) : null}
         </div>

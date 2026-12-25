@@ -17,17 +17,20 @@ import {
   libelleFonction,
   type FonctionDirection,
 } from "@/lib/ecole/direction";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
-function nomComplet(membre: MembreDirection): string {
-  return [membre.prenom, membre.nom].filter(Boolean).join(" ").trim() || membre.email || "Sans nom";
+function nomComplet(t: Traducteur, membre: MembreDirection): string {
+  return [membre.prenom, membre.nom].filter(Boolean).join(" ").trim() || membre.email || t("Sans nom");
 }
 
 /** Équipe de direction de chaque établissement et, pour un directeur, demandes d'accès. */
 export function EquipeDirection() {
+  const t = useT();
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -36,17 +39,16 @@ export function EquipeDirection() {
     let actif = true;
     fetchEtablissementsAdmin()
       .then((liste) => actif && setEtablissements(liste))
-      .catch((cause) => actif && setErreur(messageErreur(cause)));
+      .catch((cause) => actif && setErreur(messageErreur(t, cause)));
     return () => {
       actif = false;
     };
-  }, []);
+  }, [t]);
 
   if (erreur) {
     return (
       <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-        {erreur}
-      </p>
+        {t(erreur)}</p>
     );
   }
   if (!etablissements || etablissements.length === 0) return null;
@@ -72,6 +74,7 @@ function CarteEquipe({
   etablissement: EtablissementAdmin;
   version: number;
 }) {
+  const t = useT();
   const [membres, setMembres] = useState<MembreDirection[] | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -86,9 +89,9 @@ function CarteEquipe({
     try {
       setMembres(await fetchEquipeDirection(etablissement.id));
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     }
-  }, [etablissement.id]);
+  }, [etablissement.id, t]);
 
   useEffect(() => {
     void charger();
@@ -103,7 +106,7 @@ function CarteEquipe({
       setAnnonce(confirmation);
       await charger();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -114,12 +117,12 @@ function CarteEquipe({
     const fonction = new FormData(event.currentTarget).get("fonction") as FonctionDirection;
     if (fonction === membre.fonction) {
       setErreur(null);
-      setAnnonce(`${nomComplet(membre)} a déjà cette fonction.`);
+      setAnnonce(t("{0} a déjà cette fonction.", nomComplet(t, membre)));
       return;
     }
     void executer(
       () => changerFonctionMembre(etablissement.id, membre.utilisateur_id, fonction),
-      `${nomComplet(membre)} : ${libelleFonction(fonction)}.`,
+      `${nomComplet(t, membre)} : ${t(libelleFonction(fonction))}.`,
     );
   }
 
@@ -129,7 +132,7 @@ function CarteEquipe({
     dialogue.current?.close();
     await executer(
       () => retirerMembre(etablissement.id, membre.utilisateur_id),
-      `${nomComplet(membre)} ne fait plus partie de l’équipe.`,
+      t("{0} ne fait plus partie de l’équipe.", nomComplet(t, membre)),
     );
     // Le bouton utilisé a disparu avec la ligne.
     titre.current?.focus();
@@ -151,13 +154,11 @@ function CarteEquipe({
             tabIndex={-1}
             className="text-2xl font-bold focus:outline-none"
           >
-            Équipe de direction de {etablissement.nom}
+            {t("Équipe de direction de {0}", etablissement.nom)}
           </h2>
           {directeur ? (
             <p className="text-sm text-slate-600">
-              Pour ajouter quelqu’un : la personne crée un compte « Administration
-              d’établissement », cherche votre établissement et demande l’accès. Sa demande arrive
-              ci-dessous.
+              {t("Pour ajouter quelqu’un : la personne crée un compte « Administration d’établissement », cherche votre établissement et demande l’accès. Sa demande arrive ci-dessous.")}
             </p>
           ) : null}
         </div>
@@ -165,33 +166,31 @@ function CarteEquipe({
 
       <details className="text-sm text-slate-700">
         <summary className="cursor-pointer py-1 font-semibold text-indigo-700">
-          Que peut faire chaque fonction ?
+          {t("Que peut faire chaque fonction ?")}
         </summary>
         <dl className="mt-2 space-y-1.5">
           {FONCTIONS.map((f) => (
             <div key={f.valeur}>
-              <dt className="inline font-semibold text-slate-900">{f.libelle} : </dt>
-              <dd className="inline">{f.droits}</dd>
+              <dt className="inline font-semibold text-slate-900">{t(f.libelle)}{t(" : ")}</dt>
+              <dd className="inline">{t(f.droits)}</dd>
             </div>
           ))}
         </dl>
       </details>
 
       <p role="status" className={annonce ? "text-sm font-medium text-emerald-800" : "sr-only"}>
-        {annonce}
-      </p>
+        {t(annonce)}</p>
       {erreur ? (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {membres === null ? (
-        erreur ? null : <p className="text-sm text-slate-600">Chargement de l’équipe…</p>
+        erreur ? null : <p className="text-sm text-slate-600">{t("Chargement de l’équipe…")}</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {membres.map((membre) => {
-            const nom = nomComplet(membre);
+            const nom = nomComplet(t, membre);
             const champ = `${id}-${membre.utilisateur_id}`;
             const modifiable = directeur && !membre.est_moi && !membre.est_createur;
             return (
@@ -199,15 +198,15 @@ function CarteEquipe({
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900">
                     {nom}
-                    {membre.est_moi ? <span className="font-normal text-slate-600"> (vous)</span> : null}
+                    {membre.est_moi ? <span className="font-normal text-slate-600">{" "}{t("(vous)")}</span> : null}
                   </p>
                   {membre.email && membre.email !== nom ? (
                     <p className="break-all text-sm text-slate-600">{membre.email}</p>
                   ) : null}
                   {modifiable ? null : (
                     <p className="text-sm text-slate-700">
-                      {libelleFonction(membre.fonction)}
-                      {membre.est_createur ? ", a créé l’établissement" : ""}
+                      {t(libelleFonction(membre.fonction))}
+                      {membre.est_createur ? t(", a créé l’établissement") : ""}
                     </p>
                   )}
                 </div>
@@ -215,7 +214,7 @@ function CarteEquipe({
                   <form onSubmit={(event) => changer(event, membre)} className="flex flex-wrap items-end gap-2">
                     <div>
                       <label htmlFor={champ} className="mb-1 block text-sm font-medium text-slate-700">
-                        Fonction <span className="sr-only">de {nom}</span>
+                        {t("Fonction")}{" "}<span className="sr-only">{t("de {0}", nom)}</span>
                       </label>
                       <select
                         // La valeur affichée suit celle enregistrée.
@@ -227,8 +226,7 @@ function CarteEquipe({
                       >
                         {FONCTIONS.map((f) => (
                           <option key={f.valeur} value={f.valeur}>
-                            {f.libelle}
-                          </option>
+                            {t(f.libelle)}</option>
                         ))}
                       </select>
                     </div>
@@ -237,8 +235,8 @@ function CarteEquipe({
                       disabled={envoi}
                       className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
                     >
-                      Enregistrer{" "}
-                      <span className="sr-only">la fonction de {nom}</span>
+                      {t("Enregistrer")}{" "}
+                      <span className="sr-only">{t("la fonction de {0}", nom)}</span>
                     </button>
                     <button
                       type="button"
@@ -249,8 +247,8 @@ function CarteEquipe({
                       }}
                       className="min-h-11 rounded-xl px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
                     >
-                      Retirer{" "}
-                      <span className="sr-only">{nom} de l’équipe</span>
+                      {t("Retirer")}{" "}
+                      <span className="sr-only">{t("{0} de l’équipe", nom)}</span>
                     </button>
                   </form>
                 ) : null}
@@ -267,11 +265,10 @@ function CarteEquipe({
         className="school-cancel-dialog m-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl"
       >
         <h2 id={`${id}-retrait`} className="text-lg font-bold">
-          Retirer {aRetirer ? nomComplet(aRetirer) : "cette personne"} de l’équipe ?
+          {t("Retirer {0} de l’équipe ?", aRetirer ? nomComplet(t, aRetirer) : t("cette personne"))}
         </h2>
         <p className="mt-2 text-sm leading-6 text-slate-700">
-          Son accès à l’administration de {etablissement.nom} s’arrête tout de suite. Les classes et
-          les notes ne changent pas. Pour revenir, il faudra une nouvelle demande.
+          {t("Son accès à l’administration de {0} s’arrête tout de suite. Les classes et les notes ne changent pas. Pour revenir, il faudra une nouvelle demande.", etablissement.nom)}
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button
@@ -280,14 +277,14 @@ function CarteEquipe({
             onClick={() => dialogue.current?.close()}
             className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
           >
-            Garder dans l’équipe
+            {t("Garder dans l’équipe")}
           </button>
           <button
             type="button"
             onClick={() => void retirer()}
             className="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
           >
-            Retirer de l’équipe
+            {t("Retirer de l’équipe")}
           </button>
         </div>
       </dialog>

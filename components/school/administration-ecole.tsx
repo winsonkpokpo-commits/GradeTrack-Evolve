@@ -13,6 +13,7 @@ import { ProfilEtablissement } from "@/components/school/profil-etablissement";
 import { Signalements } from "@/components/school/signalements";
 import { TableauBordEcole } from "@/components/school/tableau-bord-ecole";
 import { Onglets } from "@/components/ui/onglets";
+import { useT } from "@/lib/langue/contexte";
 
 const RUBRIQUES = [
   { id: "accueil" as const, label: "Aujourd’hui", icone: House },
@@ -24,6 +25,7 @@ const RUBRIQUES = [
 
 /** L'espace de la direction, une rubrique à la fois. Chaque rubrique se recharge quand on y revient. */
 export function AdministrationEcole() {
+  const t = useT();
   const [rubrique, setRubrique] = useState<(typeof RUBRIQUES)[number]["id"]>("accueil");
   const [demande, setDemande] = useState<DemandeClasse | null>(null);
 
@@ -31,12 +33,12 @@ export function AdministrationEcole() {
     <div className="space-y-4">
       <Onglets
         actif={rubrique}
-        label="Rubriques de l’école"
+        label={t("Rubriques de l’école")}
         onChange={(id) => {
           setDemande(null);
           setRubrique(id);
         }}
-        onglets={RUBRIQUES}
+        onglets={RUBRIQUES.map((r) => ({ ...r, label: t(r.label) }))}
         prefixe="rubrique"
       />
       <div aria-labelledby={`rubrique-${rubrique}`} className="space-y-4" role="tabpanel">

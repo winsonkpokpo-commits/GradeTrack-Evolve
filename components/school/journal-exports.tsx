@@ -7,6 +7,7 @@ import { fetchEtablissementsAdmin, type EtablissementAdmin } from "@/lib/api/eco
 import { fetchJournalExports, type LigneJournalExport } from "@/lib/api/exports";
 import { fonctionDe } from "@/lib/ecole/direction";
 import { quand } from "@/lib/suivi/nouveautes";
+import { useT } from "@/lib/langue/contexte";
 
 const TYPES = {
   liste: { icone: Users, nom: "Liste" },
@@ -33,6 +34,7 @@ export function JournalExports() {
 }
 
 function Journal({ ecole }: { ecole: EtablissementAdmin }) {
+  const t = useT();
   const [lignes, setLignes] = useState<LigneJournalExport[] | null>(null);
   const [erreur, setErreur] = useState(false);
   useEffect(() => {
@@ -48,7 +50,7 @@ function Journal({ ecole }: { ecole: EtablissementAdmin }) {
   if (erreur) {
     return (
       <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
-        Le journal des téléchargements n’a pas pu être chargé. Actualisez la page dans un instant.
+        {t("Le journal des téléchargements n’a pas pu être chargé. Actualisez la page dans un instant.")}
       </p>
     );
   }
@@ -64,13 +66,13 @@ function Journal({ ecole }: { ecole: EtablissementAdmin }) {
             </span>
             <p className="min-w-0 flex-1 text-slate-700">
               <span className="block font-semibold text-slate-900">
-                {[nom, l.detail].filter(Boolean).join(", ")} · {l.classe}
+                {[t(nom), l.detail && t(l.detail)].filter(Boolean).join(", ")} · {l.classe}
               </span>
-              {l.auteur ?? "Compte supprimé"}
+              {l.auteur ?? t("Compte supprimé")}
             </p>
             <time className="shrink-0 text-right text-slate-700" dateTime={l.le}>
-              {quand(l.le)}
-              <span className="block">{new Date(l.le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
+              {quand(l.le, undefined, t)}
+              <span className="block">{new Date(l.le).toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" })}</span>
             </time>
           </li>
         );
@@ -79,12 +81,12 @@ function Journal({ ecole }: { ecole: EtablissementAdmin }) {
   );
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
-      <h2 className="text-2xl font-bold">Fichiers téléchargés, {ecole.nom}</h2>
-      {lignes.length === 0 ? <p className="mt-2 text-sm text-slate-700">Personne n’a encore téléchargé de fichier.</p> : liste(lignes.slice(0, VISIBLES))}
+      <h2 className="text-2xl font-bold">{t("Fichiers téléchargés, {0}", ecole.nom)}</h2>
+      {lignes.length === 0 ? <p className="mt-2 text-sm text-slate-700">{t("Personne n’a encore téléchargé de fichier.")}</p> : liste(lignes.slice(0, VISIBLES))}
       {lignes.length > VISIBLES ? (
         <details>
           <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900">
-            Voir les {lignes.length - VISIBLES} précédents
+            {t("Voir les {0} précédents", lignes.length - VISIBLES)}
           </summary>
           {liste(lignes.slice(VISIBLES))}
         </details>

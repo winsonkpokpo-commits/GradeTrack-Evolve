@@ -216,7 +216,7 @@ export function WorkspaceShell({
           </div>
 
           <div className="rounded-2xl bg-white/10 p-4">
-            <p className="font-bold">{roleLabel}</p>
+            <p className="font-bold">{t(roleLabel)}</p>
             {role === "eleve" && !hideSidebarNav ? (
               <p className="mt-0.5 text-sm text-indigo-100">
                 {isSchoolMode
@@ -265,10 +265,7 @@ export function WorkspaceShell({
 
           <div className="mt-auto space-y-2 border-t border-white/15 pt-4">
             <InstallerApp />
-            {/* Les autres espaces sont encore en français : on y propose seulement le retour. */}
-            {role === "eleve" || role === "parent" || role === "professeur" || t.langue === "en" ? (
-              <ChoixLangue className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 font-medium text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" />
-            ) : null}
+            <ChoixLangue className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 font-medium text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" />
             <Link
               className="flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium text-indigo-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               href="/questions"

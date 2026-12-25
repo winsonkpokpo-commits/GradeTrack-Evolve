@@ -6,13 +6,15 @@ import { UserX } from "lucide-react";
 import { fetchAbsencesEcole, justifierAbsences, type Absence } from "@/lib/api/appel";
 import { fetchEtablissementsAdmin, type EtablissementAdmin } from "@/lib/api/ecole";
 import { jourLong, maintenant } from "@/lib/classe/appel";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 const bouton =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 
 /** Absents du jour dans toute l'école, à justifier par la vie scolaire. */
 export function AbsencesEcole() {
@@ -31,6 +33,7 @@ export function AbsencesEcole() {
 }
 
 function AbsencesJour({ etablissement }: { etablissement: EtablissementAdmin }) {
+  const t = useT();
   const id = useId();
   const [jour, setJour] = useState(() => maintenant().jour);
   const [absences, setAbsences] = useState<Absence[] | null>(null);
@@ -44,9 +47,9 @@ function AbsencesJour({ etablissement }: { etablissement: EtablissementAdmin }) 
       const lues = await fetchAbsencesEcole(etablissement.id, jour, jour);
       if (numero === demande.current) setAbsences(lues);
     } catch (cause) {
-      if (numero === demande.current) setErreur(message(cause));
+      if (numero === demande.current) setErreur(message(t, cause));
     }
-  }, [etablissement.id, jour]);
+  }, [etablissement.id, jour, t]);
 
   useEffect(() => {
     setAbsences(null);
@@ -69,14 +72,14 @@ function AbsencesJour({ etablissement }: { etablissement: EtablissementAdmin }) 
         <div>
           <h2 className="flex items-center gap-2 text-2xl font-bold" id={`${id}-titre`}>
             <UserX aria-hidden="true" className="shrink-0 h-4 w-4 text-indigo-600" />
-            Absences du {jourLong(jour)}
+            {t("Absences du {0}", jourLong(jour, t))}
           </h2>
           <p className="mt-1 text-sm text-slate-700">{etablissement.nom}</p>
         </div>
         <div className="flex w-full items-end gap-2 sm:w-auto">
           <div className="flex-1">
             <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor={`${id}-jour`}>
-              Jour
+              {t("Jour")}
             </label>
             <input
               className={champ}
@@ -88,21 +91,20 @@ function AbsencesJour({ etablissement }: { etablissement: EtablissementAdmin }) 
             />
           </div>
           <button className={bouton} onClick={() => void charger()} type="button">
-            Actualiser
+            {t("Actualiser")}
           </button>
         </div>
       </div>
       {erreur ? (
         <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : !absences ? (
         <p className="mt-4 text-sm text-slate-600" role="status">
-          Chargement des absences…
+          {t("Chargement des absences…")}
         </p>
       ) : parEleve.size === 0 ? (
         <p className="mt-4 text-sm text-slate-700">
-          Aucun absent ni retard signalé. L’appel se fait dans l’onglet « Appel » de chaque classe.
+          {t("Aucun absent ni retard signalé. L’appel se fait dans l’onglet « Appel » de chaque classe.")}
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-4">
@@ -116,11 +118,12 @@ function AbsencesJour({ etablissement }: { etablissement: EtablissementAdmin }) 
 }
 
 function LigneEleve({ lignes, onChange }: { lignes: Absence[]; onChange: () => Promise<void> }) {
+  const t = useT();
   const id = useId();
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [premiere] = lignes;
-  const nom = [premiere.nom?.toUpperCase(), premiere.prenom].filter(Boolean).join(" ") || "Élève";
+  const nom = [premiere.nom?.toUpperCase(), premiere.prenom].filter(Boolean).join(" ") || t("Élève");
   const restantes = lignes.filter((l) => !l.justifie);
   const justifie = restantes.length === 0;
 
@@ -131,7 +134,7 @@ function LigneEleve({ lignes, onChange }: { lignes: Absence[]; onChange: () => P
       await justifierAbsences(cibles, valeur, motif);
       await onChange();
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -148,27 +151,24 @@ function LigneEleve({ lignes, onChange }: { lignes: Absence[]; onChange: () => P
             <li key={l.appel_id}>
               <span className="tabular-nums">
                 {l.heure_debut} – {l.heure_fin}
-              </span>{" "}
-              {l.matiere} : {l.statut === "absent" ? "absent" : "en retard"}
-              {l.justifie ? `, justifié${l.motif ? ` (${l.motif})` : ""}` : ""}
-            </li>
+              </span>{" "}{t(l.matiere)}{t(" : ")}{l.statut === "absent" ? t("absent") : t("en retard")}{l.justifie ? t(", justifié{0}", l.motif ? ` (${l.motif})` : "") : ""}</li>
           ))}
         </ul>
       </div>
       <div>
         {justifie ? (
           <button
-            aria-label={`Retirer la justification de ${nom}`}
+            aria-label={t("Retirer la justification de {0}", nom)}
             className={bouton}
             disabled={envoi}
             onClick={() => void envoyer(lignes, false, null)}
             type="button"
           >
-            Retirer la justification
+            {t("Retirer la justification")}
           </button>
         ) : (
           <form
-            aria-label={`Justifier : ${nom}`}
+            aria-label={t("Justifier : {0}", nom)}
             className="flex flex-wrap items-end gap-2"
             onSubmit={(event) => {
               event.preventDefault();
@@ -178,19 +178,18 @@ function LigneEleve({ lignes, onChange }: { lignes: Absence[]; onChange: () => P
           >
             <div className="min-w-40 flex-1">
               <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor={id}>
-                Motif (facultatif)
+                {t("Motif (facultatif)")}
               </label>
               <input className={champ} id={id} maxLength={200} name="motif" type="text" />
             </div>
             <button className={bouton} disabled={envoi} type="submit">
-              Justifier
+              {t("Justifier")}
             </button>
           </form>
         )}
         {erreur ? (
           <p className="mt-2 text-sm font-medium text-rose-800" role="alert">
-            {erreur}
-          </p>
+            {t(erreur)}</p>
         ) : null}
       </div>
     </li>

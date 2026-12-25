@@ -1,27 +1,29 @@
 import type { ClasseTableau } from "@/lib/api/tableau-bord";
+import { enFrancais, type Traducteur } from "@/lib/langue/traduire";
 
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const pluriel = (t: Traducteur, n: number, mot: string) => `${n} ${t(n > 1 ? `${mot}s` : mot)}`;
 
-function resumer(noms: string[]): string {
+function resumer(noms: string[], t: Traducteur): string {
   const reste = noms.length - 3;
-  return `${noms.slice(0, 3).join(", ")}${reste > 0 ? ` et ${pluriel(reste, "autre")}` : ""}`;
+  const premiers = noms.slice(0, 3).map((nom) => t(nom)).join(", ");
+  return reste > 0 ? t("{0} et {1}", premiers, pluriel(t, reste, "autre")) : premiers;
 }
 
 /** Ce qui manque dans une classe, du plus urgent au moins urgent. */
-export function aCompleter(classe: ClasseTableau): string[] {
+export function aCompleter(classe: ClasseTableau, t: Traducteur = enFrancais): string[] {
   const points: string[] = [];
-  if (classe.demandes) points.push(`${pluriel(classe.demandes, "demande")} d’entrée à traiter`);
-  if (classe.nb_professeurs === 0) points.push("Aucun professeur");
-  else if (!classe.professeur_principal) points.push("Pas de professeur principal");
-  if (classe.nb_matieres === 0) points.push("Aucune matière au référentiel");
+  if (classe.demandes) points.push(t("{0} d’entrée à traiter", pluriel(t, classe.demandes, "demande")));
+  if (classe.nb_professeurs === 0) points.push(t("Aucun professeur"));
+  else if (!classe.professeur_principal) points.push(t("Pas de professeur principal"));
+  if (classe.nb_matieres === 0) points.push(t("Aucune matière au référentiel"));
   else if (classe.effectif > 0 && classe.matieres_sans_note.length > 0) {
     const noms = classe.matieres_sans_note;
-    if (noms.length === classe.nb_matieres) points.push("Aucune note dans les matières du référentiel");
-    else points.push(`Sans note : ${resumer(noms)}`);
+    if (noms.length === classe.nb_matieres) points.push(t("Aucune note dans les matières du référentiel"));
+    else points.push(t("Sans note : {0}", resumer(noms, t)));
   }
   // Une matière sans aucune note est déjà signalée au-dessus.
   const incompletes = classe.matieres_incompletes.filter((nom) => !classe.matieres_sans_note.includes(nom));
-  if (incompletes.length > 0) points.push(`Moyenne incomplète : ${resumer(incompletes)}`);
+  if (incompletes.length > 0) points.push(t("Moyenne incomplète : {0}", resumer(incompletes, t)));
   return points;
 }
 

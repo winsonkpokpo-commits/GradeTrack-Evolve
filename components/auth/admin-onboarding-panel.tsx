@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, Search, ShieldCheck, UserPlus } from "lucide-react";
 
@@ -19,17 +19,22 @@ import {
   calendrierParDefaut,
   type Calendrier,
 } from "@/lib/ecole/benin";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-function messageErreur(erreur: unknown): string {
+function messageErreur(t: Traducteur, erreur: unknown): string {
   return erreur instanceof Error
     ? erreur.message
-    : "Une erreur inattendue est survenue. Réessayez.";
+    : t("Une erreur inattendue est survenue. Réessayez.");
 }
+
+const STATUTS: Record<string, string> = { en_attente: "en attente", acceptee: "acceptée", refusee: "refusée" };
 
 const inputClass =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
 export function AdminOnboardingPanel() {
+  const t = useT();
   const router = useRouter();
   const [parcours, setParcours] = useState<"creer" | "rejoindre">("creer");
   const [recherche, setRecherche] = useState("");
@@ -42,17 +47,17 @@ export function AdminOnboardingPanel() {
   const [typeEtablissement, setTypeEtablissement] = useState("college_prive");
   const [calendrier, setCalendrier] = useState<Calendrier>("trimestre");
 
-  async function chargerDemandes() {
+  const chargerDemandes = useCallback(async () => {
     try {
       setDemandes(await fetchMesDemandesAdmin());
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     }
-  }
+  }, [t]);
 
   useEffect(() => {
     void chargerDemandes();
-  }, []);
+  }, [chargerDemandes]);
 
   async function chercher(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,7 +67,7 @@ export function AdminOnboardingPanel() {
     try {
       setEtablissements(await rechercherEtablissementsAdmin(recherche.trim()));
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     }
   }
 
@@ -87,7 +92,7 @@ export function AdminOnboardingPanel() {
       router.push("/administration");
       router.refresh();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -96,7 +101,7 @@ export function AdminOnboardingPanel() {
   async function demanderAcces(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!etablissementId) {
-      setErreur("Sélectionnez un établissement dans les résultats.");
+      setErreur(t("Sélectionnez un établissement dans les résultats."));
       return;
     }
     setErreur(null);
@@ -104,11 +109,11 @@ export function AdminOnboardingPanel() {
     try {
       await demanderAccesAdmin(etablissementId);
       setMessage(
-        "Demande envoyée. L’administration de l’établissement doit l’approuver.",
+        t("Demande envoyée. L’administration de l’établissement doit l’approuver."),
       );
       await chargerDemandes();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -118,7 +123,7 @@ export function AdminOnboardingPanel() {
     <div className="space-y-6">
       <fieldset className="grid gap-3 sm:grid-cols-2">
         <legend className="mb-1 text-sm font-semibold text-slate-900">
-          Comment souhaitez-vous rejoindre GradeTrack ?
+          {t("Comment souhaitez-vous rejoindre GradeTrack ?")}
         </legend>
         <label
           className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
@@ -138,10 +143,10 @@ export function AdminOnboardingPanel() {
           <span>
             <span className="flex items-center gap-1.5 font-semibold text-slate-900">
               <Building2 className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-              Créer une école
+              {t("Créer une école")}
             </span>
             <span className="mt-1 block text-sm leading-5 text-slate-700">
-              Vous devenez son administrateur et créez sa première classe.
+              {t("Vous devenez son administrateur et créez sa première classe.")}
             </span>
           </span>
         </label>
@@ -164,10 +169,10 @@ export function AdminOnboardingPanel() {
           <span>
             <span className="flex items-center gap-1.5 font-semibold text-slate-900">
               <UserPlus className="h-4 w-4 text-cyan-600" aria-hidden="true" />
-              Demander l’accès à une école existante
+              {t("Demander l’accès à une école existante")}
             </span>
             <span className="mt-1 block text-sm leading-5 text-slate-700">
-              Un administrateur actuel devra approuver votre demande.
+              {t("Un administrateur actuel devra approuver votre demande.")}
             </span>
           </span>
         </label>
@@ -180,7 +185,7 @@ export function AdminOnboardingPanel() {
           onSubmit={creerEtablissement}
         >
           <h2 id="create-establishment-title" className="sr-only">
-            Créer un établissement et sa première classe
+            {t("Créer un établissement et sa première classe")}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -188,7 +193,7 @@ export function AdminOnboardingPanel() {
                 htmlFor="nom-etablissement"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Nom de l’établissement
+                {t("Nom de l’établissement")}
               </label>
               <input
                 id="nom-etablissement"
@@ -204,7 +209,7 @@ export function AdminOnboardingPanel() {
                 htmlFor="ville-etablissement"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Ville
+                {t("Ville")}
               </label>
               <input
                 id="ville-etablissement"
@@ -221,7 +226,7 @@ export function AdminOnboardingPanel() {
                 htmlFor="type-etablissement"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Type d’établissement
+                {t("Type d’établissement")}
               </label>
               <select
                 id="type-etablissement"
@@ -235,8 +240,7 @@ export function AdminOnboardingPanel() {
               >
                 {TYPES_ETABLISSEMENT.map((type) => (
                   <option key={type.valeur} value={type.valeur}>
-                    {type.libelle}
-                  </option>
+                    {t(type.libelle)}</option>
                 ))}
               </select>
             </div>
@@ -245,7 +249,7 @@ export function AdminOnboardingPanel() {
                 htmlFor="departement-etablissement"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Département
+                {t("Département")}
               </label>
               <select
                 id="departement-etablissement"
@@ -253,11 +257,10 @@ export function AdminOnboardingPanel() {
                 defaultValue=""
                 className={inputClass}
               >
-                <option value="">Non précisé</option>
+                <option value="">{t("Non précisé")}</option>
                 {DEPARTEMENTS.map((departement) => (
                   <option key={departement} value={departement}>
-                    {departement}
-                  </option>
+                    {departement}</option>
                 ))}
               </select>
             </div>
@@ -266,7 +269,7 @@ export function AdminOnboardingPanel() {
                 htmlFor="commune-etablissement"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Commune (facultatif)
+                {t("Commune (facultatif)")}
               </label>
               <input
                 id="commune-etablissement"
@@ -277,7 +280,7 @@ export function AdminOnboardingPanel() {
             </div>
             <fieldset className="sm:col-span-2">
               <legend className="mb-1.5 text-sm font-medium text-slate-700">
-                Découpage de l’année
+                {t("Découpage de l’année")}
               </legend>
               <div className="flex flex-wrap gap-2">
                 {(["trimestre", "semestre"] as const).map((valeur) => (
@@ -293,7 +296,7 @@ export function AdminOnboardingPanel() {
                       onChange={() => setCalendrier(valeur)}
                       className="accent-indigo-600"
                     />
-                    {valeur === "trimestre" ? "Trimestres (privé)" : "Semestres (public)"}
+                    {valeur === "trimestre" ? t("Trimestres (privé)") : t("Semestres (public)")}
                   </label>
                 ))}
               </div>
@@ -303,7 +306,7 @@ export function AdminOnboardingPanel() {
                 htmlFor="nom-classe"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Première classe
+                {t("Première classe")}
               </label>
               <input
                 id="nom-classe"
@@ -325,7 +328,7 @@ export function AdminOnboardingPanel() {
                 htmlFor="annee-scolaire"
                 className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                Année scolaire (facultatif)
+                {t("Année scolaire (facultatif)")}
               </label>
               <input
                 id="annee-scolaire"
@@ -341,7 +344,7 @@ export function AdminOnboardingPanel() {
             disabled={envoi}
             className="min-h-11 rounded-xl bg-indigo-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
           >
-            {envoi ? "Création…" : "Créer l’établissement"}
+            {envoi ? t("Création…") : t("Créer l’établissement")}
           </button>
         </form>
       ) : (
@@ -353,10 +356,10 @@ export function AdminOnboardingPanel() {
               className="flex flex-wrap gap-3"
             >
               <h2 id="search-establishment-title" className="sr-only">
-                Rechercher un établissement
+                {t("Rechercher un établissement")}
               </h2>
               <label htmlFor="recherche-etablissement" className="sr-only">
-                Rechercher par nom ou ville
+                {t("Rechercher par nom ou ville")}
               </label>
               <div className="relative min-w-0 flex-1">
                 <Search
@@ -370,7 +373,7 @@ export function AdminOnboardingPanel() {
                   onChange={(event) => setRecherche(event.target.value)}
                   required
                   minLength={2}
-                  placeholder="Nom de l’école ou ville"
+                  placeholder={t("Nom de l’école ou ville")}
                   className={`${inputClass} pl-9`}
                 />
               </div>
@@ -378,7 +381,7 @@ export function AdminOnboardingPanel() {
                 type="submit"
                 className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               >
-                Rechercher
+                {t("Rechercher")}
               </button>
             </form>
           </div>
@@ -389,11 +392,11 @@ export function AdminOnboardingPanel() {
               className="space-y-3"
             >
               <h2 id="request-establishment-title" className="sr-only">
-                Demander l’accès à l’établissement sélectionné
+                {t("Demander l’accès à l’établissement sélectionné")}
               </h2>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-semibold text-slate-800">
-                  Résultats
+                  {t("Résultats")}
                 </legend>
                 {etablissements.map((etablissement) => (
                   <label
@@ -424,7 +427,7 @@ export function AdminOnboardingPanel() {
                 disabled={envoi}
                 className="min-h-11 rounded-xl bg-indigo-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
               >
-                Envoyer la demande d’accès
+                {t("Envoyer la demande d’accès")}
               </button>
             </form>
           ) : null}
@@ -437,7 +440,7 @@ export function AdminOnboardingPanel() {
                 id="admin-request-status-title"
                 className="text-sm font-semibold text-slate-900"
               >
-                Mes demandes
+                {t("Mes demandes")}
               </h2>
               <ul className="mt-2 space-y-2 text-sm text-slate-700">
                 {demandes.map((demande) => (
@@ -449,7 +452,7 @@ export function AdminOnboardingPanel() {
                       {demande.etablissement_nom} — {demande.ville}
                     </span>
                     <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                      {demande.statut}
+                      {t(STATUTS[demande.statut] ?? demande.statut)}
                     </span>
                   </li>
                 ))}
@@ -464,16 +467,14 @@ export function AdminOnboardingPanel() {
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700"
         >
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
       {message ? (
         <p
           role="status"
           className="rounded-xl bg-sauge p-3.5 text-sm text-indigo-900"
         >
-          {message}
-        </p>
+          {t(message)}</p>
       ) : null}
 
       <div className="flex items-start gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-4 text-sm leading-6 text-indigo-950">
@@ -482,8 +483,7 @@ export function AdminOnboardingPanel() {
           aria-hidden="true"
         />
         <p>
-          Le rôle admin ne donne pas accès aux résultats des élèves. Cet accès ne
-          s’ouvre qu’après leur acceptation explicite d’une invitation scolaire.
+          {t("Le rôle admin ne donne pas accès aux résultats des élèves. Cet accès ne s’ouvre qu’après leur acceptation explicite d’une invitation scolaire.")}
         </p>
       </div>
     </div>

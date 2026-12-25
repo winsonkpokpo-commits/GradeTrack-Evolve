@@ -10,14 +10,17 @@ import { fetchEtablissementsAdmin, type EtablissementAdmin } from "@/lib/api/eco
 import { fetchTableauBord, type ClasseTableau, type TableauBord } from "@/lib/api/tableau-bord";
 import { SEUIL_MOYENNE } from "@/lib/classe/synthese";
 import { aCompleter, totauxEcole } from "@/lib/ecole/tableau-bord";
+import { useT } from "@/lib/langue/contexte";
+import { parLocale } from "@/lib/langue/formats";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const nombre = parLocale((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }));
+const pluriel = (t: Traducteur, n: number, mot: string) => `${n} ${t(n > 1 || (n === 0 && t.langue === "en") ? `${mot}s` : mot)}`;
 /** Au-delà, la carte bleu nuit devient illisible : on garde les classes les plus basses. */
 const BARRES = 8;
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
 type Props = {
@@ -28,6 +31,7 @@ type Props = {
 
 /** L'école aujourd'hui : ce qui va, ce qui manque, classe par classe. */
 export function TableauBordEcole(props: Props) {
+  const t = useT();
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -35,23 +39,22 @@ export function TableauBordEcole(props: Props) {
     let actif = true;
     fetchEtablissementsAdmin()
       .then((liste) => actif && setEtablissements(liste))
-      .catch((cause) => actif && setErreur(messageErreur(cause)));
+      .catch((cause) => actif && setErreur(messageErreur(t, cause)));
     return () => {
       actif = false;
     };
-  }, []);
+  }, [t]);
 
   if (erreur) {
     return (
       <p className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-800" role="alert">
-        {erreur}
-      </p>
+        {t(erreur)}</p>
     );
   }
   if (!etablissements) {
     return (
       <p className="grid min-h-96 place-items-center rounded-3xl bg-indigo-900 p-5 text-white" role="status">
-        Chargement de l’école…
+        {t("Chargement de l’école…")}
       </p>
     );
   }
@@ -61,6 +64,7 @@ export function TableauBordEcole(props: Props) {
 }
 
 function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { etablissement: EtablissementAdmin }) {
+  const t = useT();
   const [periode, setPeriode] = useState<number | null>(null);
   const [relance, setRelance] = useState(0);
   const [tableau, setTableau] = useState<TableauBord | null>(null);
@@ -81,13 +85,13 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
         if (!actif) return;
         // Pas d'anciens chiffres sous une nouvelle période.
         setTableau(null);
-        setErreur(messageErreur(cause));
+        setErreur(messageErreur(t, cause));
       })
       .finally(() => actif && setChargement(false));
     return () => {
       actif = false;
     };
-  }, [etablissement.id, periode, relance]);
+  }, [etablissement.id, periode, relance, t]);
 
   const classes = tableau?.classes ?? [];
   const totaux = totauxEcole(classes);
@@ -101,24 +105,24 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
             onAnnoncer ? (
               <button className={boutonClair} onClick={onAnnoncer} type="button">
                 <Megaphone aria-hidden="true" className="h-4 w-4" />
-                Écrire une annonce
+                {t("Écrire une annonce")}
               </button>
             ) : null
           }
           photo="campus"
           texte={
             !tableau ? null : classes.length === 0 ? (
-              <p>Aucune classe pour l’instant. Créez la première dans la rubrique Classes.</p>
+              <p>{t("Aucune classe pour l’instant. Créez la première dans la rubrique Classes.")}</p>
             ) : (
               <>
                 <p>
-                  {pluriel(classes.length, "classe")}, {pluriel(totaux.effectif, "élève")}
-                  {totaux.aRejoindre ? `, et ${totaux.aRejoindre} de vos listes pas encore inscrits` : ""}.
+                  {pluriel(t, classes.length, "classe")}, {pluriel(t, totaux.effectif, "élève")}
+                  {totaux.aRejoindre ? t(", et {0} de vos listes pas encore inscrits", totaux.aRejoindre) : ""}.
                 </p>
                 <p>
                   {totaux.aCompleter
-                    ? `${pluriel(totaux.aCompleter, "classe")} à compléter.`
-                    : "Rien à compléter dans les classes."}
+                    ? t("{0} à compléter.", pluriel(t, totaux.aCompleter, "classe"))
+                    : t("Rien à compléter dans les classes.")}
                 </p>
               </>
             )
@@ -130,12 +134,12 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
         <section aria-labelledby={`${id}-moyenne`} className="flex flex-col rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-bold" id={`${id}-moyenne`}>
-              Moyenne de l’école
+              {t("Moyenne de l’école")}
             </h2>
             {tableau?.periodes.length || periode ? (
               <>
                 <label className="sr-only" htmlFor={`${id}-periode`}>
-                  Période
+                  {t("Période")}
                 </label>
                 <select
                   className="min-h-11 max-w-full rounded-xl border border-indigo-400 bg-indigo-800 px-3 text-sm font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
@@ -143,10 +147,10 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
                   onChange={(event) => setPeriode(event.target.value ? Number(event.target.value) : null)}
                   value={periode ?? ""}
                 >
-                  <option value="">Toute l’année</option>
+                  <option value="">{t("Toute l’année")}</option>
                   {tableau?.periodes.map((p) => (
                     <option key={p.rang} value={p.rang}>
-                      {p.nom}
+                      {t(p.nom)}
                     </option>
                   ))}
                 </select>
@@ -155,22 +159,20 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
           </div>
           {erreur ? (
             <p className="mt-3" role="alert">
-              {erreur}
-            </p>
+              {t(erreur)}</p>
           ) : !tableau ? (
             <p className="mt-3" role="status">
-              Calcul des moyennes…
+              {t("Calcul des moyennes…")}
             </p>
           ) : totaux.moyenne === null ? (
-            <p className="mt-3 text-indigo-50">Pas encore de moyenne sur cette période.</p>
+            <p className="mt-3 text-indigo-50">{t("Pas encore de moyenne sur cette période.")}</p>
           ) : (
             <>
               <div className="mt-2">
                 <GrandeMoyenne valeur={totaux.moyenne} />
               </div>
               <p className="mt-1 text-indigo-50">
-                {pluriel(totaux.sousMoyenne, "élève")} sous {SEUIL_MOYENNE}, sur {totaux.elevesNotes} noté
-                {totaux.elevesNotes > 1 ? "s" : ""}
+                {t("{0} sous {1}, sur {2} noté{3}", pluriel(t, totaux.sousMoyenne, "élève"), SEUIL_MOYENNE, totaux.elevesNotes, totaux.elevesNotes > 1 ? "s" : "")}
               </p>
               <div className="mt-6">
                 <Barres
@@ -178,7 +180,7 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
                 />
               </div>
               {notees.length > BARRES ? (
-                <p className="mt-2 text-sm text-indigo-100">Les {BARRES} classes les plus basses, sur {notees.length}.</p>
+                <p className="mt-2 text-sm text-indigo-100">{t("Les {0} classes les plus basses, sur {1}.", BARRES, notees.length)}</p>
               ) : null}
             </>
           )}
@@ -190,7 +192,7 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
               type="button"
             >
               <RefreshCw aria-hidden="true" className="h-4 w-4" />
-              Actualiser
+              {t("Actualiser")}
             </button>
           </div>
         </section>
@@ -199,7 +201,7 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
       {classes.length > 0 ? (
         <section aria-labelledby={`${id}-classes`} className="pb-6 pt-8">
           <h2 className="text-3xl font-bold sm:text-4xl" id={`${id}-classes`}>
-            Les classes
+            {t("Les classes")}
           </h2>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {classes.map((classe) => (
@@ -213,28 +215,29 @@ function CarteTableau({ etablissement, onOuvrirClasse, onAnnoncer }: Props & { e
 }
 
 function CarteClasse({ classe, onOuvrir }: { classe: ClasseTableau; onOuvrir: Props["onOuvrirClasse"] }) {
-  const points = aCompleter(classe);
+  const t = useT();
+  const points = aCompleter(classe, t);
   return (
     <li className={`flex flex-col gap-4 rounded-3xl p-5 sm:p-6 ${points.length ? "bg-sable" : "bg-sauge"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-titre text-3xl font-bold tracking-tight">{classe.nom}</h3>
           <p className="text-sm text-slate-800">
-            {pluriel(classe.effectif, "élève")}
+            {pluriel(t, classe.effectif, "élève")}
             {classe.professeur_principal ? `, ${classe.professeur_principal}` : ""}
           </p>
         </div>
         {classe.moyenne === null ? null : (
           <p className="text-right font-titre text-2xl font-bold tabular-nums">
-            {nombre.format(classe.moyenne)}
+            {nombre(t).format(classe.moyenne)}
             <span className="text-sm">/20</span>
-            {classe.provisoires ? <span className="block font-sans text-sm font-normal">provisoire</span> : null}
+            {classe.provisoires ? <span className="block font-sans text-sm font-normal">{t("provisoire")}</span> : null}
           </p>
         )}
       </div>
       {classe.eleves_notes ? (
         <p className="text-sm text-slate-800">
-          {classe.sous_moyenne} sur {classe.eleves_notes} sous {SEUIL_MOYENNE}
+          {t("{0} sur {1} sous {2}", classe.sous_moyenne, classe.eleves_notes, SEUIL_MOYENNE)}
         </p>
       ) : null}
       {points.length ? (
@@ -249,7 +252,7 @@ function CarteClasse({ classe, onOuvrir }: { classe: ClasseTableau; onOuvrir: Pr
       ) : (
         <p className="flex gap-2 text-sm font-medium">
           <CircleCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-          Rien à compléter
+          {t("Rien à compléter")}
         </p>
       )}
       <button
@@ -257,7 +260,7 @@ function CarteClasse({ classe, onOuvrir }: { classe: ClasseTableau; onOuvrir: Pr
         onClick={() => (classe.demandes ? onOuvrir(classe.classe_id, "eleves") : onOuvrir(classe.classe_id))}
         type="button"
       >
-        Ouvrir <span className="sr-only">la classe {classe.nom}</span>
+        {t("Ouvrir")}{" "}<span className="sr-only">{t("la classe {0}", classe.nom)}</span>
         <ArrowRight aria-hidden="true" className="h-4 w-4" />
       </button>
     </li>
