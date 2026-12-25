@@ -1,21 +1,20 @@
 import Image from "next/image";
 
 /**
- * Eureka, l'IA de GradeTrack : une ampoule de lumière qui salue, dans son médaillon de nuit.
- * `visage` : cadrage serré pour les petites tailles. Son halo bat quand elle travaille. Décorative.
+ * Eureka, l'IA de GradeTrack : une étincelle au-dessus d'un livre ouvert, dans un médaillon de nuit.
+ * `petit` : dessin simplifié pour les petites tailles. Son halo bat quand elle travaille. Décorative.
  */
-export function Eureka({ className = "", active = false, visage = false }: { className?: string; active?: boolean; visage?: boolean }) {
-  const cote = visage ? 144 : 640;
+export function Eureka({ className = "", active = false, petit = false }: { className?: string; active?: boolean; petit?: boolean }) {
   return (
     <span aria-hidden="true" className={`relative block shrink-0 ${className}`}>
       {active ? <span className="absolute -inset-1 rounded-full bg-amber-400 motion-safe:animate-pulse" /> : null}
       <Image
         alt=""
         className="relative h-auto w-full rounded-full"
-        height={cote}
-        src={visage ? "/eureka-visage.webp" : "/eureka.webp"}
+        height={200}
+        src={petit ? "/eureka-petit.svg" : "/eureka.svg"}
         unoptimized
-        width={cote}
+        width={200}
       />
     </span>
   );

@@ -556,7 +556,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
           role={generation.etat === "erreur" ? "alert" : "status"}
         >
           <p className="flex items-center gap-2">
-            <Eureka active={generation.etat === "en_cours"} className="w-10" visage />
+            <Eureka active={generation.etat === "en_cours"} className="w-10" petit />
             {t(generation.message)}</p>
           <span className="flex flex-wrap gap-2">
             {generation.etat === "ok" ? (
