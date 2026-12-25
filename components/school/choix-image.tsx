@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 import { reduireImage, TYPES_IMAGE } from "@/lib/ecole/image";
+import { useT } from "@/lib/langue/contexte";
 
 /** Zone à toucher pour choisir une image sur l'appareil. L'image est réduite avant l'envoi. */
 export function ChoixImage({
@@ -20,6 +21,7 @@ export function ChoixImage({
   onImage: (image: string) => Promise<void>;
   onErreur: (message: string) => void;
 }) {
+  const t = useT();
   const [envoi, setEnvoi] = useState(false);
   return (
     <label
@@ -40,7 +42,7 @@ export function ChoixImage({
           try {
             await onImage(await reduireImage(fichier, forme));
           } catch (cause) {
-            onErreur(cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.");
+            onErreur(cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue."));
           } finally {
             // Permet de choisir de nouveau le même fichier.
             entree.value = "";

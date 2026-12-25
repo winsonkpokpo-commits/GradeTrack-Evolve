@@ -24,6 +24,8 @@ import { boutonAction, boutonPrincipal, petitAction, petitNeutre } from "@/compo
 import { appreciationAuto, evolution, proposerConseil, proposerMatiere } from "@/lib/classe/appreciations";
 import { DECISIONS, DISTINCTIONS, nomBulletin, SANCTIONS } from "@/lib/classe/bulletin";
 import { afficherMoyenne, afficherRang, decrireAnomalie, periodeEnCours, sousLeSeuil } from "@/lib/classe/moyennes";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ =
@@ -41,9 +43,9 @@ const ACTIONS = {
   retrait: "Bulletins retirés aux familles",
 } as const;
 
-const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { dateStyle: "long" });
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const jour = (t: Traducteur, iso: string) => new Date(iso).toLocaleDateString(t.locale, { dateStyle: "long" });
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 
 function conseilActuel({ inscription_id, contenu, distinction_choisie, heures_saisies }: BulletinEleve): ConseilEleve {
   return {
@@ -70,6 +72,7 @@ export function BulletinsPanel({
   /** Ouvre l'onglet de saisie des notes. */
   onSaisir?: () => void;
 }) {
+  const t = useT();
   const id = useId();
   const [choix, setChoix] = useState("");
   const parDate = [...trimestres].sort((a, b) => (a.date_debut ?? "9999").localeCompare(b.date_debut ?? "9999"));
@@ -79,7 +82,7 @@ export function BulletinsPanel({
   if (!trimestreId) {
     return (
       <p className={`${carte} text-sm text-slate-700`}>
-        Pas encore de période dans cette classe. La direction les crée avec l’année scolaire.
+        {t("Pas encore de période dans cette classe. La direction les crée avec l’année scolaire.")}
       </p>
     );
   }
@@ -87,7 +90,7 @@ export function BulletinsPanel({
     <div className="space-y-6">
       <div className="sm:max-w-xs">
         <label className={etiquette} htmlFor={`${id}-periode`}>
-          Période
+          {t("Période")}
         </label>
         <select
           className={champ}
@@ -95,9 +98,9 @@ export function BulletinsPanel({
           onChange={(event) => setChoix(event.target.value)}
           value={trimestreId}
         >
-          {parDate.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.nom}
+          {parDate.map((periode) => (
+            <option key={periode.id} value={periode.id}>
+              {t(periode.nom)}
             </option>
           ))}
         </select>
@@ -107,7 +110,7 @@ export function BulletinsPanel({
         key={trimestreId}
         lectureSeule={lectureSeule}
         onSaisir={onSaisir}
-        precedenteId={parDate[parDate.findIndex((t) => t.id === trimestreId) - 1]?.id ?? null}
+        precedenteId={parDate[parDate.findIndex((periode) => periode.id === trimestreId) - 1]?.id ?? null}
         trimestreId={trimestreId}
       />
     </div>
@@ -129,6 +132,7 @@ function Periode({
   lectureSeule: boolean;
   onSaisir?: () => void;
 }) {
+  const t = useT();
   const [donnees, setDonnees] = useState<BulletinsClasse | null>(null);
   const [anomalies, setAnomalies] = useState<AnomalieMoyenne[]>([]);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -154,8 +158,8 @@ function Periode({
         const moyennes = await fetchMoyennesClasse(classeId, rang);
         if (actif.current) setAnomalies(moyennes.anomalies);
       })
-      .catch((cause) => actif.current && setErreur(message(cause)));
-  }, [charger, classeId]);
+      .catch((cause) => actif.current && setErreur(message(t, cause)));
+  }, [charger, classeId, t]);
 
   useEffect(() => {
     actif.current = true;
@@ -176,7 +180,7 @@ function Periode({
       setStatut(confirmation);
       return true;
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
       return false;
     } finally {
       setEnvoi(false);
@@ -200,7 +204,7 @@ function Periode({
         );
       }
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -209,14 +213,14 @@ function Periode({
   if (!donnees) {
     return erreur ? (
       <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
-        <p>{erreur}</p>
+        <p>{t(erreur)}</p>
         <button className={`${secondaire} mt-3`} onClick={demarrer} type="button">
-          Réessayer
+          {t("Réessayer")}
         </button>
       </div>
     ) : (
       <p className="text-sm text-slate-600" role="status">
-        Préparation des bulletins…
+        {t("Préparation des bulletins…")}
       </p>
     );
   }
@@ -243,14 +247,14 @@ function Periode({
           <div>
             <h2 className="flex items-center gap-2 text-2xl font-bold">
               {closeLe ? <Lock aria-hidden="true" className="h-4 w-4" /> : null}
-              {publieeLe ? "Bulletins publiés" : closeLe ? "Période clôturée" : "Bulletins en préparation"}
+              {publieeLe ? t("Bulletins publiés") : closeLe ? t("Période clôturée") : t("Bulletins en préparation")}
             </h2>
             <p className="mt-1 max-w-prose text-sm text-slate-700">
               {publieeLe
-                ? `Les élèves et leurs parents les voient depuis le ${jour(publieeLe)}.`
+                ? t("Les élèves et leurs parents les voient depuis le {0}.", jour(t, publieeLe))
                 : closeLe
-                  ? `Clôturée le ${jour(closeLe)} : notes et bulletins ne changent plus. Les familles ne voient encore rien.`
-                  : "Moyennes, rangs, appréciations et distinctions se remplissent seuls. Ajustez seulement ce que vous voulez changer."}
+                  ? t("Clôturée le {0} : notes et bulletins ne changent plus. Les familles ne voient encore rien.", jour(t, closeLe))
+                  : t("Moyennes, rangs, appréciations et distinctions se remplissent seuls. Ajustez seulement ce que vous voulez changer.")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -261,7 +265,7 @@ function Periode({
               type="button"
             >
               <Printer aria-hidden="true" className="h-4 w-4" />
-              Imprimer la classe
+              {t("Imprimer la classe")}
             </button>
             {direction && !closeLe ? (
               <button
@@ -271,22 +275,22 @@ function Periode({
                 type="button"
               >
                 <Lock aria-hidden="true" className="h-4 w-4" />
-                Clôturer la période
+                {t("Clôturer la période")}
               </button>
             ) : null}
             {direction && closeLe ? (
               <>
                 <button className={secondaire} disabled={envoi} onClick={() => setDialogue("reouverture")} type="button">
-                  Rouvrir
+                  {t("Rouvrir")}
                 </button>
                 {publieeLe ? (
                   <button className={secondaire} disabled={envoi} onClick={() => setDialogue("retrait")} type="button">
-                    Retirer aux familles
+                    {t("Retirer aux familles")}
                   </button>
                 ) : (
                   <button className={principal} disabled={envoi} onClick={() => setDialogue("publication")} type="button">
                     <Send aria-hidden="true" className="h-4 w-4" />
-                    Publier aux familles
+                    {t("Publier aux familles")}
                   </button>
                 )}
               </>
@@ -298,27 +302,25 @@ function Periode({
         </p>
         {erreur ? (
           <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-            {erreur}
-          </p>
+            {t(erreur)}</p>
         ) : null}
       </section>
 
       {!closeLe && anomalies.length > 0 ? (
         <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />À compléter avant la clôture (
-            {anomalies.length})
+            <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />{t("À compléter avant la clôture ({0})", anomalies.length)}
           </h3>
           <ul className="mt-2 space-y-1 text-sm">
             {anomalies.map((a) => (
               <li key={a.matiere_id}>
-                <strong className="font-semibold">{a.matiere}</strong> : {decrireAnomalie(a)}
+                <strong className="font-semibold">{t(a.matiere)}</strong>{t(" : ")}{decrireAnomalie(a, t)}
               </li>
             ))}
           </ul>
           {onSaisir ? (
             <button className={`${secondaire} mt-3`} onClick={onSaisir} type="button">
-              Ouvrir les évaluations
+              {t("Ouvrir les évaluations")}
             </button>
           ) : null}
         </section>
@@ -327,7 +329,7 @@ function Periode({
       <section className={carte}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-2xl font-bold" id={`bulletins-${trimestreId}`}>
-            Élèves et conseil de classe
+            {t("Élèves et conseil de classe")}
           </h3>
           {modifiable && droits.conseil && proposes.length > 0 ? (
             <button
@@ -341,17 +343,17 @@ function Periode({
                       trimestreId,
                       proposes.map((e) => ({ ...conseilActuel(e), decision: "passe" as const })),
                     ),
-                  `${proposes.length} passage(s) validé(s).`,
+                  t("{0} passage(s) validé(s).", proposes.length),
                 )
               }
               type="button"
             >
-              Valider le passage des {proposes.length} élève(s) à {afficherMoyenne(reglages.passage)} ou plus
+              {t("Valider le passage des {0} élève(s) à {1} ou plus", proposes.length, afficherMoyenne(reglages.passage, t))}
             </button>
           ) : null}
         </div>
         {eleves.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-700">Aucun élève dans cette classe pour l’instant.</p>
+          <p className="mt-3 text-sm text-slate-700">{t("Aucun élève dans cette classe pour l’instant.")}</p>
         ) : (
           <div
             aria-labelledby={`bulletins-${trimestreId}`}
@@ -360,59 +362,59 @@ function Periode({
             tabIndex={0}
           >
             <table>
-              <caption className="sr-only">Résultat et décisions du conseil pour chaque élève</caption>
+              <caption className="sr-only">{t("Résultat et décisions du conseil pour chaque élève")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Élève</th>
-                  <th scope="col">Moyenne</th>
-                  <th scope="col">Rang</th>
-                  <th scope="col">Conseil</th>
-                  {donnees.derniere ? <th scope="col">Année</th> : null}
-                  <th scope="col">Bulletin</th>
+                  <th scope="col">{t("Élève")}</th>
+                  <th scope="col">{t("Moyenne")}</th>
+                  <th scope="col">{t("Rang")}</th>
+                  <th scope="col">{t("Conseil")}</th>
+                  {donnees.derniere ? <th scope="col">{t("Année")}</th> : null}
+                  <th scope="col">{t("Bulletin")}</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {eleves.map(({ inscription_id, contenu: c }, i) => {
                   const nom = nomBulletin(c);
                   const mentions = [
-                    c.distinction && DISTINCTIONS[c.distinction],
-                    c.sanction && SANCTIONS[c.sanction],
+                    c.distinction && t(DISTINCTIONS[c.distinction]),
+                    c.sanction && t(SANCTIONS[c.sanction]),
                   ].filter(Boolean);
                   return (
                     <tr key={inscription_id}>
                       <th scope="row">{nom}</th>
-                      <td data-label="Moyenne">
-                        {afficherMoyenne(c.moyenne)}
-                        {c.etat === "provisoire" ? " (provisoire)" : ""}
+                      <td data-label={t("Moyenne")}>
+                        {afficherMoyenne(c.moyenne, t)}
+                        {c.etat === "provisoire" ? ` (${t("provisoire")})` : ""}
                       </td>
-                      <td data-label="Rang">{afficherRang(c.rang, c.ex_aequo)}</td>
-                      <td data-label="Conseil">{mentions.join(", ") || "—"}</td>
+                      <td data-label={t("Rang")}>{afficherRang(c.rang, c.ex_aequo, t)}</td>
+                      <td data-label={t("Conseil")}>{mentions.join(", ") || "—"}</td>
                       {donnees.derniere ? (
-                        <td data-label="Année">
-                          {afficherMoyenne(c.annuelle?.moyenne)}
-                          {c.decision ? `, ${DECISIONS[c.decision]}` : ""}
+                        <td data-label={t("Année")}>
+                          {afficherMoyenne(c.annuelle?.moyenne, t)}
+                          {c.decision ? `, ${t(DECISIONS[c.decision])}` : ""}
                         </td>
                       ) : null}
-                      <td data-label="Bulletin">
+                      <td data-label={t("Bulletin")}>
                         <div className="flex flex-wrap gap-2">
                           {modifiable && droits.conseil ? (
                             <button
-                              aria-label={`Conseil de classe : ${nom}`}
+                              aria-label={t("Conseil de classe : {0}", nom)}
                               className={secondaire}
                               onClick={() => setConseil(i)}
                               type="button"
                             >
-                              Conseil
+                              {t("Conseil")}
                             </button>
                           ) : null}
                           <button
-                            aria-label={`Voir le bulletin de ${nom}`}
+                            aria-label={t("Voir le bulletin de {0}", nom)}
                             className={secondaire}
                             disabled={envoi}
                             onClick={() => void ouvrir(inscription_id)}
                             type="button"
                           >
-                            Voir
+                            {t("Voir")}
                           </button>
                         </div>
                       </td>
@@ -465,14 +467,11 @@ function Periode({
 
       {donnees.journal.length > 0 ? (
         <details className={carte}>
-          <summary className="cursor-pointer text-sm font-semibold text-slate-900">Historique</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-900">{t("Historique")}</summary>
           <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
             {donnees.journal.map((j, i) => (
               <li key={i}>
-                {jour(j.cree_le)} : {ACTIONS[j.action]}
-                {j.auteur ? ` par ${j.auteur}` : ""}
-                {j.motif ? ` (${j.motif})` : ""}
-              </li>
+                {jour(t, j.cree_le)}{t(" : ")}{t(ACTIONS[j.action])}{j.auteur ? t(" par {0}", j.auteur) : ""}{j.motif ? ` (${j.motif})` : ""}</li>
             ))}
           </ul>
         </details>
@@ -485,10 +484,10 @@ function Periode({
           onFermer={() => setDialogue(null)}
           onValider={async (motif) => {
             const [action, confirmation] = {
-              cloture: [() => cloturerPeriode(classeId, trimestreId), "Période clôturée."],
-              reouverture: [() => rouvrirPeriode(classeId, trimestreId, motif), "Période rouverte."],
-              publication: [() => publierBulletins(classeId, trimestreId, true), "Bulletins publiés aux familles."],
-              retrait: [() => publierBulletins(classeId, trimestreId, false), "Bulletins retirés aux familles."],
+              cloture: [() => cloturerPeriode(classeId, trimestreId), t("Période clôturée.")],
+              reouverture: [() => rouvrirPeriode(classeId, trimestreId, motif), t("Période rouverte.")],
+              publication: [() => publierBulletins(classeId, trimestreId, true), t("Bulletins publiés aux familles.")],
+              retrait: [() => publierBulletins(classeId, trimestreId, false), t("Bulletins retirés aux familles.")],
             }[dialogue] as [() => Promise<void>, string];
             setDialogue(null);
             await agir(action, confirmation);
@@ -505,7 +504,7 @@ function Periode({
           erreur={erreur}
           key={eleves[conseil].inscription_id}
           onEnregistrer={async (ligne, suivant) => {
-            const ok = await agir(() => enregistrerConseil(classeId, trimestreId, [ligne]), "Conseil enregistré.");
+            const ok = await agir(() => enregistrerConseil(classeId, trimestreId, [ligne]), t("Conseil enregistré."));
             if (ok) setConseil(suivant && conseil + 1 < eleves.length ? conseil + 1 : null);
           }}
           onFermer={() => setConseil(null)}
@@ -577,37 +576,37 @@ function Confirmation({
   onValider: (motif: string) => void;
   onFermer: () => void;
 }) {
+  const t = useT();
   const id = useId();
   const { titre, texte, bouton } = CONFIRMATIONS[type];
   return (
-    <Modale onFermer={onFermer} titre={titre}>
+    <Modale onFermer={onFermer} titre={t(titre)}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
           onValider(String(new FormData(event.currentTarget).get("motif") ?? "").trim());
         }}
       >
-        <p className="mt-2 text-sm text-slate-700">{texte}</p>
+        <p className="mt-2 text-sm text-slate-700">{t(texte)}</p>
         {type === "cloture" && sansMoyenne > 0 ? (
           <p className="mt-2 text-sm font-medium text-amber-900">
-            {sansMoyenne} élève(s) sans moyenne n’auront pas de bulletin.
+            {t("{0} élève(s) sans moyenne n’auront pas de bulletin.", sansMoyenne)}
           </p>
         ) : null}
         {type === "reouverture" ? (
           <div className="mt-4">
             <label className={etiquette} htmlFor={id}>
-              Motif (obligatoire)
+              {t("Motif (obligatoire)")}
             </label>
             <input className={champ} id={id} maxLength={200} minLength={3} name="motif" required />
           </div>
         ) : null}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <button className={secondaire} onClick={onFermer} type="button">
-            Annuler
+            {t("Annuler")}
           </button>
           <button className={principal} disabled={envoi} type="submit">
-            {bouton}
-          </button>
+            {t(bouton)}</button>
         </div>
       </form>
     </Modale>
@@ -627,6 +626,7 @@ function Choix({
   vide: string;
   options: Record<string, string>;
 }) {
+  const t = useT();
   const id = useId();
   return (
     <div>
@@ -637,7 +637,7 @@ function Choix({
         <option value="">{vide}</option>
         {Object.entries(options).map(([cle, texte]) => (
           <option key={cle} value={cle}>
-            {texte}
+            {t(texte)}
           </option>
         ))}
       </select>
@@ -664,6 +664,7 @@ function Conseil({
   onEnregistrer: (ligne: ConseilEleve, suivant: boolean) => void;
   onFermer: () => void;
 }) {
+  const t = useT();
   const id = useId();
   const c = eleve.contenu;
   const annuelle = c.annuelle?.moyenne ?? null;
@@ -699,43 +700,42 @@ function Conseil({
   return (
     <Modale onFermer={onFermer} titre={nomBulletin(c)}>
       <p className="mt-1 text-sm tabular-nums text-slate-700">
-        Moyenne {afficherMoyenne(c.moyenne)}, rang {afficherRang(c.rang, c.ex_aequo)}
-        {annuelle !== null ? `, année ${afficherMoyenne(annuelle)}` : ""}
+        {t("Moyenne {0}, rang {1}{2}", afficherMoyenne(c.moyenne, t), afficherRang(c.rang, c.ex_aequo, t), annuelle !== null ? t(", année {0}", afficherMoyenne(annuelle, t)) : "")}
       </p>
       <form className="mt-4 space-y-4" onSubmit={soumettre}>
         <Choix
-          label="Distinction"
+          label={t("Distinction")}
           name="distinction"
           options={{ aucune: "Aucune", ...DISTINCTIONS }}
           valeur={eleve.distinction_choisie}
           vide={
             eleve.distinction_choisie === null && c.distinction
-              ? `Automatique : ${DISTINCTIONS[c.distinction]}`
-              : "Automatique, selon la moyenne"
+              ? t("Automatique : {0}", t(DISTINCTIONS[c.distinction]))
+              : t("Automatique, selon la moyenne")
           }
         />
-        <Choix label="Sanction" name="sanction" options={SANCTIONS} valeur={c.sanction} vide="Aucune" />
+        <Choix label={t("Sanction")} name="sanction" options={SANCTIONS} valeur={c.sanction} vide={t("Aucune")} />
         {derniere ? (
           <div>
             <Choix
-              label="Décision de fin d’année"
+              label={t("Décision de fin d’année")}
               name="decision"
               options={DECISIONS}
               valeur={c.decision}
-              vide="À décider"
+              vide={t("À décider")}
             />
             {annuelle !== null ? (
               <p className="mt-1 text-sm text-slate-600">
                 {sousLeSeuil(annuelle, passage)
-                  ? `Sous la moyenne de passage (${afficherMoyenne(passage)}).`
-                  : `Atteint la moyenne de passage (${afficherMoyenne(passage)}).`}
+                  ? t("Sous la moyenne de passage ({0}).", afficherMoyenne(passage, t))
+                  : t("Atteint la moyenne de passage ({0}).", afficherMoyenne(passage, t))}
               </p>
             ) : null}
           </div>
         ) : null}
         <div>
           <label className={etiquette} htmlFor={`${id}-heures`}>
-            Heures d’absence (facultatif)
+            {t("Heures d’absence (facultatif)")}
           </label>
           <input
             className={`${champ} placeholder:text-slate-600`}
@@ -746,14 +746,14 @@ function Conseil({
             min={0}
             name="heures"
             placeholder={
-              eleve.heures_saisies === null && c.heures_absence !== null ? `Automatique : ${c.heures_absence}` : undefined
+              eleve.heures_saisies === null && c.heures_absence !== null ? t("Automatique : {0}", c.heures_absence) : undefined
             }
             type="number"
           />
         </div>
         <div>
           <label className={etiquette} htmlFor={`${id}-appreciation`}>
-            Appréciation du conseil (facultatif)
+            {t("Appréciation du conseil (facultatif)")}
           </label>
           <textarea
             className={champ}
@@ -772,29 +772,28 @@ function Conseil({
                 ) : (
                   <RefreshCw aria-hidden="true" className="h-4 w-4" />
                 )}
-                {idee < 0 ? "Proposer une phrase" : "Autre idée"}
+                {idee < 0 ? t("Proposer une phrase") : t("Autre idée")}
               </button>
               <p className="text-sm text-slate-700" role="status">
-                {idee < 0 ? "" : "Phrase proposée : relisez-la avant d’enregistrer."}
+                {idee < 0 ? "" : t("Phrase proposée : relisez-la avant d’enregistrer.")}
               </p>
             </div>
           ) : null}
         </div>
         {erreur ? (
           <p className="text-sm font-medium text-rose-800" role="alert">
-            {erreur}
-          </p>
+            {t(erreur)}</p>
         ) : null}
         <div className="flex flex-wrap justify-end gap-2">
           <button className={secondaire} onClick={onFermer} type="button">
-            Annuler
+            {t("Annuler")}
           </button>
           <button className={resteUnSuivant ? secondaire : principal} disabled={envoi} type="submit" value="fin">
-            Enregistrer
+            {t("Enregistrer")}
           </button>
           {resteUnSuivant ? (
             <button className={principal} disabled={envoi} type="submit" value="suivant">
-              Enregistrer et suivant
+              {t("Enregistrer et suivant")}
             </button>
           ) : null}
         </div>
@@ -819,6 +818,7 @@ function Appreciations({
   /** Textes enregistrés, par inscription. */
   onEnregistrees: (matiere: string, textes: Map<string, string>) => void;
 }) {
+  const t = useT();
   const id = useId();
   const [matiereId, setMatiereId] = useState(matieres[0].matiere_id);
   /** Propositions pas encore enregistrées : « matière-inscription » → numéro de la phrase. */
@@ -902,12 +902,12 @@ function Appreciations({
         retirerBrouillons([...textes.keys()]);
       } catch (cause) {
         // Un seul élève parti ferait refuser toute la classe : on reprend alors un par un.
-        if (!message(cause).includes("eleve_hors_classe")) throw cause;
+        if (!message(t, cause).includes("eleve_hors_classe")) throw cause;
         for (const [inscription, texte] of textes) {
           try {
             await enregistrer(new Map([[inscription, texte]]));
           } catch (seul) {
-            if (!message(seul).includes("eleve_hors_classe")) throw seul;
+            if (!message(t, seul).includes("eleve_hors_classe")) throw seul;
             gardees -= 1;
           }
           retirerBrouillons([inscription]);
@@ -916,12 +916,12 @@ function Appreciations({
       const partis = textes.size - gardees;
       setStatut({
         texte:
-          `${gardees} appréciation${gardees > 1 ? "s enregistrées" : " enregistrée"}.` +
-          (partis ? ` ${partis} élève${partis > 1 ? "s ne sont" : " n’est"} plus dans la classe.` : ""),
+          t("{0} appréciation{1}.", gardees, gardees > 1 ? t("s enregistrées") : t(" enregistrée")) +
+          (partis ? t(" {0} élève{1} plus dans la classe.", partis, partis > 1 ? t("s ne sont") : t(" n’est")) : ""),
         echec: false,
       });
     } catch (cause) {
-      setStatut({ texte: `Non enregistré : ${message(cause)}`, echec: true });
+      setStatut({ texte: t("Non enregistré : {0}", message(t, cause)), echec: true });
     } finally {
       setEnvoi(false);
     }
@@ -931,10 +931,9 @@ function Appreciations({
     <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h3 className="text-2xl font-bold">Appréciations</h3>
+          <h3 className="text-2xl font-bold">{t("Appréciations")}</h3>
           <p className="mt-1 max-w-prose text-sm text-slate-700">
-            GradeTrack propose une phrase d’après les notes. Vous relisez, vous corrigez, vous gardez. Un champ vide
-            garde la mention automatique.
+            {t("GradeTrack propose une phrase d’après les notes. Vous relisez, vous corrigez, vous gardez. Un champ vide garde la mention automatique.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -952,15 +951,15 @@ function Appreciations({
               type="button"
             >
               <Lightbulb aria-hidden="true" className="h-4 w-4" />
-              Proposer pour {aPreparer.length} élève{aPreparer.length > 1 ? "s" : ""}
+              {t("Proposer pour {0} élève{1}", aPreparer.length, aPreparer.length > 1 ? "s" : "")}
             </button>
           ) : null}
           {enAttente.length > 0 ? (
             <button className={boutonPrincipal} disabled={envoi} onClick={() => void garderTout()} type="button">
               <Check aria-hidden="true" className="h-4 w-4" />
               {envoi
-                ? "Enregistrement…"
-                : `Garder ${enAttente.length > 1 ? `les ${enAttente.length} propositions` : "la proposition"}`}
+                ? t("Enregistrement…")
+                : t("Garder {0}", enAttente.length > 1 ? t("les {0} propositions", enAttente.length) : t("la proposition"))}
             </button>
           ) : null}
         </div>
@@ -974,7 +973,7 @@ function Appreciations({
       {matieres.length > 1 ? (
         <div className="mt-4 sm:max-w-xs">
           <label className={etiquette} htmlFor={`${id}-matiere`}>
-            Matière
+            {t("Matière")}
           </label>
           <select
             className={champ}
@@ -988,18 +987,17 @@ function Appreciations({
           >
             {matieres.map((m) => (
               <option key={m.matiere_id} value={m.matiere_id}>
-                {m.nom}
+                {t(m.nom)}
               </option>
             ))}
           </select>
         </div>
       ) : (
-        <p className="mt-3 text-sm font-semibold text-indigo-900">{matieres[0].nom}</p>
+        <p className="mt-3 text-sm font-semibold text-indigo-900">{t(matieres[0].nom)}</p>
       )}
       {provisoires > 0 ? (
         <p className="mt-3 text-sm text-slate-700">
-          {provisoires} moyenne{provisoires > 1 ? "s" : ""} encore provisoire{provisoires > 1 ? "s" : ""} : attendez les
-          dernières notes, ou demandez une idée élève par élève.
+          {t("{0} moyenne{1} encore provisoire{2} : attendez les dernières notes, ou demandez une idée élève par élève.", provisoires, provisoires > 1 ? "s" : "", provisoires > 1 ? "s" : "")}
         </p>
       ) : null}
       <ul className="mt-4 space-y-2">
@@ -1056,6 +1054,7 @@ function LigneAppreciation({
   onAnnuler: () => void;
   onEnregistrer: (texte: string) => Promise<void>;
 }) {
+  const t = useT();
   const id = useId();
   const enregistre = ligne.appreciation_saisie ?? "";
   /** Texte tapé, pas encore enregistré. */
@@ -1074,15 +1073,15 @@ function LigneAppreciation({
       return;
     }
     enCours.current = true;
-    setEtat({ texte: "Enregistrement…", echec: false });
+    setEtat({ texte: t("Enregistrement…"), echec: false });
     try {
       await onEnregistrer(texte);
       // Une proposition demandée pendant l'envoi d'un texte tapé reste affichée.
       if (brut === brouillon) onAnnuler();
       setSaisie((avant) => (avant === brut ? null : avant));
-      setEtat({ texte: "Enregistré", echec: false });
+      setEtat({ texte: t("Enregistré"), echec: false });
     } catch (cause) {
-      setEtat({ texte: `Non enregistré : ${message(cause)}`, echec: true });
+      setEtat({ texte: t("Non enregistré : {0}", message(t, cause)), echec: true });
     } finally {
       enCours.current = false;
     }
@@ -1098,8 +1097,8 @@ function LigneAppreciation({
           {nom}
         </label>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm tabular-nums text-slate-700">
-          <span className="font-semibold">{afficherMoyenne(ligne.moyenne)}</span>
-          {ligne.etat === "provisoire" ? <span>provisoire</span> : null}
+          <span className="font-semibold">{afficherMoyenne(ligne.moyenne, t)}</span>
+          {ligne.etat === "provisoire" ? <span>{t("provisoire")}</span> : null}
           {ecart ? (
             <span className={`inline-flex items-center gap-1 ${ecart > 0 ? "text-sauge-fonce" : "text-terre-fonce"}`}>
               {ecart > 0 ? (
@@ -1108,8 +1107,8 @@ function LigneAppreciation({
                 <TrendingDown aria-hidden="true" className="h-4 w-4" />
               )}
               {ecart > 0 ? "+" : "−"}
-              {afficherMoyenne(Math.abs(ecart))}
-              <span className="sr-only"> depuis le {calendrier} précédent</span>
+              {afficherMoyenne(Math.abs(ecart), t)}
+              <span className="sr-only">{" "}{t("depuis le {0} précédent", t(calendrier))}</span>
             </span>
           ) : null}
         </p>
@@ -1138,7 +1137,7 @@ function LigneAppreciation({
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {propose ? (
             <button
-              aria-label={`Garder la proposition pour ${nom}`}
+              aria-label={t("Garder la proposition pour {0}", nom)}
               className={petitNeutre}
               disabled={bloque}
               onClick={() => {
@@ -1148,12 +1147,12 @@ function LigneAppreciation({
               type="button"
             >
               <Check aria-hidden="true" className="h-4 w-4" />
-              Garder
+              {t("Garder")}
             </button>
           ) : null}
           {onProposer ? (
             <button
-              aria-label={`${propose ? "Autre idée" : "Proposer une phrase"} pour ${nom}`}
+              aria-label={t("{0} pour {1}", propose ? t("Autre idée") : t("Proposer une phrase"), nom)}
               className={propose ? petitNeutre : petitAction}
               disabled={bloque}
               onClick={() => {
@@ -1167,19 +1166,19 @@ function LigneAppreciation({
               ) : (
                 <Lightbulb aria-hidden="true" className="h-4 w-4" />
               )}
-              {propose ? "Autre idée" : "Proposer"}
+              {propose ? t("Autre idée") : t("Proposer")}
             </button>
           ) : null}
           {propose ? (
             <button
-              aria-label={`Retirer la proposition pour ${nom}`}
+              aria-label={t("Retirer la proposition pour {0}", nom)}
               className={petitNeutre}
               disabled={bloque}
               onClick={onAnnuler}
               type="button"
             >
               <Undo2 aria-hidden="true" className="h-4 w-4" />
-              Retirer
+              {t("Retirer")}
             </button>
           ) : null}
           <p
@@ -1187,7 +1186,7 @@ function LigneAppreciation({
             id={`${id}-etat`}
             role="status"
           >
-            {propose && !etat ? "À relire" : etat?.texte}
+            {propose && !etat ? t("À relire") : etat?.texte}
           </p>
         </div>
       </div>
@@ -1204,16 +1203,17 @@ function Reglages({
   envoi: boolean;
   agir: (action: () => Promise<unknown>, confirmation: string) => Promise<boolean>;
 }) {
+  const t = useT();
   const id = useId();
   const seuils = [
-    ["tableau_honneur", "Tableau d’honneur"],
-    ["encouragements", "Encouragements"],
-    ["felicitations", "Félicitations"],
-    ["passage", "Passage en classe supérieure"],
+    ["tableau_honneur", t("Tableau d’honneur")],
+    ["encouragements", t("Encouragements")],
+    ["felicitations", t("Félicitations")],
+    ["passage", t("Passage en classe supérieure")],
   ] as const;
   return (
     <details className={carte}>
-      <summary className="cursor-pointer text-sm font-semibold text-slate-900">Réglages des bulletins de l’école</summary>
+      <summary className="cursor-pointer text-sm font-semibold text-slate-900">{t("Réglages des bulletins de l’école")}</summary>
       <form
         className="mt-4 space-y-4"
         onSubmit={(event) => {
@@ -1229,13 +1229,13 @@ function Reglages({
                 felicitations: n("felicitations"),
                 passage: n("passage"),
               }),
-            "Réglages enregistrés pour toute l’école.",
+            t("Réglages enregistrés pour toute l’école."),
           );
         }}
       >
         <div>
           <label className={etiquette} htmlFor={`${id}-entete`}>
-            En-tête, sous le nom de l’école (adresse, téléphone, devise…)
+            {t("En-tête, sous le nom de l’école (adresse, téléphone, devise…)")}
           </label>
           <textarea
             className={champ}
@@ -1247,7 +1247,7 @@ function Reglages({
           />
         </div>
         <fieldset>
-          <legend className="text-sm font-medium text-slate-900">Moyenne minimale, sur 20</legend>
+          <legend className="text-sm font-medium text-slate-900">{t("Moyenne minimale, sur 20")}</legend>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {seuils.map(([nom, label]) => (
               <div key={nom}>
@@ -1271,7 +1271,7 @@ function Reglages({
           </div>
         </fieldset>
         <button className={principal} disabled={envoi} type="submit">
-          Enregistrer les réglages
+          {t("Enregistrer les réglages")}
         </button>
       </form>
     </details>

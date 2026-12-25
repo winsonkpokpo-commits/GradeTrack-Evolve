@@ -7,6 +7,7 @@ import { encode } from "uqr";
 
 import { formaterCode } from "@/lib/api/code-classe";
 import { lienClasse } from "@/lib/ecole/lien-classe";
+import { useT } from "@/lib/langue/contexte";
 
 /** Marge blanche exigée par les lecteurs : 4 modules. */
 const MARGE = 4;
@@ -46,6 +47,7 @@ export function AfficheClasse({
   etablissementNom: string;
   className: string;
 }) {
+  const t = useT();
   const dialogue = useRef<HTMLDialogElement>(null);
 
   return (
@@ -56,7 +58,7 @@ export function AfficheClasse({
         className={`${className} inline-flex items-center gap-2`}
       >
         <QrCode aria-hidden="true" className="h-4 w-4" />
-        Afficher le QR code
+        {t("Afficher le QR code")}
       </button>
       {/* Hors de la page : à l'impression, seule l'affiche reste. */}
       {createPortal(
@@ -67,23 +69,23 @@ export function AfficheClasse({
         >
           <p className="text-sm font-medium text-slate-700">{etablissementNom}</p>
           <h2 id="affiche-classe-titre" className="text-2xl font-bold">
-            Rejoindre la classe {classeNom}
+            {t("Rejoindre la classe {0}", classeNom)}
           </h2>
           <CodeQr
             texte={lienClasse(window.location.origin, code)}
-            titre={`QR code pour rejoindre la classe ${classeNom}`}
+            titre={t("QR code pour rejoindre la classe {0}", classeNom)}
           />
           <p className="text-sm text-slate-800">
-            Scannez avec l’appareil photo du téléphone, ou saisissez ce code dans « Mon école » sur{" "}
+            {t("Scannez avec l’appareil photo du téléphone, ou saisissez ce code dans « Mon école » sur")}{" "}
             <span className="inline-block max-w-full break-words font-semibold">{window.location.host}</span> :
           </p>
           <p className="mt-2 font-mono text-3xl font-bold tracking-widest">{formaterCode(code)}</p>
           <div className="affiche-actions mt-6 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={() => window.print()} className={className}>
-              Imprimer
+              {t("Imprimer")}
             </button>
             <button type="button" onClick={() => dialogue.current?.close()} className={className}>
-              Fermer
+              {t("Fermer")}
             </button>
           </div>
         </dialog>,

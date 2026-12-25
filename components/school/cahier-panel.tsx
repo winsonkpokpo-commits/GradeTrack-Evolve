@@ -20,6 +20,8 @@ import {
 import { lirePdfCours, lirePhotoCours, TEXTE_COURS_MAX } from "@/lib/api/cours";
 import { jourLong, maintenant } from "@/lib/classe/appel";
 import { ajouterJours, jourDeCours, semaineDe } from "@/lib/classe/cahier";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
@@ -30,11 +32,12 @@ const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 
 /** Cahier de texte d'une classe : le professeur écrit pour sa matière, la direction lit. */
 export function CahierPanel({ classeId }: { classeId: string }) {
+  const t = useT();
   const [cahier, setCahier] = useState<Cahier | null>(null);
   const [jour, setJour] = useState(() => jourDeCours(maintenant().jour));
   const [matiere, setMatiere] = useState<string | null>(null);
@@ -55,9 +58,9 @@ export function CahierPanel({ classeId }: { classeId: string }) {
       setCahier(lu);
       setMatiere((m) => m ?? lu.matieres[0]?.matiere_id ?? null);
     } catch (cause) {
-      if (numero === demande.current) setErreur(message(cause));
+      if (numero === demande.current) setErreur(message(t, cause));
     }
-  }, [classeId]);
+  }, [classeId, t]);
 
   useEffect(() => {
     void charger();
@@ -79,7 +82,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
       await charger();
       return true;
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
       return false;
     } finally {
       setEnvoi(false);
@@ -93,8 +96,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
       </p>
       {erreur ? (
         <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
     </>
   );
@@ -105,11 +107,11 @@ export function CahierPanel({ classeId }: { classeId: string }) {
         {retour}
         {erreur ? (
           <button className={secondaire} onClick={() => void charger()} type="button">
-            Réessayer
+            {t("Réessayer")}
           </button>
         ) : (
           <p className="text-sm text-slate-700" role="status">
-            Chargement du cahier de texte…
+            {t("Chargement du cahier de texte…")}
           </p>
         )}
       </section>
@@ -134,7 +136,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
   const ouvrirCours = (id: string, preparer: boolean) => choisir(() => setCours({ id, preparer }));
 
   function choisir(action: () => void) {
-    if (commence.current && !window.confirm("Changer sans enregistrer ce que vous avez écrit ?")) return;
+    if (commence.current && !window.confirm(t("Changer sans enregistrer ce que vous avez écrit ?"))) return;
     commence.current = false;
     setStatut(null);
     action();
@@ -151,7 +153,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
         <Semaine cahier={cahier} jour={jour} onJour={(j) => choisir(() => setJour(j))} />
         {cahier.matieres.length > 1 ? (
           <fieldset>
-            <legend className="sr-only">Matière</legend>
+            <legend className="sr-only">{t("Matière")}</legend>
             <div className="flex flex-wrap gap-2">
               {cahier.matieres.map((m) => (
                 <label
@@ -166,7 +168,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
                     type="radio"
                   />
                   <PastilleMatiere nom={m.nom} petite />
-                  {m.nom}
+                  {t(m.nom)}
                 </label>
               ))}
             </div>
@@ -184,12 +186,12 @@ export function CahierPanel({ classeId }: { classeId: string }) {
             onEnregistrer={(saisie) =>
               void agir(
                 () => enregistrerCahier(classeId, saisie),
-                saisie.travail ? "Enregistré : les élèves voient le travail à faire." : "Enregistré.",
+                saisie.travail ? t("Enregistré : les élèves voient le travail à faire.") : t("Enregistré."),
               )
             }
             onRetirer={() => {
-              if (ouverte && window.confirm("Retirer cette séance et son travail à faire ?")) {
-                void agir(() => supprimerCahier(ouverte.id), "Séance retirée.");
+              if (ouverte && window.confirm(t("Retirer cette séance et son travail à faire ?"))) {
+                void agir(() => supprimerCahier(ouverte.id), t("Séance retirée."));
               }
             }}
             seance={ouverte}
@@ -197,18 +199,18 @@ export function CahierPanel({ classeId }: { classeId: string }) {
         ) : null}
         {autres.length ? (
           <div>
-            {matiere ? <h3 className="font-titre text-xl font-bold">Ce jour-là, dans les autres matières</h3> : null}
+            {matiere ? <h3 className="font-titre text-xl font-bold">{t("Ce jour-là, dans les autres matières")}</h3> : null}
             <ul className="mt-2 grid gap-3 sm:grid-cols-2">
               {autres.map((s) => (
                 <li className={`flex gap-3 rounded-xl border-l-4 p-3 text-sm ${styleMatiere(s.matiere).doux}`} key={s.id}>
                   <PastilleMatiere nom={s.matiere} />
                   <div className="min-w-0">
-                    <p className="font-semibold text-slate-900">{s.matiere}</p>
+                    <p className="font-semibold text-slate-900">{t(s.matiere)}</p>
                     {s.contenu ? <p className="whitespace-pre-line break-words text-slate-800">{s.contenu}</p> : null}
                     {s.travail && s.a_rendre_le ? (
                       <p className="mt-1 whitespace-pre-line break-words text-slate-900">
                         <Home aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" />
-                        <span className="font-semibold">Pour {jourLong(s.a_rendre_le)} :</span> {s.travail}
+                        <span className="font-semibold">{t("Pour {0} :", jourLong(s.a_rendre_le, t))}</span> {s.travail}
                       </p>
                     ) : null}
                   </div>
@@ -217,12 +219,12 @@ export function CahierPanel({ classeId }: { classeId: string }) {
             </ul>
           </div>
         ) : matiere ? null : (
-          <p className="text-sm text-slate-700">Rien d’écrit pour {jourLong(jour)}.</p>
+          <p className="text-sm text-slate-700">{t("Rien d’écrit pour {0}.", jourLong(jour, t))}</p>
         )}
       </section>
 
       <section className={`${carte} space-y-4`}>
-        <h2 className="text-2xl font-bold">Documents de la classe</h2>
+        <h2 className="text-2xl font-bold">{t("Documents de la classe")}</h2>
         {cahier.documents.length ? (
           <ul className="divide-y divide-slate-100">
             {cahier.documents.map((d) => (
@@ -230,12 +232,11 @@ export function CahierPanel({ classeId }: { classeId: string }) {
                 <PastilleMatiere nom={d.matiere} />
                 <div className="min-w-0 flex-1 basis-40">
                   {d.url ? (
-                    <ApercuLien matiere={d.matiere} titre={`${d.matiere} : ${d.titre}`} url={d.url} />
+                    <ApercuLien matiere={d.matiere} titre={t("{0} : {1}", t(d.matiere), d.titre)} url={d.url} />
                   ) : (
                     <>
                       <p className="font-semibold text-slate-900">
-                        {d.matiere} : {d.titre}
-                      </p>
+                        {t("{0} : {1}", t(d.matiere), d.titre)}</p>
                       <EtatCours cours={d.cours ?? null} />
                     </>
                   )}
@@ -243,35 +244,35 @@ export function CahierPanel({ classeId }: { classeId: string }) {
                 <div className="flex flex-wrap gap-2">
                   {d.contenu && (d.modifiable || d.cours) ? (
                     <button
-                      aria-label={`${d.cours ? (d.cours.publie_le || !d.modifiable ? "Voir" : "Relire et envoyer") : "Préparer avec Eureka"} : ${d.titre}`}
+                      aria-label={t("{0} : {1}", d.cours ? (d.cours.publie_le || !d.modifiable ? t("Voir") : t("Relire et envoyer")) : t("Préparer avec Eureka"), d.titre)}
                       className={d.cours?.publie_le || !d.modifiable ? boutonNeutre : d.cours ? boutonPrincipal : boutonAction}
                       disabled={envoi}
                       onClick={() => ouvrirCours(d.id, !d.cours)}
                       type="button"
                     >
                       {d.cours ? (
-                        d.cours.publie_le || !d.modifiable ? "Voir" : "Relire et envoyer"
+                        d.cours.publie_le || !d.modifiable ? t("Voir") : t("Relire et envoyer")
                       ) : (
                         <>
                           <Sparkles aria-hidden="true" className="h-4 w-4" />
-                          Préparer avec Eureka
+                          {t("Préparer avec Eureka")}
                         </>
                       )}
                     </button>
                   ) : null}
                   {d.modifiable ? (
                     <button
-                      aria-label={`Retirer le document ${d.titre}`}
+                      aria-label={t("Retirer le document {0}", d.titre)}
                       className={`${secondaire} text-rose-800`}
                       disabled={envoi}
                       onClick={() => {
-                        if (window.confirm(`Retirer « ${d.titre} » ?`)) {
-                          void agir(() => supprimerDocument(d.id), "Document retiré.");
+                        if (window.confirm(t("Retirer « {0} » ?", d.titre))) {
+                          void agir(() => supprimerDocument(d.id), t("Document retiré."));
                         }
                       }}
                       type="button"
                     >
-                      Retirer
+                      {t("Retirer")}
                     </button>
                   ) : null}
                 </div>
@@ -279,7 +280,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-slate-700">Aucun document partagé.</p>
+          <p className="text-sm text-slate-700">{t("Aucun document partagé.")}</p>
         )}
         {cahier.matieres.length ? (
           <FormulaireDocument classeId={classeId}
@@ -289,7 +290,7 @@ export function CahierPanel({ classeId }: { classeId: string }) {
               let id = "";
               return agir(async () => {
                 id = (await ajouterDocument(classeId, d)).id;
-              }, "Document partagé avec la classe.").then((reussi) => {
+              }, t("Document partagé avec la classe.")).then((reussi) => {
                 if (reussi && preparer) setCours({ id, preparer: true });
                 return reussi;
               });
@@ -308,15 +309,16 @@ function ChampMatiere({
   id: string;
   matieres: Cahier["matieres"];
 }) {
+  const t = useT();
   return (
     <div>
       <label className={etiquette} htmlFor={id}>
-        Matière
+        {t("Matière")}
       </label>
       <select className={champ} id={id} name="matiere">
         {matieres.map((m) => (
           <option key={m.matiere_id} value={m.matiere_id}>
-            {m.nom}
+            {t(m.nom)}
           </option>
         ))}
       </select>
@@ -326,22 +328,23 @@ function ChampMatiere({
 
 /** Une case par jour de cours, avec les matières déjà remplies. */
 function Semaine({ cahier, jour, onJour }: { cahier: Cahier; jour: string; onJour: (jour: string) => void }) {
+  const t = useT();
   const jours = semaineDe(jour);
   const aujourdhui = maintenant().jour;
   const fleche = "grid h-11 w-11 place-items-center rounded-xl border border-slate-300 text-slate-900 hover:bg-slate-50";
   const court = (iso: string, options: Intl.DateTimeFormatOptions) =>
-    new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", options);
+    new Date(`${iso}T12:00:00`).toLocaleDateString(t.locale, options);
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <button aria-label="Semaine précédente" className={fleche} onClick={() => onJour(ajouterJours(jour, -7))} type="button">
+        <button aria-label={t("Semaine précédente")} className={fleche} onClick={() => onJour(ajouterJours(jour, -7))} type="button">
           <ChevronLeft aria-hidden="true" className="h-5 w-5" />
         </button>
         <h2 className="text-center text-2xl font-bold">
           <CalendarDays aria-hidden="true" className="mr-2 inline h-5 w-5 align-text-bottom text-indigo-600" />
-          Du {court(jours[0], { day: "numeric", month: "short" })} au {court(jours[5], { day: "numeric", month: "short" })}
+          {t("Du {0} au {1}", court(jours[0], { day: "numeric", month: "short" }), court(jours[5], { day: "numeric", month: "short" }))}
         </h2>
-        <button aria-label="Semaine suivante" className={fleche} onClick={() => onJour(ajouterJours(jour, 7))} type="button">
+        <button aria-label={t("Semaine suivante")} className={fleche} onClick={() => onJour(ajouterJours(jour, 7))} type="button">
           <ChevronRight aria-hidden="true" className="h-5 w-5" />
         </button>
       </div>
@@ -351,9 +354,9 @@ function Semaine({ cahier, jour, onJour }: { cahier: Cahier; jour: string; onJou
           const travaux = seances.filter((s) => s.travail).length;
           return (
             <button
-              aria-label={`${jourLong(j)}${j === aujourdhui ? ", aujourd’hui" : ""} : ${
-                seances.length ? seances.map((s) => s.matiere).join(", ") : "rien d’écrit"
-              }${travaux ? ", avec du travail à faire" : ""}`}
+              aria-label={`${jourLong(j, t)}${j === aujourdhui ? t(", aujourd’hui") : ""} : ${
+                seances.length ? seances.map((s) => t(s.matiere)).join(", ") : t("rien d’écrit")
+              }${travaux ? t(", avec du travail à faire") : ""}`}
               aria-pressed={j === jour}
               className="flex min-h-28 flex-col items-center gap-1 rounded-2xl border-2 border-slate-200 bg-white p-2 text-slate-900 hover:border-slate-400 aria-pressed:border-slate-950 aria-pressed:bg-slate-100"
               key={j}
@@ -404,6 +407,7 @@ function FormulaireSeance({
   onEnregistrer: (saisie: Parameters<typeof enregistrerCahier>[1]) => void;
   onRetirer: () => void;
 }) {
+  const t = useT();
   const id = useId();
   const [contenu, setContenu] = useState(seance?.contenu ?? "");
   const [travail, setTravail] = useState(seance?.travail ?? "");
@@ -429,7 +433,7 @@ function FormulaireSeance({
         <div className={bloc}>
           <label className={titre} htmlFor={`${id}-contenu`}>
             <BookOpen aria-hidden="true" className="h-5 w-5 text-indigo-600" />
-            Fait en classe
+            {t("Fait en classe")}
           </label>
           <textarea
             className={`${zone} min-h-28`}
@@ -442,7 +446,7 @@ function FormulaireSeance({
         <div className={bloc}>
           <label className={titre} htmlFor={`${id}-travail`}>
             <Home aria-hidden="true" className="h-5 w-5 text-indigo-600" />
-            À faire à la maison
+            {t("À faire à la maison")}
           </label>
           <textarea
             className={`${zone} min-h-28`}
@@ -453,7 +457,7 @@ function FormulaireSeance({
           />
           {aFaire ? (
             <fieldset className="mt-3">
-              <legend className={etiquette}>Pour quand ?</legend>
+              <legend className={etiquette}>{t("Pour quand ?")}</legend>
               <div className="flex flex-wrap items-center gap-2">
                 {RACCOURCIS.map(([texte, n]) => {
                   const date = jourDeCours(ajouterJours(jour, n));
@@ -469,12 +473,12 @@ function FormulaireSeance({
                       type="button"
                     >
                       {/* Le jour écrit seul si le cours n'est pas aujourd'hui. */}
-                      {jour === maintenant().jour ? texte : new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })}
+                      {jour === maintenant().jour ? t(texte) : new Date(`${date}T12:00:00`).toLocaleDateString(t.locale, { weekday: "short", day: "numeric" })}
                     </button>
                   );
                 })}
                 <input
-                  aria-label="Autre date"
+                  aria-label={t("Autre date")}
                   className="min-h-11 rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
                   min={jour}
                   onChange={(event) => setPour(event.target.value)}
@@ -489,11 +493,11 @@ function FormulaireSeance({
       </div>
       <div className="flex flex-wrap gap-2">
         <button className={principal} disabled={envoi || (!contenu.trim() && !aFaire)} type="submit">
-          {seance ? "Enregistrer les changements" : "Enregistrer la séance"}
+          {seance ? t("Enregistrer les changements") : t("Enregistrer la séance")}
         </button>
         {seance ? (
           <button className={`${secondaire} text-rose-800`} disabled={envoi} onClick={onRetirer} type="button">
-            Retirer la séance
+            {t("Retirer la séance")}
           </button>
         ) : null}
       </div>
@@ -503,16 +507,17 @@ function FormulaireSeance({
 
 /** Où en est le cours, en un coup d'œil. */
 function EtatCours({ cours }: { cours: Cahier["documents"][number]["cours"] | null }) {
-  if (!cours) return <p className="text-slate-700">Texte de cours</p>;
+  const t = useT();
+  if (!cours) return <p className="text-slate-700">{t("Texte de cours")}</p>;
   if (!cours.publie_le) {
-    return <p className="mt-1 inline-block rounded-full bg-sable px-3 py-0.5 font-semibold text-slate-900">À relire</p>;
+    return <p className="mt-1 inline-block rounded-full bg-sable px-3 py-0.5 font-semibold text-slate-900">{t("À relire")}</p>;
   }
   return (
     <p className="mt-1 flex items-center gap-1.5 font-semibold text-emerald-800">
       <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
       {cours.nb_eleves === 0
-        ? "Envoyé"
-        : `Envoyé, ajouté par ${cours.nb_eleves} élève${cours.nb_eleves > 1 ? "s" : ""}`}
+        ? t("Envoyé")
+        : t("Envoyé, ajouté par {0} élève{1}", cours.nb_eleves, cours.nb_eleves > 1 ? "s" : "")}
     </p>
   );
 }
@@ -528,6 +533,7 @@ function FormulaireDocument({
   envoi: boolean;
   onAjouter: (document: Parameters<typeof ajouterDocument>[1], preparer: boolean) => Promise<boolean>;
 }) {
+  const t = useT();
   const id = useId();
   const [type, setType] = useState<"photo" | "texte" | "lien">("photo");
   const [lecture, setLecture] = useState<{ etat: "encours" | "lu" | "erreur"; texte: string } | null>(null);
@@ -545,7 +551,7 @@ function FormulaireDocument({
   const tropLong = type === "photo" && textePhotos.length > TEXTE_COURS_MAX;
 
   async function remplir(fichier: File) {
-    setLecture({ etat: "encours", texte: "Lecture du PDF…" });
+    setLecture({ etat: "encours", texte: t("Lecture du PDF…") });
     try {
       const { texte, coupe } = await lirePdfCours(fichier);
       if (zoneTexte.current) zoneTexte.current.value = texte;
@@ -555,11 +561,11 @@ function FormulaireDocument({
       setLecture({
         etat: "lu",
         texte: coupe
-          ? `PDF trop long : seuls les ${TEXTE_COURS_MAX.toLocaleString("fr-FR")} premiers caractères sont là. Partagez la suite dans un second document.`
-          : "Texte rempli. Vérifiez-le avant de partager.",
+          ? t("PDF trop long : seuls les {0} premiers caractères sont là. Partagez la suite dans un second document.", TEXTE_COURS_MAX.toLocaleString(t.locale))
+          : t("Texte rempli. Vérifiez-le avant de partager."),
       });
     } catch (cause) {
-      setLecture({ etat: "erreur", texte: message(cause) });
+      setLecture({ etat: "erreur", texte: message(t, cause) });
     }
   }
 
@@ -585,23 +591,23 @@ function FormulaireDocument({
 
   return (
     <details className="rounded-xl border border-slate-200 p-4">
-      <summary className="cursor-pointer text-sm font-semibold text-slate-900">Partager un document</summary>
+      <summary className="cursor-pointer text-sm font-semibold text-slate-900">{t("Partager un document")}</summary>
       <form className="mt-3 grid gap-4 sm:grid-cols-2" onSubmit={(event) => void soumettre(event)} ref={formulaire}>
         <ChampMatiere id={`${id}-matiere`} matieres={matieres} />
         <div>
           <label className={etiquette} htmlFor={`${id}-titre`}>
-            Titre
+            {t("Titre")}
           </label>
           <input className={champ} id={`${id}-titre`} maxLength={150} name="titre" ref={champTitre} required />
         </div>
         <fieldset className="sm:col-span-2">
-          <legend className={etiquette}>Type de document</legend>
+          <legend className={etiquette}>{t("Type de document")}</legend>
           <div className="flex flex-wrap gap-x-6">
             {(
               [
-                ["photo", "Des photos du cours"],
-                ["texte", "Un texte de cours"],
-                ["lien", "Un lien"],
+                ["photo", t("Des photos du cours")],
+                ["texte", t("Un texte de cours")],
+                ["lien", t("Un lien")],
               ] as const
             ).map(([valeur, label]) => (
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-900" key={valeur}>
@@ -620,15 +626,15 @@ function FormulaireDocument({
         <div className="sm:col-span-2">
           {type === "photo" ? null : (
             <label className={etiquette} htmlFor={`${id}-${type}`}>
-              {type === "lien" ? "Adresse (https://…)" : "Texte, que l’élève pourra ajouter à son carnet"}
+              {type === "lien" ? t("Adresse (https://…)") : t("Texte, que l’élève pourra ajouter à son carnet")}
             </label>
           )}
           {type === "photo" ? (
             <div className="rounded-2xl bg-indigo-50 p-4">
-              <PhotosCours {...photos} quota="Chaque photo compte pour une de vos 20 demandes du jour à Eureka." />
+              <PhotosCours {...photos} quota={t("Chaque photo compte pour une de vos 20 demandes du jour à Eureka.")} />
               {tropLong ? (
                 <p className="mt-3 rounded-xl bg-sable p-3 text-sm font-medium" role="status">
-                  Ce cours est trop long. Retirez une page et partagez-la dans un second document.
+                  {t("Ce cours est trop long. Retirez une page et partagez-la dans un second document.")}
                 </p>
               ) : null}
             </div>
@@ -642,7 +648,7 @@ function FormulaireDocument({
               pattern="https?://.+"
               required
               spellCheck={false}
-              title="Une adresse qui commence par https://"
+              title={t("Une adresse qui commence par https://")}
               type="url"
             />
           ) : (
@@ -659,7 +665,7 @@ function FormulaireDocument({
                 className={`mt-2 cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-indigo-600 ${boutonAction}`}
               >
                 <FileUp aria-hidden="true" className="h-4 w-4" />
-                Remplir depuis un PDF
+                {t("Remplir depuis un PDF")}
                 <input
                   accept="application/pdf"
                   className="sr-only"
@@ -684,15 +690,15 @@ function FormulaireDocument({
               <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-indigo-50 p-3 text-slate-900">
                 <input className="h-5 w-5 shrink-0 accent-indigo-700" defaultChecked name="preparer" type="checkbox" />
                 <span>
-                  <span className="block font-semibold">Préparer un résumé, des fiches et un quiz</span>
-                  <span className="block text-sm">Eureka s’en charge, vous relisez avant l’envoi.</span>
+                  <span className="block font-semibold">{t("Préparer un résumé, des fiches et un quiz")}</span>
+                  <span className="block text-sm">{t("Eureka s’en charge, vous relisez avant l’envoi.")}</span>
                 </span>
               </label>
           )}
         </div>
         <div className="sm:col-span-2">
           <button className={principal} disabled={envoi || lecture?.etat === "encours" || (type === "photo" && (tropLong || !photosPretes(photos.pages)))} type="submit">
-            Partager avec la classe
+            {t("Partager avec la classe")}
           </button>
         </div>
       </form>

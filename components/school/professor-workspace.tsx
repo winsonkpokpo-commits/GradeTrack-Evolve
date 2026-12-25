@@ -70,6 +70,9 @@ import { AccueilPhoto } from "@/components/ui/accueil-photo";
 import { boutonClair, boutonPrincipal } from "@/components/ui/boutons";
 import { Onglets } from "@/components/ui/onglets";
 import { fonctionDe } from "@/lib/ecole/direction";
+import { parLocale } from "@/lib/langue/formats";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const ONGLETS = [
   { id: "synthese" as const, label: "Vue d’ensemble", icone: ChartColumn },
@@ -108,31 +111,30 @@ const JOURS = [
 const inputClass =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
 
-const formatNombre = new Intl.NumberFormat("fr-FR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const formatNombre = parLocale(
+  (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+);
 
-const dateFr = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR");
+const dateFr = (t: Traducteur, iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(t.locale);
 
-function messageErreur(cause: unknown): string {
+function messageErreur(t: Traducteur, cause: unknown): string {
   return cause instanceof Error
     ? cause.message
-    : "Une erreur inattendue est survenue.";
+    : t("Une erreur inattendue est survenue.");
 }
 
 /** « Aujourd'hui, Mathématiques de 08:00 à 10:00. » : les cours du professeur connecté. */
-function coursDuJour(edt: EmploiDuTempsCreneau[], matieres: ProfesseurMatiere[]): string {
+function coursDuJour(t: Traducteur, edt: EmploiDuTempsCreneau[], matieres: ProfesseurMatiere[]): string {
   const miennes = new Set(matieres.filter((m) => m.a_moi).map((m) => m.matiere_id));
   // Lundi = 1, dimanche = 7, comme en base.
   const jour = new Date().getDay() || 7;
   const cours = edt
     .filter((c) => c.jour_semaine === jour && c.matiere_id !== null && miennes.has(c.matiere_id))
     .sort((a, b) => a.heure_debut.localeCompare(b.heure_debut));
-  if (cours.length === 0) return "Pas de cours avec cette classe aujourd’hui.";
-  return `Aujourd’hui, ${cours
-    .map((c) => `${c.matiere_nom ?? "cours"} de ${c.heure_debut.slice(0, 5)} à ${c.heure_fin.slice(0, 5)}`)
-    .join(", puis ")}.`;
+  if (cours.length === 0) return t("Pas de cours avec cette classe aujourd’hui.");
+  return t("Aujourd’hui, {0}.", cours
+    .map((c) => t("{0} de {1} à {2}", t(c.matiere_nom ?? "cours"), c.heure_debut.slice(0, 5), c.heure_fin.slice(0, 5)))
+    .join(t(", puis ")));
 }
 
 export function ProfessorWorkspace({
@@ -140,6 +142,7 @@ export function ProfessorWorkspace({
   demande = null,
   annonces,
 }: ProfessorWorkspaceProps) {
+  const t = useT();
   const choixClasse = useRef<HTMLSelectElement>(null);
   const [classes, setClasses] = useState<ClasseScolaireGeree[]>([]);
   const [etablissements, setEtablissements] = useState<EtablissementAdmin[]>([]);
@@ -203,11 +206,11 @@ export function ProfessorWorkspace({
           : (classesChargees[0]?.id ?? ""),
       );
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setChargement(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, t]);
 
   const chargerDetailsClasse = useCallback(async (id: string) => {
     if (!id) return;
@@ -236,11 +239,11 @@ export function ProfessorWorkspace({
           : (maqData[0]?.matiere_id ?? ""),
       );
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setChargementClasse(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void chargerBase();
@@ -265,9 +268,9 @@ export function ProfessorWorkspace({
     try {
       setInvitationsProf(await fetchInvitationsProfesseurClasse(id));
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     }
-  }, [isAdmin]);
+  }, [isAdmin, t]);
 
   useEffect(() => {
     void chargerInvitationsProf(classeId);
@@ -284,7 +287,7 @@ export function ProfessorWorkspace({
       const message = await action();
       setStatut(message || confirmation);
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -305,9 +308,9 @@ export function ProfessorWorkspace({
       setShowCreateClass(false);
       await chargerBase();
       return classe.referentiel_prerempli > 0
-        ? `Classe créée : ${classe.referentiel_prerempli} matières et leurs coefficients ajoutés, à ajuster si besoin.`
-        : "Classe créée. Ajoutez ses matières dans l’onglet Réglages.";
-    }, "Classe créée avec succès.");
+        ? t("Classe créée : {0} matières et leurs coefficients ajoutés, à ajuster si besoin.", classe.referentiel_prerempli)
+        : t("Classe créée. Ajoutez ses matières dans l’onglet Réglages.");
+    }, t("Classe créée avec succès."));
   }
 
   async function soumettreAffectationProf(event: FormEvent<HTMLFormElement>) {
@@ -325,18 +328,18 @@ export function ProfessorWorkspace({
       formulaire.reset();
       if (resultat.resultat === "invite") {
         await chargerInvitationsProf(classeId);
-        return `Invitation créée pour ${email}. GradeTrack n’envoie pas d’e-mail : prévenez cette personne. Elle se connecte, ou crée un compte, avec cette adresse, puis accepte sur son tableau de bord.`;
+        return t("Invitation créée pour {0}. GradeTrack n’envoie pas d’e-mail : prévenez cette personne. Elle se connecte, ou crée un compte, avec cette adresse, puis accepte sur son tableau de bord.", email);
       }
       await chargerDetailsClasse(classeId);
-      return "Professeur affecté à la classe.";
-    }, "Professeur affecté à la classe.");
+      return t("Professeur affecté à la classe.");
+    }, t("Professeur affecté à la classe."));
   }
 
   async function annulerInvitationProf(invitation: InvitationProfesseurClasse) {
     await executer(async () => {
       await annulerInvitationProfesseur(invitation.id);
       await chargerInvitationsProf(classeId);
-    }, `Invitation pour ${invitation.email_invite} annulée.`);
+    }, t("Invitation pour {0} annulée.", invitation.email_invite));
   }
 
   async function soumettreMaquette(event: FormEvent<HTMLFormElement>) {
@@ -352,7 +355,7 @@ export function ProfessorWorkspace({
       setMaqCoef("1");
       setMaqObjectifs("");
       await chargerDetailsClasse(classeId);
-    }, "Matière ajoutée au référentiel de la classe.");
+    }, t("Matière ajoutée au référentiel de la classe."));
   }
 
   async function soumettreTrimestre(event: FormEvent<HTMLFormElement>) {
@@ -368,7 +371,7 @@ export function ProfessorWorkspace({
       setTriDebut("");
       setTriFin("");
       await chargerDetailsClasse(classeId);
-    }, "Période officielle ajoutée.");
+    }, t("Période officielle ajoutée."));
   }
 
   async function soumettreCreneauEdt(event: FormEvent<HTMLFormElement>) {
@@ -384,7 +387,7 @@ export function ProfessorWorkspace({
       });
       setEdtSalle("");
       await chargerDetailsClasse(classeId);
-    }, "Créneau ajouté à l’emploi du temps officiel.");
+    }, t("Créneau ajouté à l’emploi du temps officiel."));
   }
 
   const eleveNomMap = useMemo(() => {
@@ -418,7 +421,7 @@ export function ProfessorWorkspace({
     return (
       <div className="space-y-4">
         <p role="status" className="text-sm font-medium text-slate-500">
-          Chargement de l’espace classe…
+          {t("Chargement de l’espace classe…")}
         </p>
         <div className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white" />
       </div>
@@ -432,8 +435,7 @@ export function ProfessorWorkspace({
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
         >
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
       {statut ? (
         <p
@@ -461,7 +463,7 @@ export function ProfessorWorkspace({
         <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl bg-indigo-50 p-5 sm:p-7">
           <div className="min-w-60 flex-1">
             <label htmlFor="prof-classe-select" className="mb-1.5 block font-semibold">
-              Classe affichée
+              {t("Classe affichée")}
             </label>
             <select
               id="prof-classe-select"
@@ -471,12 +473,12 @@ export function ProfessorWorkspace({
               className={inputClass}
             >
               {classes.length === 0 ? (
-                <option value="">Aucune classe</option>
+                <option value="">{t("Aucune classe")}</option>
               ) : (
                 classes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nom} ({c.niveau}), {c.etablissement_nom}
-                    {c.annee_close ? `, ${c.annee_scolaire}, année close` : ""}
+                    {c.annee_close ? t(", {0}, année close", c.annee_scolaire) : ""}
                   </option>
                 ))
               )}
@@ -490,19 +492,19 @@ export function ProfessorWorkspace({
               className={boutonPrincipal}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {showCreateClass ? "Fermer" : "Nouvelle classe"}
+              {showCreateClass ? t("Fermer") : t("Nouvelle classe")}
             </button>
           ) : null}
         </div>
       ) : classes.length === 0 ? (
         <AccueilPhoto
           photo="mains"
-          texte={<p>L’administration de votre école vous ajoute à une classe. Elle s’affichera ici.</p>}
+          texte={<p>{t("L’administration de votre école vous ajoute à une classe. Elle s’affichera ici.")}</p>}
         >
-          Pas encore de classe
+          {t("Pas encore de classe")}
         </AccueilPhoto>
       ) : classes.length > 1 ? (
-        <div aria-label="Choisir la classe" className="flex flex-wrap gap-2" role="group">
+        <div aria-label={t("Choisir la classe")} className="flex flex-wrap gap-2" role="group">
           {classes.map((c) => (
             <button
               key={c.id}
@@ -513,7 +515,7 @@ export function ProfessorWorkspace({
             >
               {c.id === classeId ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
               {c.nom}
-              {c.annee_close ? <span className="text-sm font-normal">{c.annee_scolaire}, close</span> : null}
+              {c.annee_close ? <span className="text-sm font-normal">{t("{0}, close", c.annee_scolaire)}</span> : null}
             </button>
           ))}
         </div>
@@ -526,7 +528,7 @@ export function ProfessorWorkspace({
         >
           <div>
             <label htmlFor="new-class-etab" className="mb-1 block text-xs font-semibold text-slate-700">
-              Établissement
+              {t("Établissement")}
             </label>
             <select
               id="new-class-etab"
@@ -544,13 +546,13 @@ export function ProfessorWorkspace({
           </div>
           <div>
             <label htmlFor="new-class-nom" className="mb-1 block text-xs font-semibold text-slate-700">
-              Nom de la classe
+              {t("Nom de la classe")}
             </label>
             <input
               id="new-class-nom"
               value={newClassNom}
               onChange={(e) => setNewClassNom(e.target.value)}
-              placeholder="ex. Terminale S2"
+              placeholder={t("ex. Terminale S2")}
               required
               className={inputClass}
             />
@@ -567,7 +569,7 @@ export function ProfessorWorkspace({
               disabled={envoi}
               className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
-              Créer
+              {t("Créer")}
             </button>
           </div>
           <label className="flex items-start gap-2 text-sm text-slate-700 sm:col-span-4">
@@ -578,8 +580,8 @@ export function ProfessorWorkspace({
               className="mt-1 accent-indigo-600"
             />
             <span>
-              Préremplir les matières et coefficients habituels pour ce niveau
-              <span className="block text-xs text-slate-500">Vous pourrez ensuite ajuster chaque coefficient.</span>
+              {t("Préremplir les matières et coefficients habituels pour ce niveau")}
+              <span className="block text-xs text-slate-500">{t("Vous pourrez ensuite ajuster chaque coefficient.")}</span>
             </span>
           </label>
         </form>
@@ -589,20 +591,20 @@ export function ProfessorWorkspace({
         <>
           {consultation ? (
             <p className="rounded-2xl border border-slate-300 bg-slate-50 p-4 text-sm font-medium text-slate-800">
-              Votre fonction de surveillant général permet de consulter cette classe, sans la modifier.
+              {t("Votre fonction de surveillant général permet de consulter cette classe, sans la modifier.")}
             </p>
           ) : null}
           {anneeClose ? (
             <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-950">
-              Année {classeActive?.annee_scolaire} close : cette classe se consulte, mais ne se modifie plus.
+              {t("Année {0} close : cette classe se consulte, mais ne se modifie plus.", classeActive?.annee_scolaire)}
             </p>
           ) : null}
 
           <Onglets
             actif={onglet}
-            label="Sections de la classe"
+            label={t("Sections de la classe")}
             onChange={setOnglet}
-            onglets={ONGLETS.map((o) => (o.id === "eleves" ? { ...o, nombre: demandesEntree } : o))}
+            onglets={ONGLETS.map((o) => ({ ...o, label: t(o.label), ...(o.id === "eleves" && { nombre: demandesEntree }) }))}
             prefixe="onglet-prof"
           />
 
@@ -635,7 +637,7 @@ export function ProfessorWorkspace({
 
           {chargementClasse ? (
             <p role="status" className="text-sm text-slate-500">
-              Chargement des données de la classe…
+              {t("Chargement des données de la classe…")}
             </p>
           ) : null}
 
@@ -649,13 +651,13 @@ export function ProfessorWorkspace({
                       <>
                         <button type="button" onClick={() => setOnglet("cahier")} className={boutonClair}>
                           <NotebookPen className="h-4 w-4" aria-hidden="true" />
-                          Remplir le cahier de texte
+                          {t("Remplir le cahier de texte")}
                         </button>
-                        <LienMessages href="/classe/messages" second texte="Écrire à un parent" />
+                        <LienMessages href="/classe/messages" second texte={t("Écrire à un parent")} />
                       </>
                     }
                     photo="mains"
-                    texte={<p>{coursDuJour(edt, profsMatieres)}</p>}
+                    texte={<p>{coursDuJour(t, edt, profsMatieres)}</p>}
                   >
                     {classeActive?.nom}
                   </AccueilPhoto>
@@ -728,34 +730,34 @@ export function ProfessorWorkspace({
               {notesIsolees.length > 0 ? (
               <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
                 <h2 className="text-2xl font-bold">
-                  Notes saisies avant les évaluations
+                  {t("Notes saisies avant les évaluations")}
                 </h2>
                 <p className="mt-1 text-sm text-slate-700">
-                  Elles ne comptent pas dans les moyennes officielles. Pour les remplacer, le professeur de la matière crée l’évaluation, puis les supprime ici.
+                  {t("Elles ne comptent pas dans les moyennes officielles. Pour les remplacer, le professeur de la matière crée l’évaluation, puis les supprime ici.")}
                 </p>
                   <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 text-slate-500">
                         <tr>
-                          <th className="px-3.5 py-2.5 font-semibold">Élève</th>
-                          <th className="px-3.5 py-2.5 font-semibold">Matière</th>
-                          <th className="px-3.5 py-2.5 font-semibold">Note</th>
-                          <th className="px-3.5 py-2.5 font-semibold">Type</th>
-                          <th className="px-3.5 py-2.5 font-semibold">Date</th>
-                          <th className="px-3.5 py-2.5 font-semibold">Action</th>
+                          <th className="px-3.5 py-2.5 font-semibold">{t("Élève")}</th>
+                          <th className="px-3.5 py-2.5 font-semibold">{t("Matière")}</th>
+                          <th className="px-3.5 py-2.5 font-semibold">{t("Note")}</th>
+                          <th className="px-3.5 py-2.5 font-semibold">{t("Type")}</th>
+                          <th className="px-3.5 py-2.5 font-semibold">{t("Date")}</th>
+                          <th className="px-3.5 py-2.5 font-semibold">{t("Action")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {notesIsolees.map((n) => (
                           <tr key={n.id}>
                             <td className="px-3.5 py-2.5 font-semibold text-slate-900">
-                              {eleveNomMap.get(n.eleve_id) ?? "Élève"}
+                              {eleveNomMap.get(n.eleve_id) ?? t("Élève")}
                             </td>
                             <td className="px-3.5 py-2.5 text-slate-700">
-                              {matiereNomMap.get(n.matiere_id) ?? "Matière"}
+                              {matiereNomMap.get(n.matiere_id) ?? t("Matière")}
                             </td>
                             <td className="px-3.5 py-2.5 font-bold tabular-nums text-indigo-700">
-                              {formatNombre.format(n.valeur)} / 20
+                              {formatNombre(t).format(n.valeur)} / 20
                             </td>
                             <td className="px-3.5 py-2.5 capitalize text-slate-600">
                               {n.type_evaluation}
@@ -765,7 +767,7 @@ export function ProfessorWorkspace({
                             </td>
                             <td className="px-3.5 py-2.5">
                               {lectureSeule || !profsMatieres.some((m) => m.a_moi && m.matiere_id === n.matiere_id) ? (
-                                <span className="text-slate-600">Consultation</span>
+                                <span className="text-slate-600">{t("Consultation")}</span>
                               ) : (
                               <button
                                 type="button"
@@ -777,12 +779,12 @@ export function ProfessorWorkspace({
                                       n.id,
                                     );
                                     await chargerDetailsClasse(classeId);
-                                  }, "Note officielle supprimée.")
+                                  }, t("Note officielle supprimée."))
                                 }
                                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-red-700 hover:bg-red-50"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                Supprimer
+                                {t("Supprimer")}
                               </button>
                               )}
                             </td>
@@ -804,11 +806,10 @@ export function ProfessorWorkspace({
               <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 space-y-4">
                 <div>
                   <h2 className="text-2xl font-bold">
-                    Matières de la classe
+                    {t("Matières de la classe")}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Matières autorisées pour la saisie de notes et l’emploi du
-                    temps de cette classe.
+                    {t("Matières autorisées pour la saisie de notes et l’emploi du temps de cette classe.")}
                   </p>
                 </div>
 
@@ -821,7 +822,7 @@ export function ProfessorWorkspace({
                       htmlFor="maq-matiere"
                       className="mb-1 block text-xs font-semibold text-slate-700"
                     >
-                      Matière
+                      {t("Matière")}
                     </label>
                     <select
                       id="maq-matiere"
@@ -830,10 +831,10 @@ export function ProfessorWorkspace({
                       required
                       className={inputClass}
                     >
-                      <option value="">— Choisir —</option>
+                      <option value="">{t("— Choisir —")}</option>
                       {catalogueMatieres.map((m) => (
                         <option key={m.id} value={m.id}>
-                          {m.nom}
+                          {t(m.nom)}
                         </option>
                       ))}
                     </select>
@@ -843,7 +844,7 @@ export function ProfessorWorkspace({
                       htmlFor="maq-coef"
                       className="mb-1 block text-xs font-semibold text-slate-700"
                     >
-                      Coefficient
+                      {t("Coefficient")}
                     </label>
                     <input
                       id="maq-coef"
@@ -858,10 +859,10 @@ export function ProfessorWorkspace({
                   </div>
                   <div className="sm:col-span-3 flex gap-2">
                     <input
-                      aria-label="Objectifs pédagogiques"
+                      aria-label={t("Objectifs pédagogiques")}
                       value={maqObjectifs}
                       onChange={(e) => setMaqObjectifs(e.target.value)}
-                      placeholder="Objectifs (facultatif)"
+                      placeholder={t("Objectifs (facultatif)")}
                       className={inputClass}
                     />
                     <button
@@ -869,7 +870,7 @@ export function ProfessorWorkspace({
                       disabled={envoi}
                       className="min-h-11 shrink-0 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                     >
-                      Ajouter
+                      {t("Ajouter")}
                     </button>
                   </div>
                 </form>
@@ -877,7 +878,7 @@ export function ProfessorWorkspace({
                 {maquette.length === 0 ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 p-4">
                     <p className="text-sm text-slate-600">
-                      Aucune matière dans cette classe pour l’instant.
+                      {t("Aucune matière dans cette classe pour l’instant.")}
                     </p>
                     {isAdmin ? (
                       <button
@@ -887,12 +888,12 @@ export function ProfessorWorkspace({
                           void executer(async () => {
                             const items = await preremplirReferentiel(classeId);
                             setMaquette(items);
-                            return `${items.length} matières ajoutées d’après le niveau de la classe.`;
-                          }, "Référentiel prérempli.")
+                            return t("{0} matières ajoutées d’après le niveau de la classe.", items.length);
+                          }, t("Référentiel prérempli."))
                         }
                         className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                       >
-                        Préremplir d’après le niveau
+                        {t("Préremplir d’après le niveau")}
                       </button>
                     ) : null}
                   </div>
@@ -905,10 +906,10 @@ export function ProfessorWorkspace({
                       >
                         <div>
                           <span className="font-semibold text-slate-900">
-                            {item.matiere_nom ?? item.matiere_id}
+                            {t(item.matiere_nom ?? item.matiere_id)}
                           </span>
                           <span className="ml-2 text-xs text-slate-500">
-                            Coef. {item.coefficient}
+                            {t("Coef. {0}", item.coefficient)}
                           </span>
                         </div>
                         <button
@@ -918,11 +919,11 @@ export function ProfessorWorkspace({
                             void executer(async () => {
                               await supprimerMatiereMaquette(classeId, item.id);
                               await chargerDetailsClasse(classeId);
-                            }, "Matière retirée du référentiel.")
+                            }, t("Matière retirée du référentiel."))
                           }
                           className="min-h-9 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50"
                         >
-                          Retirer
+                          {t("Retirer")}
                         </button>
                       </li>
                     ))}
@@ -934,7 +935,7 @@ export function ProfessorWorkspace({
               <div className="space-y-6">
                 <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 space-y-4">
                   <h2 className="text-2xl font-bold">
-                    Trimestres ou semestres
+                    {t("Trimestres ou semestres")}
                   </h2>
                   <form
                     onSubmit={soumettreTrimestre}
@@ -945,7 +946,7 @@ export function ProfessorWorkspace({
                         htmlFor="tri-nom"
                         className="mb-1 block text-xs font-semibold text-slate-700"
                       >
-                        Nom de la période
+                        {t("Nom de la période")}
                       </label>
                       <input
                         id="tri-nom"
@@ -961,7 +962,7 @@ export function ProfessorWorkspace({
                         htmlFor="tri-debut"
                         className="mb-1 block text-xs font-semibold text-slate-700"
                       >
-                        Début
+                        {t("Début")}
                       </label>
                       <input
                         id="tri-debut"
@@ -976,7 +977,7 @@ export function ProfessorWorkspace({
                         htmlFor="tri-fin"
                         className="mb-1 block text-xs font-semibold text-slate-700"
                       >
-                        Fin
+                        {t("Fin")}
                       </label>
                       <input
                         id="tri-fin"
@@ -992,23 +993,23 @@ export function ProfessorWorkspace({
                         disabled={envoi}
                         className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                       >
-                        Créer la période
+                        {t("Créer la période")}
                       </button>
                     </div>
                   </form>
 
                   {trimestres.length > 0 ? (
                     <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                      {trimestres.map((t) => (
+                      {trimestres.map((periode) => (
                         <li
-                          key={t.id}
+                          key={periode.id}
                           className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm"
                         >
                           <span>
-                            <strong className="text-slate-900">{t.nom}</strong>
-                            {t.date_debut ? (
+                            <strong className="text-slate-900">{t(periode.nom)}</strong>
+                            {periode.date_debut ? (
                               <span className="ml-2 text-xs text-slate-500">
-                                du {dateFr(t.date_debut)}{t.date_fin ? ` au ${dateFr(t.date_fin)}` : ""}
+                                {t("du {0}{1}", dateFr(t, periode.date_debut), periode.date_fin ? t(" au {0}", dateFr(t, periode.date_fin)) : "")}
                               </span>
                             ) : null}
                           </span>
@@ -1017,13 +1018,13 @@ export function ProfessorWorkspace({
                             disabled={envoi}
                             onClick={() =>
                               void executer(async () => {
-                                await supprimerTrimestreClasse(classeId, t.id);
+                                await supprimerTrimestreClasse(classeId, periode.id);
                                 await chargerDetailsClasse(classeId);
-                              }, "Période supprimée.")
+                              }, t("Période supprimée."))
                             }
                             className="min-h-9 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50"
                           >
-                            Supprimer
+                            {t("Supprimer")}
                           </button>
                         </li>
                       ))}
@@ -1045,22 +1046,18 @@ export function ProfessorWorkspace({
                     <div className="flex items-center gap-2">
                       <UserPlus className="h-4 w-4 text-indigo-600" aria-hidden="true" />
                       <h2 className="text-2xl font-bold">
-                        Ajouter un professeur à cette classe
+                        {t("Ajouter un professeur à cette classe")}
                       </h2>
                     </div>
                     <p className="text-xs leading-5 text-slate-600">
-                      Un professeur ou un admin de l’établissement est ajouté
-                      directement. Pour toute autre personne, une invitation l’attend
-                      sur son tableau de bord GradeTrack pendant 14 jours. Aucun
-                      e-mail ne part : prévenez-la vous-même. Si elle a déjà un
-                      compte Élève avec des notes, utilisez une autre adresse.
+                      {t("Un professeur ou un admin de l’établissement est ajouté directement. Pour toute autre personne, une invitation l’attend sur son tableau de bord GradeTrack pendant 14 jours. Aucun e-mail ne part : prévenez-la vous-même. Si elle a déjà un compte Élève avec des notes, utilisez une autre adresse.")}
                     </p>
                     <form
                       onSubmit={soumettreAffectationProf}
                       className="grid gap-3"
                     >
                       <input
-                        aria-label="Adresse e-mail du professeur"
+                        aria-label={t("Adresse e-mail du professeur")}
                         type="email"
                         required
                         value={profEmail}
@@ -1071,15 +1068,13 @@ export function ProfessorWorkspace({
                       {profsMatieres.length > 0 ? (
                         <fieldset>
                           <legend className="text-sm font-medium text-slate-800">
-                            Ses matières dans cette classe
+                            {t("Ses matières dans cette classe")}
                           </legend>
                           <div className="flex flex-wrap gap-x-5">
                             {profsMatieres.map((m) => (
                               <label key={m.matiere_id} className="inline-flex min-h-11 items-center gap-2 text-sm text-slate-900">
                                 <input type="checkbox" name="matieres" value={m.matiere_id} className="h-5 w-5" />
-                                {m.matiere_nom}
-                                {m.professeur_nom ? ` (${m.professeur_nom})` : ""}
-                              </label>
+                                {t(m.matiere_nom)}{m.professeur_nom ? ` (${m.professeur_nom})` : ""}</label>
                             ))}
                           </div>
                         </fieldset>
@@ -1089,13 +1084,13 @@ export function ProfessorWorkspace({
                         disabled={envoi}
                         className="min-h-11 rounded-xl bg-indigo-900 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                       >
-                        Ajouter le professeur
+                        {t("Ajouter le professeur")}
                       </button>
                     </form>
                     {invitationsProf.length > 0 ? (
                       <div className="border-t border-slate-100 pt-3">
                         <h3 className="text-xs font-semibold text-slate-500">
-                          Invitations en attente
+                          {t("Invitations en attente")}
                         </h3>
                         <ul className="mt-2 space-y-2">
                           {invitationsProf.map((invitation) => (
@@ -1111,10 +1106,10 @@ export function ProfessorWorkspace({
                                 type="button"
                                 disabled={envoi}
                                 onClick={() => void annulerInvitationProf(invitation)}
-                                aria-label={`Annuler l’invitation de ${invitation.email_invite}`}
+                                aria-label={t("Annuler l’invitation de {0}", invitation.email_invite)}
                                 className="min-h-9 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
                               >
-                                Annuler
+                                {t("Annuler")}
                               </button>
                             </li>
                           ))}
@@ -1134,12 +1129,10 @@ export function ProfessorWorkspace({
                 <GraduationCap className="h-5 w-5 text-indigo-600" aria-hidden="true" />
                 <div>
                   <h2 className="text-2xl font-bold">
-                    Emploi du temps de la classe
+                    {t("Emploi du temps de la classe")}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Ces horaires sont prioritaires et verrouillés pour les
-                    élèves liés ; les conflits éventuels sont signalés dans leur
-                    planification.
+                    {t("Ces horaires sont prioritaires et verrouillés pour les élèves liés ; les conflits éventuels sont signalés dans leur planification.")}
                   </p>
                 </div>
               </div>
@@ -1150,7 +1143,7 @@ export function ProfessorWorkspace({
               >
                 <div>
                   <label htmlFor="edt-jour" className="mb-1 block text-xs font-semibold text-slate-700">
-                    Jour
+                    {t("Jour")}
                   </label>
                   <select
                     id="edt-jour"
@@ -1160,14 +1153,13 @@ export function ProfessorWorkspace({
                   >
                     {JOURS.map((j, i) => (
                       <option key={j} value={i + 1}>
-                        {j}
-                      </option>
+                        {t(j)}</option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label htmlFor="edt-matiere" className="mb-1 block text-xs font-semibold text-slate-700">
-                    Matière
+                    {t("Matière")}
                   </label>
                   <select
                     id="edt-matiere"
@@ -1176,11 +1168,11 @@ export function ProfessorWorkspace({
                     required
                     className={inputClass}
                   >
-                    <option value="">— Matière —</option>
+                    <option value="">{t("— Matière —")}</option>
                     {(maquette.length > 0
                       ? maquette.map((m) => ({
                           id: m.matiere_id,
-                          nom: m.matiere_nom ?? m.matiere_id,
+                          nom: t(m.matiere_nom ?? m.matiere_id),
                         }))
                       : catalogueMatieres
                     ).map((m) => (
@@ -1192,7 +1184,7 @@ export function ProfessorWorkspace({
                 </div>
                 <div>
                   <label htmlFor="edt-debut" className="mb-1 block text-xs font-semibold text-slate-700">
-                    Début
+                    {t("Début")}
                   </label>
                   <input
                     id="edt-debut"
@@ -1205,7 +1197,7 @@ export function ProfessorWorkspace({
                 </div>
                 <div>
                   <label htmlFor="edt-fin" className="mb-1 block text-xs font-semibold text-slate-700">
-                    Fin
+                    {t("Fin")}
                   </label>
                   <input
                     id="edt-fin"
@@ -1219,7 +1211,7 @@ export function ProfessorWorkspace({
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
                     <label htmlFor="edt-salle" className="mb-1 block text-xs font-semibold text-slate-700">
-                      Salle
+                      {t("Salle")}
                     </label>
                     <input
                       id="edt-salle"
@@ -1234,7 +1226,7 @@ export function ProfessorWorkspace({
                     disabled={envoi}
                     className="min-h-11 shrink-0 rounded-xl bg-indigo-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
                   >
-                    Ajouter
+                    {t("Ajouter")}
                   </button>
                 </div>
               </form>
@@ -1247,10 +1239,10 @@ export function ProfessorWorkspace({
                       key={jourNom}
                       className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3"
                     >
-                      <p className="text-xs font-bold text-slate-800">{jourNom}</p>
+                      <p className="text-xs font-bold text-slate-800">{t(jourNom)}</p>
                       <div className="mt-2.5 space-y-2">
                         {items.length === 0 ? (
-                          <p className="text-sm text-slate-600">Aucun cours</p>
+                          <p className="text-sm text-slate-600">{t("Aucun cours")}</p>
                         ) : (
                           items.map((slot) => (
                             <div
@@ -1258,7 +1250,7 @@ export function ProfessorWorkspace({
                               className="rounded-lg border border-indigo-200/80 bg-white p-2.5 text-xs shadow-sm"
                             >
                               <p className="font-semibold text-slate-900">
-                                {slot.matiere_nom ?? "Cours"}
+                                {t(slot.matiere_nom ?? "Cours")}
                               </p>
                               <p className="mt-0.5 tabular-nums text-indigo-700">
                                 {slot.heure_debut.slice(0, 5)}–
@@ -1266,7 +1258,7 @@ export function ProfessorWorkspace({
                               </p>
                               {slot.salle ? (
                                 <p className="text-[11px] text-slate-500">
-                                  Salle {slot.salle}
+                                  {t("Salle {0}", slot.salle)}
                                 </p>
                               ) : null}
                               <button
@@ -1279,11 +1271,11 @@ export function ProfessorWorkspace({
                                       slot.id,
                                     );
                                     await chargerDetailsClasse(classeId);
-                                  }, "Créneau supprimé.")
+                                  }, t("Créneau supprimé."))
                                 }
                                 className="mt-1.5 inline-flex min-h-8 items-center rounded-lg border border-red-200 bg-white px-2 text-xs font-semibold text-red-700 hover:bg-red-50"
                               >
-                                Supprimer
+                                {t("Supprimer")}
                               </button>
                             </div>
                           ))

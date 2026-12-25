@@ -19,6 +19,8 @@ import {
   rapprocher,
   type NoteEnAttente,
 } from "@/lib/classe/notes-en-attente";
+import type { Traducteur } from "@/lib/langue/traduire";
+import { useT } from "@/lib/langue/contexte";
 
 const LIBELLES = { absent: "Absent", dispense: "Dispensé" } as const;
 
@@ -36,7 +38,8 @@ function sans(erreurs: Record<string, string>, cle: string): Record<string, stri
   return reste;
 }
 
-const enTexte = (valeur: number | null) => (valeur === null ? "" : String(valeur).replace(".", ","));
+const enTexte = (t: Traducteur, valeur: number | null) =>
+  valeur === null ? "" : t.langue === "en" ? String(valeur) : String(valeur).replace(".", ",");
 
 /** Reprise automatique après une coupure, en plus du signal « en ligne » du navigateur. */
 const REPRISE_MS = 20_000;
@@ -64,6 +67,7 @@ export function GrilleNotes({
   terminer,
   onSaisies,
 }: GrilleNotesProps) {
+  const t = useT();
   const { id, bareme } = evaluation;
   const publiee = evaluation.publiee_le !== null;
   const [lignes, setLignes] = useState<NoteEleve[] | null>(null);
@@ -109,7 +113,7 @@ export function GrilleNotes({
         return "ok";
       } catch (cause) {
         const coupure = cause instanceof ErreurReseau;
-        setErreur(cause instanceof Error ? cause.message : "Enregistrement impossible.");
+        setErreur(cause instanceof Error ? cause.message : t("Enregistrement impossible."));
         setEtat(coupure ? "hors-ligne" : "refus");
         return coupure && gardees.current ? "attente" : "bloque";
       } finally {
@@ -117,7 +121,7 @@ export function GrilleNotes({
       }
     })();
     return envoi.current;
-  }, [classeId, garder, id]);
+  }, [classeId, garder, id, t]);
 
   useEffect(() => {
     let actif = true;
@@ -143,11 +147,11 @@ export function GrilleNotes({
         });
         setLignes(suivantes);
         setTextes({
-          ...Object.fromEntries(suivantes.map((n) => [n.inscription_id, enTexte(n.valeur)])),
+          ...Object.fromEntries(suivantes.map((n) => [n.inscription_id, enTexte(t, n.valeur)])),
           ...Object.fromEntries(
             conflits.map((n) => [
               n.inscription_id,
-              n.statut === "absent" ? "a" : n.statut === "dispense" ? "d" : enTexte(n.valeur),
+              n.statut === "absent" ? "a" : n.statut === "dispense" ? "d" : enTexte(t, n.valeur),
             ]),
           ),
         });
@@ -157,11 +161,11 @@ export function GrilleNotes({
               const ligne = notes.find((l) => l.inscription_id === n.inscription_id);
               const autre =
                 ligne?.statut === "absent" || ligne?.statut === "dispense"
-                  ? LIBELLES[ligne.statut]
-                  : enTexte(ligne?.valeur ?? null) || "aucune note";
+                  ? t(LIBELLES[ligne.statut])
+                  : enTexte(t, ligne?.valeur ?? null) || t("aucune note");
               return [
                 n.inscription_id,
-                `saisie sans connexion, mais la note a changé depuis (${autre}). Touchez le champ et validez la bonne note.`,
+                t("saisie sans connexion, mais la note a changé depuis ({0}). Touchez le champ et validez la bonne note.", autre),
               ];
             }),
           ),
@@ -173,7 +177,7 @@ export function GrilleNotes({
           void envoyer();
         }
       } catch (cause) {
-        if (actif) setErreur(cause instanceof Error ? cause.message : "Chargement impossible.");
+        if (actif) setErreur(cause instanceof Error ? cause.message : t("Chargement impossible."));
       }
     })();
     return () => {
@@ -181,7 +185,7 @@ export function GrilleNotes({
     };
     // onSaisies change à chaque rendu du parent : la liste ne se recharge que pour une autre évaluation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classeId, id, lectureSeule, relance]);
+  }, [classeId, id, lectureSeule, relance, t]);
 
   // Toujours à l'écoute : le réseau peut revenir pendant un envoi qui va échouer.
   useEffect(() => {
@@ -225,15 +229,15 @@ export function GrilleNotes({
 
   if (!lignes) {
     return erreur ? (
-      <p role="alert" className="text-sm text-red-700">{erreur}</p>
+      <p role="alert" className="text-sm text-red-700">{t(erreur)}</p>
     ) : (
-      <p role="status" className="text-sm text-slate-600">Chargement des élèves…</p>
+      <p role="status" className="text-sm text-slate-600">{t("Chargement des élèves…")}</p>
     );
   }
   if (lignes.length === 0) {
     return (
       <p className="text-sm text-slate-700">
-        Aucun élève dans la classe. Partagez le code ou le QR code de la classe pour les faire entrer.
+        {t("Aucun élève dans la classe. Partagez le code ou le QR code de la classe pour les faire entrer.")}
       </p>
     );
   }
@@ -263,7 +267,7 @@ export function GrilleNotes({
     if (texte === "") {
       if (ligne.statut !== "note") return;
       if (publiee) {
-        setErreurs((e) => ({ ...e, [cle]: "Note publiée : remplacez-la, ou choisissez Absent ou Dispensé." }));
+        setErreurs((e) => ({ ...e, [cle]: t("Note publiée : remplacez-la, ou choisissez Absent ou Dispensé.") }));
       } else {
         noter(ligne, null, null);
       }
@@ -272,13 +276,13 @@ export function GrilleNotes({
     // Au clavier : « a » pour absent, « d » pour dispensé.
     const lettre = texte.toLowerCase();
     if (lettre === "a" || lettre === "d") {
-      setTextes((t) => ({ ...t, [cle]: "" }));
+      setTextes((avant) => ({ ...avant, [cle]: "" }));
       noter(ligne, lettre === "a" ? "absent" : "dispense", null);
       return;
     }
     const valeur = lireNote(texte, bareme);
     if (valeur === null) {
-      setErreurs((e) => ({ ...e, [cle]: `Entrez une note entre 0 et ${enTexte(bareme)}.` }));
+      setErreurs((e) => ({ ...e, [cle]: t("Entrez une note entre 0 et {0}.", enTexte(t, bareme)) }));
       return;
     }
     noter(ligne, "note", valeur);
@@ -300,11 +304,11 @@ export function GrilleNotes({
 
   const aCorriger = Object.keys(erreurs).length;
   const messageEtat = {
-    repos: lectureSeule ? "" : "Chaque note s’enregistre automatiquement.",
-    envoi: "Enregistrement…",
+    repos: lectureSeule ? "" : t("Chaque note s’enregistre automatiquement."),
+    envoi: t("Enregistrement…"),
     enregistre: aCorriger
-      ? `Notes valides enregistrées. À corriger : ${aCorriger}.`
-      : "Toutes les notes sont enregistrées.",
+      ? t("Notes valides enregistrées. À corriger : {0}.", aCorriger)
+      : t("Toutes les notes sont enregistrées."),
     "hors-ligne": "",
     refus: "",
   }[etat];
@@ -313,15 +317,14 @@ export function GrilleNotes({
     <div className="space-y-3">
       {lectureSeule ? null : (
         <p id="grille-aide" className="text-sm text-slate-700">
-          Tapez la note sur {enTexte(bareme)}, puis Entrée pour passer à l’élève suivant.
-          Au clavier : <kbd>a</kbd> pour absent, <kbd>d</kbd> pour dispensé.
+          {t("Tapez la note sur {0}, puis Entrée pour passer à l’élève suivant. Au clavier :", enTexte(t, bareme))}{" "}<kbd>a</kbd>{" "}{t("pour absent,")}{" "}<kbd>d</kbd>{" "}{t("pour dispensé.")}
         </p>
       )}
       <ol className="grille-notes divide-y divide-slate-200 rounded-xl border border-slate-200">
         {lignes.map((ligne, index) => {
           const cle = ligne.inscription_id;
           const champ = `note-${cle}`;
-          const nom = [ligne.nom, ligne.prenom].filter(Boolean).join(" ") || "Élève sans nom";
+          const nom = [ligne.nom, ligne.prenom].filter(Boolean).join(" ") || t("Élève sans nom");
           const mention = ligne.statut === "absent" || ligne.statut === "dispense" ? ligne.statut : null;
           return (
             <li key={cle} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
@@ -339,12 +342,12 @@ export function GrilleNotes({
                 autoComplete="off"
                 readOnly={lectureSeule}
                 value={textes[cle] ?? ""}
-                placeholder={mention ? LIBELLES[mention] : undefined}
+                placeholder={mention ? t(LIBELLES[mention]) : undefined}
                 aria-invalid={erreurs[cle] ? true : undefined}
                 aria-describedby={erreurs[cle] ? `${champ}-erreur` : lectureSeule ? undefined : "grille-aide"}
                 onChange={(event) => {
                   const texte = event.target.value;
-                  setTextes((t) => ({ ...t, [cle]: texte }));
+                  setTextes((avant) => ({ ...avant, [cle]: texte }));
                   if (erreurs[cle]) setErreurs((e) => sans(e, cle));
                 }}
                 onBlur={() => {
@@ -359,23 +362,22 @@ export function GrilleNotes({
                   type="button"
                   disabled={lectureSeule}
                   aria-pressed={mention === statut}
-                  aria-label={`${LIBELLES[statut]} : ${nom}`}
+                  aria-label={t("{0} : {1}", t(LIBELLES[statut]), nom)}
                   onClick={() => {
                     if (mention === statut) {
                       if (!publiee) noter(ligne, null, null);
                       return;
                     }
-                    setTextes((t) => ({ ...t, [cle]: "" }));
+                    setTextes((avant) => ({ ...avant, [cle]: "" }));
                     noter(ligne, statut, null);
                   }}
                   className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white"
                 >
-                  {LIBELLES[statut]}
-                </button>
+                  {t(LIBELLES[statut])}</button>
               ))}
               {erreurs[cle] ? (
                 <p id={`${champ}-erreur`} role="alert" className="w-full text-sm text-red-700">
-                  Erreur : {erreurs[cle]}
+                  {t("Erreur : {0}", erreurs[cle])}
                 </p>
               ) : null}
             </li>
@@ -386,31 +388,30 @@ export function GrilleNotes({
       {etat === "hors-ligne" ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
           <p className="flex-1">
-            Pas de connexion : {attente.current.size} note(s) en attente.{" "}
-            {gardees.current
-              ? "Elles sont gardées sur cet appareil et partiront dès le retour du réseau. Vous pouvez continuer."
-              : "Votre navigateur ne permet pas de les garder : ne fermez pas cette page."}
+            {t("Pas de connexion : {0} note(s) en attente. {1}", attente.current.size, gardees.current
+              ? t("Elles sont gardées sur cet appareil et partiront dès le retour du réseau. Vous pouvez continuer.")
+              : t("Votre navigateur ne permet pas de les garder : ne fermez pas cette page."))}
           </p>
           <button
             type="button"
             onClick={() => void envoyer()}
             className="min-h-11 rounded-lg border border-amber-800 px-4 font-semibold"
           >
-            Réessayer
+            {t("Réessayer")}
           </button>
         </div>
       ) : null}
       {etat === "refus" ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
           <p className="flex-1">
-            {attente.current.size} note(s) non enregistrée(s) : {erreur}
+            {t("{0} note(s) non enregistrée(s) : {1}", attente.current.size, t(erreur ?? ""))}
           </p>
           <button
             type="button"
             onClick={() => void envoyer()}
             className="min-h-11 rounded-lg border border-red-700 px-4 font-semibold"
           >
-            Réessayer
+            {t("Réessayer")}
           </button>
           <button
             type="button"
@@ -424,7 +425,7 @@ export function GrilleNotes({
             }}
             className={boutonNeutre}
           >
-            Abandonner ces notes
+            {t("Abandonner ces notes")}
           </button>
         </div>
       ) : null}

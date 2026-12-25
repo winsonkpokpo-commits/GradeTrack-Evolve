@@ -43,8 +43,8 @@ const MANQUES = {
 } as const;
 
 /** « aucune interrogation, pas de composition » */
-export function decrireAnomalie({ manque, eleves_sans_saisie: n }: AnomalieMoyenne): string {
-  const points: string[] = manque.map((type) => MANQUES[type]);
-  if (n > 0) points.push(`${n} élève${n > 1 ? "s" : ""} sans note, ni absent, ni dispensé`);
+export function decrireAnomalie({ manque, eleves_sans_saisie: n }: AnomalieMoyenne, t: Traducteur = enFrancais): string {
+  const points: string[] = manque.map((type) => t(MANQUES[type]));
+  if (n > 0) points.push(t("{0} élève{1} sans note, ni absent, ni dispensé", n, n > 1 ? "s" : ""));
   return points.join(", ");
 }

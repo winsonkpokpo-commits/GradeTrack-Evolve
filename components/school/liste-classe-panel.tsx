@@ -13,17 +13,19 @@ import {
 } from "@/lib/api/liste-classe";
 import { nomEleve } from "@/lib/classe/synthese";
 import { decoderFichier, lireListe, type LigneLue } from "@/lib/ecole/liste";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const bouton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
 const principal = `${bouton} bg-indigo-900 text-white hover:bg-indigo-700`;
 const secondaire = `${bouton} border border-slate-300 text-slate-800 hover:bg-slate-50`;
 const STATUTS = { a_rejoindre: "Pas encore inscrit", inscrit: "Dans la classe", parti: "A quitté l’établissement" };
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const pluriel = (t: Traducteur, n: number, mot: string) => `${n} ${t(n > 1 ? `${mot}s` : mot)}`;
 const dateFr = (iso: string) => iso.split("-").reverse().join("/");
 const nomLigne = (l: { nom: string; prenom: string }) => `${l.nom} ${l.prenom}`;
 
@@ -37,6 +39,7 @@ export function ListeClassePanel({
   eleves: EleveClasse[];
   lectureSeule?: boolean;
 }) {
+  const t = useT();
   const [lignes, setLignes] = useState<LigneListe[] | null>(null);
   const [peutGerer, setPeutGerer] = useState(false);
   const [importOuvert, setImportOuvert] = useState(false);
@@ -59,12 +62,12 @@ export function ListeClassePanel({
         setPeutGerer(liste.peut_gerer);
       })
       .catch((cause: unknown) => {
-        if (actif) setErreur(messageErreur(cause));
+        if (actif) setErreur(messageErreur(t, cause));
       });
     return () => {
       actif = false;
     };
-  }, [classeId, eleves]);
+  }, [classeId, eleves, t]);
 
   useEffect(() => {
     if (apercu) titreApercu.current?.focus();
@@ -80,7 +83,7 @@ export function ListeClassePanel({
       setAnnonce(message);
       titre.current?.focus();
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -93,8 +96,8 @@ export function ListeClassePanel({
     if (valides === 0 || valides > 200) {
       setErreur(
         valides === 0
-          ? "Aucun élève reconnu. Collez une ligne par élève : nom, prénom et, si possible, date de naissance."
-          : "200 élèves au plus par import.",
+          ? t("Aucun élève reconnu. Collez une ligne par élève : nom, prénom et, si possible, date de naissance.")
+          : t("200 élèves au plus par import."),
       );
       champ.current?.focus();
       return;
@@ -113,9 +116,9 @@ export function ListeClassePanel({
       setTexte("");
       setImportOuvert(false);
       return [
-        `${pluriel(r.ajoutes, "élève")} ajouté${r.ajoutes > 1 ? "s" : ""}`,
-        r.doublons ? `${r.doublons} déjà sur la liste` : "",
-        r.rattaches ? `${r.rattaches} reconnu${r.rattaches > 1 ? "s" : ""} parmi les inscrits` : "",
+        t("{0} ajouté{1}", pluriel(t, r.ajoutes, "élève"), r.ajoutes > 1 ? "s" : ""),
+        r.doublons ? t("{0} déjà sur la liste", r.doublons) : "",
+        r.rattaches ? t("{0} reconnu{1} parmi les inscrits", r.rattaches, r.rattaches > 1 ? "s" : "") : "",
       ]
         .filter(Boolean)
         .join(", ")
@@ -126,8 +129,7 @@ export function ListeClassePanel({
   if (!lignes) {
     return erreur ? (
       <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-        {erreur}
-      </p>
+        {t(erreur)}</p>
     ) : null;
   }
   const modifiable = peutGerer && !lectureSeule;
@@ -152,41 +154,37 @@ export function ListeClassePanel({
           </span>
           <div className="min-w-0">
             <h2 ref={titre} id="liste-classe-titre" tabIndex={-1} className="text-2xl font-bold">
-              Liste de la classe
+              {t("Liste de la classe")}
             </h2>
             <p className="text-sm text-slate-600">
               {lignes.length > 0
-                ? `${inscrits} sur ${pluriel(lignes.length, "élève")} ${inscrits > 1 ? "ont" : "a"} rejoint GradeTrack.`
-                : "Collez votre liste Excel : chaque élève qui entre avec le code retrouve sa ligne."}
+                ? t("{0} sur {1} {2} rejoint GradeTrack.", inscrits, pluriel(t, lignes.length, "élève"), inscrits > 1 ? t("ont") : t("a"))
+                : t("Collez votre liste Excel : chaque élève qui entre avec le code retrouve sa ligne.")}
             </p>
           </div>
         </div>
         {modifiable && !importOuvert ? (
           <button type="button" className={lignes.length ? secondaire : principal} onClick={() => setImportOuvert(true)}>
-            {lignes.length ? "Ajouter des élèves" : "Importer la liste"}
+            {lignes.length ? t("Ajouter des élèves") : t("Importer la liste")}
           </button>
         ) : null}
       </div>
 
       <p role="status" className={annonce ? "text-sm font-medium text-emerald-800" : "sr-only"}>
-        {annonce}
-      </p>
+        {t(annonce)}</p>
       {erreur ? (
         <p id="liste-erreur" role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {importOuvert && !apercu ? (
         <form onSubmit={verifier} className="space-y-3 border-t border-slate-200 pt-4">
           <div>
             <label htmlFor="liste-texte" className="mb-1 block text-sm font-medium text-slate-700">
-              Élèves, un par ligne
+              {t("Élèves, un par ligne")}
             </label>
             <p id="liste-aide" className="mb-2 text-sm text-slate-600">
-              Copiez les colonnes depuis Excel avec leurs titres (Matricule, Nom, Prénom, Date de naissance), puis
-              collez-les ici. Le matricule et la date sont facultatifs. Coller la liste de nouveau complète les
-              matricules manquants.
+              {t("Copiez les colonnes depuis Excel avec leurs titres (Matricule, Nom, Prénom, Date de naissance), puis collez-les ici. Le matricule et la date sont facultatifs. Coller la liste de nouveau complète les matricules manquants.")}
             </p>
             <textarea
               ref={champ}
@@ -207,7 +205,7 @@ export function ListeClassePanel({
           </div>
           <div>
             <label htmlFor="liste-fichier" className="mb-1 block text-sm font-medium text-slate-700">
-              Ou choisissez un fichier CSV
+              {t("Ou choisissez un fichier CSV")}
             </label>
             <input
               id="liste-fichier"
@@ -218,7 +216,7 @@ export function ListeClassePanel({
                 const fichier = e.target.files?.[0];
                 if (!fichier) return;
                 if (fichier.size > 500_000) {
-                  setErreur("Fichier trop volumineux pour une liste de classe.");
+                  setErreur(t("Fichier trop volumineux pour une liste de classe."));
                   return;
                 }
                 void fichier.arrayBuffer().then((octets) => {
@@ -230,7 +228,7 @@ export function ListeClassePanel({
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="submit" className={principal}>
-              Vérifier la liste
+              {t("Vérifier la liste")}
             </button>
             <button
               type="button"
@@ -241,7 +239,7 @@ export function ListeClassePanel({
                 titre.current?.focus();
               }}
             >
-              Annuler
+              {t("Annuler")}
             </button>
           </div>
         </form>
@@ -250,15 +248,15 @@ export function ListeClassePanel({
       {apercu ? (
         <div className="space-y-3 border-t border-slate-200 pt-4">
           <h3 ref={titreApercu} tabIndex={-1} className="font-semibold text-slate-900">
-            {pluriel(retenues.length, "élève")} à ajouter
+            {t("{0} à ajouter", pluriel(t, retenues.length, "élève"))}
           </h3>
           {ignorees.length > 0 ? (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-              <p className="font-semibold">{pluriel(ignorees.length, "ligne")} non importée{ignorees.length > 1 ? "s" : ""} :</p>
+              <p className="font-semibold">{t("{0} non importée{1} :", pluriel(t, ignorees.length, "ligne"), ignorees.length > 1 ? "s" : "")}</p>
               <ul className="list-disc pl-5">
                 {ignorees.map((l) => (
                   <li key={l.numero}>
-                    Ligne {l.numero} ({nomLigne(l).trim() || "vide"}) : {l.probleme}
+                    {t("Ligne {0} ({1}) : {2}", l.numero, nomLigne(l).trim() || t("vide"), t(l.probleme ?? ""))}
                   </li>
                 ))}
               </ul>
@@ -266,13 +264,13 @@ export function ListeClassePanel({
           ) : null}
           <div className="max-h-80 overflow-auto rounded-xl border border-slate-200">
             <table className="w-full text-left text-sm">
-              <caption className="sr-only">Élèves reconnus dans la liste collée</caption>
+              <caption className="sr-only">{t("Élèves reconnus dans la liste collée")}</caption>
               <thead className="sticky top-0 bg-slate-50 text-slate-600">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-semibold">Nom</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Prénom</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Naissance</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Matricule</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">{t("Nom")}</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">{t("Prénom")}</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">{t("Naissance")}</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">{t("Matricule")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -289,10 +287,10 @@ export function ListeClassePanel({
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={envoi} className={principal} onClick={importer}>
-              Ajouter {pluriel(retenues.length, "élève")}
+              {t("Ajouter {0}", pluriel(t, retenues.length, "élève"))}
             </button>
             <button type="button" disabled={envoi} className={secondaire} onClick={() => setApercu(null)}>
-              Corriger la liste
+              {t("Corriger la liste")}
             </button>
           </div>
         </div>
@@ -300,8 +298,8 @@ export function ListeClassePanel({
 
       {modifiable && horsListe.length > 0 && libres.length > 0 ? (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <h3 className="text-sm font-semibold text-slate-900">Inscrits à rattacher à leur ligne</h3>
-          <p className="text-sm text-slate-700">Leur nom ne correspond pas exactement à la liste.</p>
+          <h3 className="text-sm font-semibold text-slate-900">{t("Inscrits à rattacher à leur ligne")}</h3>
+          <p className="text-sm text-slate-700">{t("Leur nom ne correspond pas exactement à la liste.")}</p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {horsListe.map((eleve) => (
               <li key={eleve.inscription_id}>
@@ -312,7 +310,7 @@ export function ListeClassePanel({
                     const ligne = String(new FormData(e.currentTarget).get("ligne") ?? "");
                     void executer(async () => {
                       await rattacherLigne(classeId, ligne, eleve.inscription_id);
-                      return `${nomEleve(eleve)} est rattaché à la liste.`;
+                      return t("{0} est rattaché à la liste.", nomEleve(eleve));
                     });
                   }}
                 >
@@ -327,7 +325,7 @@ export function ListeClassePanel({
                       defaultValue=""
                       className="min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
                     >
-                      <option value="">Choisissez sa ligne</option>
+                      <option value="">{t("Choisissez sa ligne")}</option>
                       {libres.map((l) => (
                         <option key={l.id} value={l.id}>
                           {nomLigne(l)}
@@ -336,7 +334,7 @@ export function ListeClassePanel({
                     </select>
                   </div>
                   <button type="submit" disabled={envoi} className={secondaire}>
-                    Rattacher{" "}<span className="sr-only">{nomEleve(eleve)}</span>
+                    {t("Rattacher")}{" "}<span className="sr-only">{nomEleve(eleve)}</span>
                   </button>
                 </form>
               </li>
@@ -348,7 +346,7 @@ export function ListeClassePanel({
       {lignes.length > 0 ? (
         <details>
           <summary className="cursor-pointer py-2 text-sm font-semibold text-indigo-700">
-            Voir la liste ({pluriel(lignes.length, "élève")})
+            {t("Voir la liste ({0})", pluriel(t, lignes.length, "élève"))}
           </summary>
           <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200">
             {lignes.map((l) => (
@@ -356,9 +354,7 @@ export function ListeClassePanel({
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900">{nomLigne(l)}</p>
                   <p className="text-slate-600">
-                    {STATUTS[l.statut]}
-                    {l.date_naissance ? `, né(e) le ${dateFr(l.date_naissance)}` : ""}
-                  </p>
+                    {t(STATUTS[l.statut])}{l.date_naissance ? t(", né(e) le {0}", dateFr(l.date_naissance)) : ""}</p>
                 </div>
                 {modifiable ? (
                   <button
@@ -369,14 +365,14 @@ export function ListeClassePanel({
                       void executer(async () => {
                         if (l.statut === "inscrit") {
                           await rattacherLigne(classeId, l.id, null);
-                          return `Ligne de ${nomLigne(l)} détachée. L’élève reste dans la classe.`;
+                          return t("Ligne de {0} détachée. L’élève reste dans la classe.", nomLigne(l));
                         }
                         await supprimerLigne(classeId, l.id);
-                        return `${nomLigne(l)} retiré de la liste.`;
+                        return t("{0} retiré de la liste.", nomLigne(l));
                       })
                     }
                   >
-                    {l.statut === "inscrit" ? "Détacher" : "Retirer"}{" "}
+                    {l.statut === "inscrit" ? t("Détacher") : t("Retirer")}{" "}
                     <span className="sr-only">{nomLigne(l)}</span>
                   </button>
                 ) : null}

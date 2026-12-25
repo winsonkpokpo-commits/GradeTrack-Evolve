@@ -19,6 +19,9 @@ import {
 import { compteConnecte } from "@/lib/api/client";
 import { lireNotesEnAttente } from "@/lib/classe/notes-en-attente";
 import type { TrimestreClasse } from "@/lib/api/ecole";
+import { parLocale } from "@/lib/langue/formats";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const TYPES: { id: TypeEvaluation; label: string }[] = [
   { id: "interrogation", label: "Interrogation" },
@@ -43,9 +46,9 @@ const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60";
 
 const dateCourte = (jour: string) => jour.split("-").reverse().join("/");
-const dateHeure = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
-const messageErreur = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const dateHeure = parLocale((locale) => new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }));
+const messageErreur = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 
 /** Date locale au format des champs date. */
 function aujourdHui(): string {
@@ -56,10 +59,10 @@ function aujourdHui(): string {
 /** Période qui contient ce jour, sinon la dernière commencée, sinon la première. */
 export function periodeDuJour(trimestres: TrimestreClasse[], jour: string): string {
   const commencees = trimestres
-    .filter((t) => t.date_debut !== null && t.date_debut <= jour)
+    .filter((periode) => periode.date_debut !== null && periode.date_debut <= jour)
     .sort((a, b) => (a.date_debut! < b.date_debut! ? 1 : -1));
   return (
-    commencees.find((t) => t.date_fin === null || t.date_fin >= jour) ??
+    commencees.find((periode) => periode.date_fin === null || periode.date_fin >= jour) ??
     commencees[0] ??
     trimestres[0]
   )?.id ?? "";
@@ -82,6 +85,7 @@ export function EvaluationsPanel({
   lectureSeule,
   onNotesPubliees,
 }: EvaluationsPanelProps) {
+  const t = useT();
   const [evaluations, setEvaluations] = useState<Evaluation[] | null>(null);
   const [ouverteId, setOuverteId] = useState<string | null>(null);
   const [formulaire, setFormulaire] = useState<"creer" | "modifier" | null>(null);
@@ -101,8 +105,8 @@ export function EvaluationsPanel({
   }, [classeId]);
 
   useEffect(() => {
-    charger().catch((cause: unknown) => setErreur(messageErreur(cause)));
-  }, [charger]);
+    charger().catch((cause: unknown) => setErreur(messageErreur(t, cause)));
+  }, [charger, t]);
 
   useEffect(() => {
     compteConnecte().then(setCompte, () => undefined);
@@ -121,7 +125,7 @@ export function EvaluationsPanel({
       setStatut(message);
       setJournal(null);
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -143,7 +147,7 @@ export function EvaluationsPanel({
         await charger();
         setFormulaire(null);
         if (ouverte.publiee_le) onNotesPubliees();
-      }, "Évaluation modifiée.");
+      }, t("Évaluation modifiée."));
       return;
     }
     await executer(async () => {
@@ -154,7 +158,7 @@ export function EvaluationsPanel({
       await charger();
       setFormulaire(null);
       setOuverteId(id);
-    }, "Évaluation créée en brouillon : saisissez les notes.");
+    }, t("Évaluation créée en brouillon : saisissez les notes."));
   }
 
   function demander(quoi: "absents" | "retirer" | "supprimer") {
@@ -168,8 +172,8 @@ export function EvaluationsPanel({
     if (fin === "ok" || (sortie && fin === "attente")) return true;
     setErreur(
       fin === "attente"
-        ? "Pas de connexion : la publication attend que toutes les notes soient envoyées."
-        : "Corrigez ou enregistrez d’abord les notes signalées.",
+        ? t("Pas de connexion : la publication attend que toutes les notes soient envoyées.")
+        : t("Corrigez ou enregistrez d’abord les notes signalées."),
     );
     return false;
   }
@@ -186,7 +190,7 @@ export function EvaluationsPanel({
       await publierEvaluation(classeId, ouverte.id, true, absents);
       await charger();
       onNotesPubliees();
-    }, "Évaluation publiée : les élèves et leurs parents voient les notes.");
+    }, t("Évaluation publiée : les élèves et leurs parents voient les notes."));
   }
 
   async function confirmer() {
@@ -198,14 +202,14 @@ export function EvaluationsPanel({
         await publierEvaluation(classeId, ouverte.id, false);
         await charger();
         onNotesPubliees();
-      }, "Notes retirées aux élèves. L’évaluation est de nouveau un brouillon.");
+      }, t("Notes retirées aux élèves. L’évaluation est de nouveau un brouillon."));
     }
     return executer(async () => {
       await supprimerEvaluation(classeId, ouverte.id);
       setOuverteId(null);
       await charger();
       onNotesPubliees();
-    }, "Évaluation supprimée.");
+    }, t("Évaluation supprimée."));
   }
 
   async function fermer() {
@@ -214,7 +218,7 @@ export function EvaluationsPanel({
     setStatut(null);
     setFormulaire(null);
     setOuverteId(null);
-    charger().catch((cause: unknown) => setErreur(messageErreur(cause)));
+    charger().catch((cause: unknown) => setErreur(messageErreur(t, cause)));
   }
 
   const manquantes = ouverte ? ouverte.effectif - ouverte.saisies : 0;
@@ -228,11 +232,11 @@ export function EvaluationsPanel({
     return (
       <form
         onSubmit={soumettre}
-        aria-label={valeurs ? "Modifier l’évaluation" : "Nouvelle évaluation"}
+        aria-label={valeurs ? t("Modifier l’évaluation") : t("Nouvelle évaluation")}
         className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4"
       >
         <fieldset>
-          <legend className={libelle}>Type</legend>
+          <legend className={libelle}>{t("Type")}</legend>
           <div className="flex flex-wrap gap-x-5">
             {TYPES.map((type) => (
               <label key={type.id} className="inline-flex min-h-11 items-center gap-2 text-sm text-slate-900">
@@ -243,24 +247,23 @@ export function EvaluationsPanel({
                   defaultChecked={(valeurs?.type ?? "interrogation") === type.id}
                   className="h-5 w-5"
                 />
-                {type.label}
-              </label>
+                {t(type.label)}</label>
             ))}
           </div>
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           {valeurs ? null : (
             <div>
-              <label htmlFor="eval-matiere" className={libelle}>Matière</label>
+              <label htmlFor="eval-matiere" className={libelle}>{t("Matière")}</label>
               <select id="eval-matiere" name="matiere_id" required className={champ}>
                 {miennes.map((m) => (
-                  <option key={m.matiere_id} value={m.matiere_id}>{m.matiere_nom}</option>
+                  <option key={m.matiere_id} value={m.matiere_id}>{t(m.matiere_nom)}</option>
                 ))}
               </select>
             </div>
           )}
           <div>
-            <label htmlFor="eval-periode" className={libelle}>Période</label>
+            <label htmlFor="eval-periode" className={libelle}>{t("Période")}</label>
             <select
               id="eval-periode"
               name="trimestre_id"
@@ -268,17 +271,17 @@ export function EvaluationsPanel({
               defaultValue={valeurs?.trimestre_id ?? periodeDuJour(trimestres, jour)}
               className={champ}
             >
-              {trimestres.map((t) => (
-                <option key={t.id} value={t.id}>{t.nom}</option>
+              {trimestres.map((periode) => (
+                <option key={periode.id} value={periode.id}>{t(periode.nom)}</option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="eval-date" className={libelle}>Date</label>
+            <label htmlFor="eval-date" className={libelle}>{t("Date")}</label>
             <input id="eval-date" name="date_evaluation" type="date" required defaultValue={jour} className={champ} />
           </div>
           <div>
-            <label htmlFor="eval-bareme" className={libelle}>Notée sur</label>
+            <label htmlFor="eval-bareme" className={libelle}>{t("Notée sur")}</label>
             <input
               id="eval-bareme"
               name="bareme"
@@ -293,7 +296,7 @@ export function EvaluationsPanel({
             />
           </div>
           <div>
-            <label htmlFor="eval-titre" className={libelle}>Titre (facultatif)</label>
+            <label htmlFor="eval-titre" className={libelle}>{t("Titre (facultatif)")}</label>
             <input
               id="eval-titre"
               name="titre"
@@ -303,16 +306,16 @@ export function EvaluationsPanel({
               className={champ}
             />
             <p id="eval-titre-aide" className="mt-1 text-sm text-slate-600">
-              Laissé vide : « Interrogation 1 », « Devoir 2 »…
+              {t("Laissé vide : « Interrogation 1 », « Devoir 2 »…")}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
           <button type="submit" disabled={envoi} className={principal}>
-            {valeurs ? "Enregistrer les changements" : "Créer et saisir les notes"}
+            {valeurs ? t("Enregistrer les changements") : t("Créer et saisir les notes")}
           </button>
           <button type="button" onClick={() => setFormulaire(null)} className={secondaire}>
-            Annuler
+            {t("Annuler")}
           </button>
         </div>
       </form>
@@ -321,19 +324,19 @@ export function EvaluationsPanel({
 
   const textesConfirmation = {
     absents: {
-      titre: `${manquantes} élève(s) sans note`,
-      texte: "Ils seront marqués absents, avec 0 par défaut, puis l’évaluation sera publiée. Vous pourrez corriger ensuite.",
-      action: "Marquer absents et publier",
+      titre: t("{0} élève(s) sans note", manquantes),
+      texte: t("Ils seront marqués absents, avec 0 par défaut, puis l’évaluation sera publiée. Vous pourrez corriger ensuite."),
+      action: t("Marquer absents et publier"),
     },
     retirer: {
-      titre: "Retirer les notes aux élèves ?",
-      texte: "Elles ne compteront plus dans les moyennes jusqu’à la prochaine publication. Vos saisies sont conservées.",
-      action: "Retirer les notes",
+      titre: t("Retirer les notes aux élèves ?"),
+      texte: t("Elles ne compteront plus dans les moyennes jusqu’à la prochaine publication. Vos saisies sont conservées."),
+      action: t("Retirer les notes"),
     },
     supprimer: {
-      titre: "Supprimer cette évaluation ?",
-      texte: "Toutes ses notes seront supprimées. Si elle a déjà été publiée, l’historique en garde la trace.",
-      action: "Supprimer l’évaluation",
+      titre: t("Supprimer cette évaluation ?"),
+      texte: t("Toutes ses notes seront supprimées. Si elle a déjà été publiée, l’historique en garde la trace."),
+      action: t("Supprimer l’évaluation"),
     },
   }[confirmation ?? "supprimer"];
 
@@ -343,26 +346,26 @@ export function EvaluationsPanel({
       className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="evaluations-titre" className="text-2xl font-bold">Évaluations</h2>
+        <h2 id="evaluations-titre" className="text-2xl font-bold">{t("Évaluations")}</h2>
         {!ouverte && !lectureSeule && pretes && formulaire !== "creer" ? (
           <button type="button" onClick={() => setFormulaire("creer")} className={principal}>
-            Nouvelle évaluation
+            {t("Nouvelle évaluation")}
           </button>
         ) : null}
       </div>
 
       {erreur ? (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{erreur}</p>
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{t(erreur)}</p>
       ) : null}
       <p role="status" className="text-sm text-emerald-800 empty:hidden">{statut}</p>
 
       {!pretes && !lectureSeule ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           {matieres.length === 0
-            ? "Ajoutez d’abord une matière dans l’onglet Réglages."
+            ? t("Ajoutez d’abord une matière dans l’onglet Réglages.")
             : miennes.length === 0
-            ? "Seul le professeur d’une matière saisit et corrige ses notes. Aucune matière ne vous est attribuée dans cette classe : l’administration les attribue dans l’onglet Réglages."
-            : "Ajoutez d’abord une période (trimestre ou semestre) dans l’onglet Réglages."}
+            ? t("Seul le professeur d’une matière saisit et corrige ses notes. Aucune matière ne vous est attribuée dans cette classe : l’administration les attribue dans l’onglet Réglages.")
+            : t("Ajoutez d’abord une période (trimestre ou semestre) dans l’onglet Réglages.")}
         </p>
       ) : null}
 
@@ -371,28 +374,23 @@ export function EvaluationsPanel({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 ref={titreGrille} tabIndex={-1} className="text-base font-semibold text-slate-900 outline-none">
-                {ouverte.titre} — {ouverte.matiere_nom}
-              </h3>
+                {ouverte.titre} — {t(ouverte.matiere_nom)}</h3>
               <p className="text-sm text-slate-700">
-                {ouverte.trimestre_nom} · {dateCourte(ouverte.date_evaluation)} ·{" "}
-                {ouverte.publiee_le ? "Publiée" : "Brouillon, invisible des élèves"} · {ouverte.saisies}/{ouverte.effectif}{" "}
-                élèves saisis
+                {t("{0} · {1} · {2} · {3}/{4} élèves saisis", t(ouverte.trimestre_nom), dateCourte(ouverte.date_evaluation), ouverte.publiee_le ? t("Publiée") : t("Brouillon, invisible des élèves"), ouverte.saisies, ouverte.effectif)}
               </p>
             </div>
             <button type="button" onClick={() => void fermer()} className={secondaire}>
-              Retour aux évaluations
+              {t("Retour aux évaluations")}
             </button>
           </div>
           {consultation && !lectureSeule ? (
             <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">
-              Consultation : seul le professeur de la matière
-              {matiereOuverte?.professeur_nom ? ` (${matiereOuverte.professeur_nom})` : ""} peut modifier ces notes.
-              En cas d’erreur, prévenez-le.
+              {t("Consultation : seul le professeur de la matière{0} peut modifier ces notes. En cas d’erreur, prévenez-le.", matiereOuverte?.professeur_nom ? ` (${matiereOuverte.professeur_nom})` : "")}
             </p>
           ) : null}
           {ouverte.publiee_le && !consultation ? (
             <p className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
-              Les notes sont publiées : une correction est visible tout de suite par l’élève et reste dans l’historique.
+              {t("Les notes sont publiées : une correction est visible tout de suite par l’élève et reste dans l’historique.")}
             </p>
           ) : null}
           {formulaire === "modifier" ? champsEvaluation(ouverte) : null}
@@ -412,7 +410,7 @@ export function EvaluationsPanel({
             <div className="flex flex-wrap gap-3 border-t border-slate-200 pt-4">
               {ouverte.publiee_le ? (
                 <button type="button" disabled={envoi} onClick={() => demander("retirer")} className={secondaire}>
-                  Retirer aux élèves
+                  {t("Retirer aux élèves")}
                 </button>
               ) : (
                 <button
@@ -421,12 +419,12 @@ export function EvaluationsPanel({
                   onClick={() => void demanderPublication()}
                   className={principal}
                 >
-                  Publier les notes
+                  {t("Publier les notes")}
                 </button>
               )}
               {formulaire === "modifier" ? null : (
                 <button type="button" onClick={() => setFormulaire("modifier")} className={secondaire}>
-                  Modifier l’évaluation
+                  {t("Modifier l’évaluation")}
                 </button>
               )}
               <button
@@ -435,7 +433,7 @@ export function EvaluationsPanel({
                 onClick={() => demander("supprimer")}
                 className="min-h-11 rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-60"
               >
-                Supprimer
+                {t("Supprimer")}
               </button>
             </div>
           )}
@@ -444,9 +442,9 @@ export function EvaluationsPanel({
         <>
           {formulaire === "creer" ? champsEvaluation(null) : null}
           {evaluations === null ? (
-            erreur ? null : <p role="status" className="text-sm text-slate-600">Chargement des évaluations…</p>
+            erreur ? null : <p role="status" className="text-sm text-slate-600">{t("Chargement des évaluations…")}</p>
           ) : evaluations.length === 0 ? (
-            <p className="text-sm text-slate-700">Aucune évaluation pour cette classe.</p>
+            <p className="text-sm text-slate-700">{t("Aucune évaluation pour cette classe.")}</p>
           ) : (
             <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200">
               {evaluations.map((e) => {
@@ -454,14 +452,13 @@ export function EvaluationsPanel({
                 return (
                 <li key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <div className="min-w-48 flex-1">
-                    <p className="font-semibold text-slate-900">{e.matiere_nom} — {e.titre}</p>
+                    <p className="font-semibold text-slate-900">{t(e.matiere_nom)} — {e.titre}</p>
                     <p className="text-sm text-slate-700">
-                      {e.trimestre_nom} · {dateCourte(e.date_evaluation)} · {e.saisies}/{e.effectif} élèves saisis
-                      {e.absents > 0 ? ` · ${e.absents} absent(s)` : ""}
+                      {t("{0} · {1} · {2}/{3} élèves saisis{4}", t(e.trimestre_nom), dateCourte(e.date_evaluation), e.saisies, e.effectif, e.absents > 0 ? t(" · {0} absent(s)", e.absents) : "")}
                     </p>
                     {enAttente > 0 ? (
                       <p className="text-sm font-semibold text-amber-900">
-                        {enAttente} note(s) gardée(s) sur cet appareil : ouvrez l’évaluation pour les envoyer.
+                        {t("{0} note(s) gardée(s) sur cet appareil : ouvrez l’évaluation pour les envoyer.", enAttente)}
                       </p>
                     ) : null}
                   </div>
@@ -470,11 +467,11 @@ export function EvaluationsPanel({
                       e.publiee_le ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-950"
                     }`}
                   >
-                    {e.publiee_le ? "Publiée" : "Brouillon"}
+                    {e.publiee_le ? t("Publiée") : t("Brouillon")}
                   </span>
                   <button
                     type="button"
-                    aria-label={`Ouvrir ${e.titre}, ${e.matiere_nom}`}
+                    aria-label={t("Ouvrir {0}, {1}", e.titre, t(e.matiere_nom))}
                     onClick={() => {
                       setStatut(null);
                       setErreur(null);
@@ -483,7 +480,7 @@ export function EvaluationsPanel({
                     }}
                     className={secondaire}
                   >
-                    Ouvrir
+                    {t("Ouvrir")}
                   </button>
                 </li>
                 );
@@ -495,28 +492,25 @@ export function EvaluationsPanel({
               if (!event.currentTarget.open || journal) return;
               fetchJournalNotes(classeId)
                 .then(setJournal)
-                .catch((cause: unknown) => setErreur(messageErreur(cause)));
+                .catch((cause: unknown) => setErreur(messageErreur(t, cause)));
             }}
             className="rounded-xl border border-slate-200 p-4"
           >
             <summary className="cursor-pointer text-sm font-semibold text-slate-900">
-              Historique des notes publiées
+              {t("Historique des notes publiées")}
             </summary>
             {journal === null ? (
-              <p className="mt-3 text-sm text-slate-600">Chargement…</p>
+              <p className="mt-3 text-sm text-slate-600">{t("Chargement…")}</p>
             ) : journal.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-700">Aucun changement pour l’instant.</p>
+              <p className="mt-3 text-sm text-slate-700">{t("Aucun changement pour l’instant.")}</p>
             ) : (
               <ol className="mt-3 space-y-3 text-sm text-slate-800">
                 {journal.map((c) => (
                   <li key={c.id}>
                     <p className="font-medium text-slate-900">
-                      {ACTIONS[c.action]}
-                      {c.eleve ? ` — ${c.eleve}` : ""}
-                      {c.avant || c.apres ? ` : ${c.avant ?? "sans note"} → ${c.apres ?? "supprimée"}` : ""}
-                    </p>
+                      {t(ACTIONS[c.action])}{c.eleve ? ` — ${c.eleve}` : ""}{c.avant || c.apres ? ` : ${c.avant ?? t("sans note")} → ${c.apres ?? t("supprimée")}` : ""}</p>
                     <p>
-                      {c.evaluation} · {dateHeure.format(new Date(c.cree_le))} · {c.auteur ?? "Compte supprimé ou sans nom"}
+                      {c.evaluation} · {dateHeure(t).format(new Date(c.cree_le))} · {c.auteur ?? t("Compte supprimé ou sans nom")}
                     </p>
                   </li>
                 ))}
@@ -534,7 +528,7 @@ export function EvaluationsPanel({
         <h3 id="evaluation-confirmation" className="text-lg font-semibold">{textesConfirmation.titre}</h3>
         <p className="mt-2 text-sm text-slate-700">{textesConfirmation.texte}</p>
         <div className="mt-5 flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={() => dialogue.current?.close()} className={secondaire}>Annuler</button>
+          <button type="button" onClick={() => dialogue.current?.close()} className={secondaire}>{t("Annuler")}</button>
           <button type="button" onClick={() => void confirmer()} className={principal}>
             {textesConfirmation.action}
           </button>

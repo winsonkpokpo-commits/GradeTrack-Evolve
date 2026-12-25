@@ -15,6 +15,8 @@ import {
 } from "@/lib/api/annee-scolaire";
 import type { ClasseScolaireGeree, EtablissementAdmin } from "@/lib/api/ecole";
 import { anneeDe, anneeSuivante, destinationProposee, periodesParDefaut } from "@/lib/ecole/annee";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 const bouton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
@@ -27,20 +29,20 @@ type Recapitulatif = {
   destinations: { inscription_id: string; classe_id: string | null }[];
 };
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
-function dateLisible(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", {
+function dateLisible(t: Traducteur, iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(t.locale, {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
 }
 
-function pluriel(nombre: number, mot: string): string {
-  return `${nombre} ${mot}${nombre > 1 ? "s" : ""}`;
+function pluriel(t: Traducteur, nombre: number, mot: string): string {
+  return `${nombre} ${t(nombre > 1 ? `${mot}s` : mot)}`;
 }
 
 function nomEleve(eleve: ElevePassage): string {
@@ -56,16 +58,17 @@ function lirePeriodes(form: FormData, modele: Periode[]): Periode[] {
 }
 
 function ChampsPeriodes({ prefixe, periodes }: { prefixe: string; periodes: Periode[] }) {
+  const t = useT();
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {periodes.map((p, i) => (
         <fieldset key={p.nom} className="rounded-xl border border-slate-200 p-3">
-          <legend className="px-1 text-sm font-semibold text-slate-900">{p.nom}</legend>
+          <legend className="px-1 text-sm font-semibold text-slate-900">{t(p.nom)}</legend>
           <div className="space-y-2">
             {(["debut", "fin"] as const).map((borne) => (
               <div key={borne}>
                 <label htmlFor={`${prefixe}-${borne}-${i}`} className="mb-1 block text-sm text-slate-700">
-                  {borne === "debut" ? "Début" : "Fin"}
+                  {borne === "debut" ? t("Début") : t("Fin")}
                 </label>
                 <input
                   id={`${prefixe}-${borne}-${i}`}
@@ -94,6 +97,7 @@ export function AnneeScolairePanel({
   classes: ClasseScolaireGeree[];
   onChange: () => void;
 }) {
+  const t = useT();
   const [annees, setAnnees] = useState<AnneeScolaire[] | null>(null);
   const [vue, setVue] = useState<Vue>("resume");
   const [eleves, setEleves] = useState<ElevePassage[]>([]);
@@ -113,12 +117,12 @@ export function AnneeScolairePanel({
         if (actif) setAnnees(liste);
       })
       .catch((cause: unknown) => {
-        if (actif) setErreur(messageErreur(cause));
+        if (actif) setErreur(messageErreur(t, cause));
       });
     return () => {
       actif = false;
     };
-  }, [etablissement.id]);
+  }, [etablissement.id, t]);
 
   useEffect(() => {
     if (recap) titreRecap.current?.focus();
@@ -131,7 +135,7 @@ export function AnneeScolairePanel({
     try {
       setAnnonce(await action());
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -154,8 +158,7 @@ export function AnneeScolairePanel({
   if (!annees) {
     return erreur ? (
       <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-        {erreur}
-      </p>
+        {t(erreur)}</p>
     ) : null;
   }
 
@@ -179,7 +182,7 @@ export function AnneeScolairePanel({
         periodes,
       });
       return terminer(
-        `Année ${libelleOuverture} ouverte. ${pluriel(n, "classe")} rattachée${n > 1 ? "s" : ""}.`,
+        t("Année {0} ouverte. {1} rattachée{2}.", libelleOuverture, pluriel(t, n, "classe"), n > 1 ? "s" : ""),
       );
     });
   }
@@ -190,7 +193,7 @@ export function AnneeScolairePanel({
     const periodes = lirePeriodes(new FormData(event.currentTarget), enCours.periodes);
     void executer(async () => {
       await modifierPeriodes(etablissement.id, enCours.id, periodes);
-      return terminer("Dates enregistrées pour toutes les classes de l’année.");
+      return terminer(t("Dates enregistrées pour toutes les classes de l’année."));
     });
   }
 
@@ -223,8 +226,8 @@ export function AnneeScolairePanel({
     void executer(async () => {
       const r = await passerAnnee(etablissement.id, { libelle: prochaine, ...recap });
       return terminer(
-        `Année ${prochaine} ouverte : ${pluriel(r.classes_reconduites, "classe")}, ` +
-          `${pluriel(r.eleves_inscrits, "élève")} en classe, ${r.eleves_sans_classe} sans classe.`,
+        t("Année {0} ouverte : {1}, ", prochaine, pluriel(t, r.classes_reconduites, "classe")) +
+          t("{0} en classe, {1} sans classe.", pluriel(t, r.eleves_inscrits, "élève"), r.eleves_sans_classe),
       );
     });
   }
@@ -247,26 +250,24 @@ export function AnneeScolairePanel({
           </span>
           <div className="min-w-0">
             <h2 ref={titre} id={id} tabIndex={-1} className="text-2xl font-bold">
-              {enCours ? `Année scolaire ${enCours.libelle}` : "Année scolaire"}
+              {enCours ? t("Année scolaire {0}", enCours.libelle) : t("Année scolaire")}
             </h2>
             <p className="text-sm text-slate-600">
               {etablissement.nom}
-              {enCours ? `, ${pluriel(enCours.nombre_classes, "classe")}` : ""}
+              {enCours ? `, ${pluriel(t, enCours.nombre_classes, "classe")}` : ""}
             </p>
             {enCours && vue === "resume" ? (
               <ul className="mt-2 space-y-1 text-sm text-slate-700">
                 {enCours.periodes.map((p) => (
                   <li key={p.nom}>
-                    <strong className="font-semibold">{p.nom}</strong> : du {dateLisible(p.date_debut)} au{" "}
-                    {dateLisible(p.date_fin)}
+                    <strong className="font-semibold">{t(p.nom)}</strong>{" "}{t(": du {0} au {1}", dateLisible(t, p.date_debut), dateLisible(t, p.date_fin))}
                   </li>
                 ))}
               </ul>
             ) : null}
             {!enCours && vue === "resume" ? (
               <p className="mt-2 text-sm text-slate-700">
-                Ouvrez l’année une fois : vos classes, présentes et futures, reçoivent automatiquement leurs{" "}
-                {calendrier === "semestre" ? "semestres" : "trimestres"}.
+                {t("Ouvrez l’année une fois : vos classes, présentes et futures, reçoivent automatiquement leurs {0}.", calendrier === "semestre" ? t("semestres") : t("trimestres"))}
               </p>
             ) : null}
           </div>
@@ -276,15 +277,15 @@ export function AnneeScolairePanel({
             {enCours ? (
               <>
                 <button type="button" className={secondaire} onClick={() => setVue("dates")}>
-                  Modifier les dates
+                  {t("Modifier les dates")}
                 </button>
                 <button type="button" className={secondaire} disabled={envoi} onClick={preparerPassage}>
-                  Préparer {prochaine}
+                  {t("Préparer {0}", prochaine)}
                 </button>
               </>
             ) : (
               <button type="button" className={principal} onClick={() => setVue("ouvrir")}>
-                Ouvrir l’année {libelleOuverture}
+                {t("Ouvrir l’année {0}", libelleOuverture)}
               </button>
             )}
           </div>
@@ -292,12 +293,10 @@ export function AnneeScolairePanel({
       </div>
 
       <p role="status" className={annonce ? "text-sm font-medium text-emerald-800" : "sr-only"}>
-        {annonce}
-      </p>
+        {t(annonce)}</p>
       {erreur ? (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {vue === "ouvrir" || (vue === "dates" && enCours) ? (
@@ -308,16 +307,16 @@ export function AnneeScolairePanel({
         >
           <p className="text-sm text-slate-700">
             {vue === "ouvrir"
-              ? "Ces dates sont indicatives : ajustez-les au calendrier officiel. Vous pourrez les modifier plus tard."
-              : "Les nouvelles dates s’appliquent à toutes les classes de l’année."}
+              ? t("Ces dates sont indicatives : ajustez-les au calendrier officiel. Vous pourrez les modifier plus tard.")
+              : t("Les nouvelles dates s’appliquent à toutes les classes de l’année.")}
           </p>
           <ChampsPeriodes prefixe={id} periodes={vue === "ouvrir" ? modeleProchain : enCours!.periodes} />
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={envoi} className={principal}>
-              {vue === "ouvrir" ? `Ouvrir l’année ${libelleOuverture}` : "Enregistrer les dates"}
+              {vue === "ouvrir" ? t("Ouvrir l’année {0}", libelleOuverture) : t("Enregistrer les dates")}
             </button>
             <button type="button" className={secondaire} onClick={fermer}>
-              Annuler
+              {t("Annuler")}
             </button>
           </div>
         </form>
@@ -326,14 +325,13 @@ export function AnneeScolairePanel({
       {vue === "passage" && enCours ? (
         <>
           <form
-            aria-label={`Préparer l’année ${prochaine}`}
+            aria-label={t("Préparer l’année {0}", prochaine)}
             onSubmit={verifierPassage}
             hidden={recap !== null}
             className="space-y-5 border-t border-slate-200 pt-4"
           >
             <p className="text-sm text-slate-700">
-              Chaque classe est recréée pour {prochaine} avec ses matières, ses coefficients et ses professeurs.
-              Indiquez où vont les élèves. Rien ne change avant votre confirmation.
+              {t("Chaque classe est recréée pour {0} avec ses matières, ses coefficients et ses professeurs. Indiquez où vont les élèves. Rien ne change avant votre confirmation.", prochaine)}
             </p>
             <ChampsPeriodes prefixe={`${id}-suivante`} periodes={modeleProchain} />
             <ul className="space-y-3">
@@ -344,12 +342,12 @@ export function AnneeScolairePanel({
                   <li key={classe.id} className="rounded-xl border border-slate-200 p-4">
                     <p className="font-semibold text-slate-900">
                       {classe.nom}{" "}
-                      <span className="font-normal text-slate-600">({pluriel(inscrits.length, "élève")})</span>
+                      <span className="font-normal text-slate-600">({pluriel(t, inscrits.length, "élève")})</span>
                     </p>
                     {inscrits.length > 0 ? (
                       <>
                         <label htmlFor={champClasse} className="mb-1 mt-2 block text-sm text-slate-700">
-                          Les élèves de {classe.nom} passent en
+                          {t("Les élèves de {0} passent en", classe.nom)}
                         </label>
                         <select
                           id={champClasse}
@@ -358,13 +356,13 @@ export function AnneeScolairePanel({
                           defaultValue={destinationProposee(classe, classesEnCours)}
                           className={`${champ} sm:max-w-sm`}
                         >
-                          <option value="">Choisissez</option>
+                          <option value="">{t("Choisissez")}</option>
                           {optionsClasses}
-                          <option value="aucune">Sans classe (départ ou décision plus tard)</option>
+                          <option value="aucune">{t("Sans classe (départ ou décision plus tard)")}</option>
                         </select>
                         <details className="mt-3">
                           <summary className="cursor-pointer py-2 text-sm font-semibold text-indigo-700">
-                            Redoublants et cas particuliers de {classe.nom}
+                            {t("Redoublants et cas particuliers de {0}", classe.nom)}
                           </summary>
                           <ul className="mt-2 grid gap-3 sm:grid-cols-2">
                             {inscrits.map((eleve) => (
@@ -381,8 +379,8 @@ export function AnneeScolairePanel({
                                   defaultValue=""
                                   className={champ}
                                 >
-                                  <option value="">Comme sa classe</option>
-                                  <option value={classe.id}>Redouble ({classe.nom})</option>
+                                  <option value="">{t("Comme sa classe")}</option>
+                                  <option value={classe.id}>{t("Redouble ({0})", classe.nom)}</option>
                                   {classesEnCours
                                     .filter((c) => c.id !== classe.id)
                                     .map((c) => (
@@ -390,7 +388,7 @@ export function AnneeScolairePanel({
                                         {c.nom}
                                       </option>
                                     ))}
-                                  <option value="aucune">Sans classe</option>
+                                  <option value="aucune">{t("Sans classe")}</option>
                                 </select>
                               </li>
                             ))}
@@ -404,10 +402,10 @@ export function AnneeScolairePanel({
             </ul>
             <div className="flex flex-wrap gap-2">
               <button type="submit" className={principal}>
-                Vérifier avant de confirmer
+                {t("Vérifier avant de confirmer")}
               </button>
               <button type="button" className={secondaire} onClick={fermer}>
-                Annuler
+                {t("Annuler")}
               </button>
             </div>
           </form>
@@ -415,35 +413,33 @@ export function AnneeScolairePanel({
           {recap ? (
             <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
               <h3 ref={titreRecap} tabIndex={-1} className="font-semibold text-slate-900">
-                Clore {enCours.libelle} et ouvrir {prochaine} ?
+                {t("Clore {0} et ouvrir {1} ?", enCours.libelle, prochaine)}
               </h3>
               <ul className="list-disc space-y-1 pl-5 text-sm text-slate-800">
                 {classesEnCours.map((classe) => {
                   const n = recap.destinations.filter((d) => d.classe_id === classe.id).length;
                   return (
                     <li key={classe.id}>
-                      {classe.nom} {prochaine} : {pluriel(n, "élève")}
+                      {t("{0} : {1}", `${classe.nom} ${prochaine}`, pluriel(t, n, "élève"))}
                     </li>
                   );
                 })}
-                <li>Sans classe : {pluriel(recap.destinations.filter((d) => !d.classe_id).length, "élève")}</li>
+                <li>{t("Sans classe : {0}", pluriel(t, recap.destinations.filter((d) => !d.classe_id).length, "élève"))}</li>
               </ul>
               {anneePasFinie && finAnnee ? (
                 <p className="text-sm font-semibold text-amber-950">
-                  Attention : {enCours.libelle} se termine le {dateLisible(finAnnee)}. Plus aucune note ne pourra y
-                  être saisie après la confirmation.
+                  {t("Attention : {0} se termine le {1}. Plus aucune note ne pourra y être saisie après la confirmation.", enCours.libelle, dateLisible(t, finAnnee))}
                 </p>
               ) : null}
               <p className="text-sm text-slate-800">
-                {enCours.libelle} restera consultable, mais ne sera plus modifiable. Les codes de classe et les
-                demandes en attente seront fermés. Cette action ne s’annule pas.
+                {t("{0} restera consultable, mais ne sera plus modifiable. Les codes de classe et les demandes en attente seront fermés. Cette action ne s’annule pas.", enCours.libelle)}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={envoi} className={principal} onClick={confirmerPassage}>
-                  Clore {enCours.libelle} et ouvrir {prochaine}
+                  {t("Clore {0} et ouvrir {1}", enCours.libelle, prochaine)}
                 </button>
                 <button type="button" disabled={envoi} className={secondaire} onClick={() => setRecap(null)}>
-                  Revenir à la répartition
+                  {t("Revenir à la répartition")}
                 </button>
               </div>
             </div>
@@ -453,8 +449,7 @@ export function AnneeScolairePanel({
 
       {closes.length > 0 && vue === "resume" ? (
         <p className="text-sm text-slate-600">
-          Années closes : {closes.map((a) => a.libelle).join(", ")}. Leurs classes restent consultables dans la
-          liste ci-dessous.
+          {t("Années closes : {0}. Leurs classes restent consultables dans la liste ci-dessous.", closes.map((a) => a.libelle).join(", "))}
         </p>
       ) : null}
     </section>

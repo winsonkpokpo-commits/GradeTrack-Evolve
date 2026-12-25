@@ -15,15 +15,17 @@ import {
   type CoursClasse,
 } from "@/lib/api/cours";
 import { Eureka } from "@/components/ui/personnages";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const bloc = "rounded-3xl bg-indigo-50 p-5 sm:p-7";
 const ligne = "flex items-start gap-3 rounded-2xl bg-white p-3";
 const zone =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 [field-sizing:content]";
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
+const pluriel = (t: Traducteur, n: number, mot: string) => `${n} ${t(n > 1 ? `${mot}s` : mot)}`;
 
 type Liste = "points" | "termes" | "questions" | "fiches" | "quiz";
 
@@ -40,6 +42,7 @@ export function CoursClassePanel({
   preparer?: boolean;
   onFermer: () => void;
 }) {
+  const t = useT();
   const [donnees, setDonnees] = useState<CoursClasse | null>(null);
   const [correction, setCorrection] = useState<ContenuCours | null>(null);
   const [etat, setEtat] = useState<"preparation" | "envoi" | null>(null);
@@ -56,19 +59,18 @@ export function CoursClassePanel({
     try {
       await action();
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
     } finally {
       setEtat(null);
     }
-  }, []);
+  }, [t]);
 
   const lancer = useCallback(
     () =>
       agir("preparation", async () => {
         setDonnees(await preparerCours(documentId));
-        setStatut("C’est prêt. Relisez avant d’envoyer.");
-      }),
-    [agir, documentId],
+        setStatut(t("C’est prêt. Relisez avant d’envoyer."));
+      }), [agir, documentId, t],
   );
 
   const charger = useCallback(async () => {
@@ -81,9 +83,9 @@ export function CoursClassePanel({
         await lancer();
       }
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
     }
-  }, [documentId, lancer, preparer]);
+  }, [documentId, lancer, preparer, t]);
 
   useEffect(() => {
     void charger();
@@ -94,7 +96,7 @@ export function CoursClassePanel({
   }, [pret]);
 
   function fermer() {
-    if (correction && !window.confirm("Quitter sans enregistrer vos corrections ?")) return;
+    if (correction && !window.confirm(t("Quitter sans enregistrer vos corrections ?"))) return;
     onFermer();
   }
 
@@ -105,10 +107,10 @@ export function CoursClassePanel({
       </p>
       {erreur ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
-          <p>{erreur}</p>
+          <p>{t(erreur)}</p>
           {donnees ? null : (
             <button className={`mt-3 ${boutonErreur}`} onClick={() => void charger()} type="button">
-              Réessayer
+              {t("Réessayer")}
             </button>
           )}
         </div>
@@ -118,7 +120,7 @@ export function CoursClassePanel({
   const boutonRetour = (
     <button className={boutonNeutre} onClick={fermer} type="button">
       <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-      Cahier de texte
+      {t("Cahier de texte")}
     </button>
   );
 
@@ -127,7 +129,7 @@ export function CoursClassePanel({
       <section className="space-y-4">
         {boutonRetour}
         {retour}
-        {erreur ? null : <p role="status">Chargement du cours…</p>}
+        {erreur ? null : <p role="status">{t("Chargement du cours…")}</p>}
       </section>
     );
   }
@@ -158,7 +160,7 @@ export function CoursClassePanel({
   const poubelle = (liste: Liste, n: number, sujet: string) =>
     correction ? (
       <button
-        aria-label={`Retirer ${sujet} ${n + 1}`}
+        aria-label={t("Retirer {0} {1}", sujet, n + 1)}
         className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-red-800 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
         onClick={() => retirer(liste, n)}
         type="button"
@@ -173,18 +175,18 @@ export function CoursClassePanel({
       await corrigerCours(documentId, correction);
       setDonnees({ ...donnees, cours: correction });
       setCorrection(null);
-      setStatut("Corrections enregistrées.");
+      setStatut(t("Corrections enregistrées."));
     });
   const envoyer = () =>
     agir("envoi", async () => {
       await envoyerCours(documentId);
       setDonnees({ ...donnees, publie_le: new Date().toISOString() });
-      setStatut("Envoyé : les élèves le voient dans leurs carnets.");
+      setStatut(t("Envoyé : les élèves le voient dans leurs carnets."));
     });
   const refaire = () => {
     const question = donnees.publie_le
-      ? "Refaire la préparation ? Vos corrections seront perdues, et les élèves ne verront plus ce cours avant un nouvel envoi."
-      : "Refaire la préparation ? Vos corrections seront perdues.";
+      ? t("Refaire la préparation ? Vos corrections seront perdues, et les élèves ne verront plus ce cours avant un nouvel envoi.")
+      : t("Refaire la préparation ? Vos corrections seront perdues.");
     if (window.confirm(question)) void lancer();
   };
 
@@ -197,7 +199,7 @@ export function CoursClassePanel({
           <h2 className="break-words text-2xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
             {donnees.titre}
           </h2>
-          <p>{donnees.matiere}</p>
+          <p>{t(donnees.matiere)}</p>
         </div>
       </header>
       {retour}
@@ -208,21 +210,21 @@ export function CoursClassePanel({
             <Eureka active className="w-14" visage />
           </span>
           <div>
-            <p className="font-titre text-xl font-bold">Eureka lit votre cours…</p>
-            <p>Le résumé, les fiches et le quiz arrivent. Restez sur cette page.</p>
+            <p className="font-titre text-xl font-bold">{t("Eureka lit votre cours…")}</p>
+            <p>{t("Le résumé, les fiches et le quiz arrivent. Restez sur cette page.")}</p>
           </div>
         </section>
       ) : !cours ? (
         <section className={bloc}>
           <p className="max-w-prose">
             {donnees.contenu
-              ? "Eureka lit ce cours une seule fois et en tire un résumé, des fiches et un quiz pour toute la classe. Vous relisez avant d’envoyer."
-              : "Un lien ne peut pas être préparé : partagez le texte du cours."}
+              ? t("Eureka lit ce cours une seule fois et en tire un résumé, des fiches et un quiz pour toute la classe. Vous relisez avant d’envoyer.")
+              : t("Un lien ne peut pas être préparé : partagez le texte du cours.")}
           </p>
           {donnees.modifiable && donnees.contenu ? (
             <button className={`mt-4 ${boutonPrincipal}`} disabled={occupe} onClick={() => void lancer()} type="button">
               <Sparkles aria-hidden="true" className="h-4 w-4" />
-              Préparer avec Eureka
+              {t("Préparer avec Eureka")}
             </button>
           ) : null}
         </section>
@@ -235,14 +237,14 @@ export function CoursClassePanel({
           }}
         >
           <section className={correction ? bloc : "rounded-3xl bg-indigo-900 p-5 text-white sm:p-7"}>
-            <h3 className="mb-3 text-2xl font-bold">En bref</h3>
-            {texte("Résumé", cours.resume, 2000, (v) => changer({ resume: v }), "max-w-prose text-lg leading-8")}
+            <h3 className="mb-3 text-2xl font-bold">{t("En bref")}</h3>
+            {texte(t("Résumé"), cours.resume, 2000, (v) => changer({ resume: v }), "max-w-prose text-lg leading-8")}
           </section>
 
           <div className="grid items-start gap-4 lg:grid-cols-2">
             {cours.points.length ? (
               <section className={bloc}>
-                <h3 className="text-2xl font-bold">{pluriel(cours.points.length, "point")} à retenir</h3>
+                <h3 className="text-2xl font-bold">{t("{0} à retenir", pluriel(t, cours.points.length, "point"))}</h3>
                 <ol className="mt-3 space-y-2">
                   {cours.points.map((p, n) => (
                     <li className={ligne} key={n}>
@@ -253,9 +255,9 @@ export function CoursClassePanel({
                         {n + 1}
                       </span>
                       <div className="min-w-0 flex-1 leading-7">
-                        {texte(`Point ${n + 1}`, p.texte, 500, (v) => modifier("points", n, { texte: v }))}
+                        {texte(t("Point {0}", n + 1), p.texte, 500, (v) => modifier("points", n, { texte: v }))}
                       </div>
-                      {poubelle("points", n, "le point")}
+                      {poubelle("points", n, t("le point"))}
                     </li>
                   ))}
                 </ol>
@@ -263,15 +265,15 @@ export function CoursClassePanel({
             ) : null}
             {cours.termes.length ? (
               <section className={bloc}>
-                <h3 className="text-2xl font-bold">{pluriel(cours.termes.length, "mot")} à connaître</h3>
+                <h3 className="text-2xl font-bold">{t("{0} à connaître", pluriel(t, cours.termes.length, "mot"))}</h3>
                 <ul className="mt-3 space-y-2">
-                  {cours.termes.map((t, n) => (
+                  {cours.termes.map((terme, n) => (
                     <li className={ligne} key={n}>
                       <div className="min-w-0 flex-1 space-y-1 leading-7">
-                        {texte(`Mot ${n + 1}`, t.terme, 120, (v) => modifier("termes", n, { terme: v }), "font-bold")}
-                        {texte(`Définition ${n + 1}`, t.definition, 500, (v) => modifier("termes", n, { definition: v }))}
+                        {texte(t("Mot {0}", n + 1), terme.terme, 120, (v) => modifier("termes", n, { terme: v }), "font-bold")}
+                        {texte(t("Définition {0}", n + 1), terme.definition, 500, (v) => modifier("termes", n, { definition: v }))}
                       </div>
-                      {poubelle("termes", n, "le mot")}
+                      {poubelle("termes", n, t("le mot"))}
                     </li>
                   ))}
                 </ul>
@@ -281,15 +283,15 @@ export function CoursClassePanel({
 
           {cours.fiches.length ? (
             <section className={bloc}>
-              <h3 className="text-2xl font-bold">{pluriel(cours.fiches.length, "fiche")}</h3>
+              <h3 className="text-2xl font-bold">{pluriel(t, cours.fiches.length, "fiche")}</h3>
               <ul className="mt-3 grid gap-3 md:grid-cols-2">
                 {cours.fiches.map((f, n) => (
                   <li className={ligne} key={n}>
                     <div className="min-w-0 flex-1 space-y-1 leading-7">
-                      {texte(`Question de la fiche ${n + 1}`, f.recto, 1000, (v) => modifier("fiches", n, { recto: v }), "font-bold")}
-                      {texte(`Réponse de la fiche ${n + 1}`, f.verso, 2000, (v) => modifier("fiches", n, { verso: v }))}
+                      {texte(t("Question de la fiche {0}", n + 1), f.recto, 1000, (v) => modifier("fiches", n, { recto: v }), "font-bold")}
+                      {texte(t("Réponse de la fiche {0}", n + 1), f.verso, 2000, (v) => modifier("fiches", n, { verso: v }))}
                     </div>
-                    {poubelle("fiches", n, "la fiche")}
+                    {poubelle("fiches", n, t("la fiche"))}
                   </li>
                 ))}
               </ul>
@@ -298,7 +300,7 @@ export function CoursClassePanel({
 
           {cours.quiz.length ? (
             <section className={bloc}>
-              <h3 className="text-2xl font-bold">{pluriel(cours.quiz.length, "question")} de quiz</h3>
+              <h3 className="text-2xl font-bold">{t("{0} de quiz", pluriel(t, cours.quiz.length, "question"))}</h3>
               <ol className="mt-3 grid items-start gap-3 md:grid-cols-2">
                 {cours.quiz.map((q, n) => (
                   <li className={ligne} key={`${n}-${q.enonce}`}>
@@ -312,7 +314,7 @@ export function CoursClassePanel({
                               className={`flex items-center gap-2 rounded-xl px-3 py-1.5 ${bonne ? "bg-sauge font-semibold" : "bg-slate-50"}`}
                               key={c}
                             >
-                              {bonne ? <Check aria-label="Bonne réponse" className="h-4 w-4 shrink-0" strokeWidth={3} /> : null}
+                              {bonne ? <Check aria-label={t("Bonne réponse")} className="h-4 w-4 shrink-0" strokeWidth={3} /> : null}
                               <span className="inline-block min-w-0 first-letter:uppercase"><TexteEnLigne texte={c} /></span>
                             </li>
                           );
@@ -320,7 +322,7 @@ export function CoursClassePanel({
                       </ul>
                       {q.explication ? <p className="mt-2 text-sm"><TexteEnLigne texte={q.explication} /></p> : null}
                     </div>
-                    {poubelle("quiz", n, "la question")}
+                    {poubelle("quiz", n, t("la question"))}
                   </li>
                 ))}
               </ol>
@@ -329,12 +331,12 @@ export function CoursClassePanel({
 
           {cours.questions.length ? (
             <section className="rounded-3xl bg-sauge p-5 sm:p-7">
-              <h3 className="text-2xl font-bold">Questions que l’élève pourra poser à Eureka</h3>
+              <h3 className="text-2xl font-bold">{t("Questions que l’élève pourra poser à Eureka")}</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {cours.questions.map((q, n) => (
                   <li className="flex items-center gap-1 rounded-2xl bg-white px-4 py-2 font-semibold text-indigo-900" key={q}>
                     <span className="min-w-0 break-words"><TexteEnLigne texte={q} /></span>
-                    {poubelle("questions", n, "la question à poser")}
+                    {poubelle("questions", n, t("la question à poser"))}
                   </li>
                 ))}
               </ul>
@@ -343,7 +345,7 @@ export function CoursClassePanel({
 
           {!cours.fiches.length && !cours.quiz.length && !correction ? (
             <p className="rounded-2xl bg-sable p-4">
-              Ce cours n’a ni fiche ni quiz. Vous pouvez l’envoyer ainsi, ou refaire la préparation.
+              {t("Ce cours n’a ni fiche ni quiz. Vous pouvez l’envoyer ainsi, ou refaire la préparation.")}
             </p>
           ) : null}
 
@@ -353,10 +355,10 @@ export function CoursClassePanel({
                 <>
                   <button className={boutonPrincipal} disabled={occupe} type="submit">
                     <Check aria-hidden="true" className="h-4 w-4" />
-                    Enregistrer
+                    {t("Enregistrer")}
                   </button>
                   <button className={boutonNeutre} disabled={occupe} onClick={() => setCorrection(null)} type="button">
-                    Annuler
+                    {t("Annuler")}
                   </button>
                 </>
               ) : (
@@ -364,12 +366,12 @@ export function CoursClassePanel({
                   {donnees.publie_le ? (
                     <p className="flex items-center gap-2 px-2 text-sm font-semibold text-emerald-800">
                       <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
-                      Envoyé
+                      {t("Envoyé")}
                     </p>
                   ) : (
                     <button className={boutonPrincipal} disabled={occupe} onClick={() => void envoyer()} type="button">
                       <Send aria-hidden="true" className="h-4 w-4" />
-                      Envoyer à la classe
+                      {t("Envoyer à la classe")}
                     </button>
                   )}
                   <button
@@ -382,7 +384,7 @@ export function CoursClassePanel({
                     type="button"
                   >
                     <PenLine aria-hidden="true" className="h-4 w-4" />
-                    Corriger
+                    {t("Corriger")}
                   </button>
                 </>
               )}
@@ -391,11 +393,11 @@ export function CoursClassePanel({
           {donnees.modifiable && !correction ? (
             <button className={boutonNeutre} disabled={occupe} onClick={refaire} type="button">
               <Sparkles aria-hidden="true" className="h-4 w-4" />
-              Refaire la préparation
+              {t("Refaire la préparation")}
             </button>
           ) : null}
           {donnees.publie_le && correction ? (
-            <p className="text-sm">Les élèves qui ont déjà ajouté ce cours gardent leur version.</p>
+            <p className="text-sm">{t("Les élèves qui ont déjà ajouté ce cours gardent leur version.")}</p>
           ) : null}
         </form>
       )}

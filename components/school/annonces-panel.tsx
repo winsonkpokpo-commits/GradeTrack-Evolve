@@ -5,6 +5,8 @@ import { Megaphone } from "lucide-react";
 
 import { fetchAnnonces, publierAnnonce, supprimerAnnonce, type AnnoncesEcole } from "@/lib/api/cahier";
 import { quand } from "@/lib/suivi/nouveautes";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 const principal =
@@ -14,11 +16,12 @@ const secondaire =
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 const VISIBLES = 3;
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 
 /** Annonces de l'école : la direction publie, les professeurs lisent, les familles les ont dans leur fil. */
 export function AnnoncesPanel() {
+  const t = useT();
   const [ecoles, setEcoles] = useState<AnnoncesEcole[]>([]);
   const [erreur, setErreur] = useState(false);
   const charger = useCallback(async () => setEcoles(await fetchAnnonces()), []);
@@ -30,7 +33,7 @@ export function AnnoncesPanel() {
   if (erreur) {
     return (
       <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
-        Les annonces n’ont pas pu être chargées. Actualisez la page dans un instant.
+        {t("Les annonces n’ont pas pu être chargées. Actualisez la page dans un instant.")}
       </p>
     );
   }
@@ -40,6 +43,7 @@ export function AnnoncesPanel() {
 }
 
 function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Promise<void> }) {
+  const t = useT();
   const id = useId();
   const [envoi, setEnvoi] = useState(false);
   const [statut, setStatut] = useState<string | null>(null);
@@ -55,7 +59,7 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
       await onChange();
       return true;
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
       return false;
     } finally {
       setEnvoi(false);
@@ -77,7 +81,7 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
           titre: String(f.get("titre")).trim(),
           message: String(f.get("message")).trim(),
         }),
-      "Annonce publiée : les élèves et leurs parents la voient dans leurs nouveautés.",
+      t("Annonce publiée : les élèves et leurs parents la voient dans leurs nouveautés."),
     );
     if (reussi) formulaire.reset();
   }
@@ -86,24 +90,24 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
     <li className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-white p-4" key={a.id}>
       <div className="min-w-0 flex-1 basis-60">
         <p className="text-lg font-bold">{a.titre}</p>
-        <p className="whitespace-pre-line break-words text-slate-700">{a.message}</p>
+        <p className="whitespace-pre-line break-words text-slate-700">{t(a.message)}</p>
         <p className="mt-1 text-slate-600">
-          {a.classe ?? (a.niveau ? `Toutes les ${a.niveau}` : "Toute l’école")}, {quand(a.le)}
+          {a.classe ?? (a.niveau ? t("Toutes les {0}", a.niveau) : t("Toute l’école"))}, {quand(a.le, undefined, t)}
         </p>
       </div>
       {ecole.peut_publier ? (
         <button
-          aria-label={`Retirer l’annonce ${a.titre}`}
+          aria-label={t("Retirer l’annonce {0}", a.titre)}
           className={secondaire}
           disabled={envoi}
           onClick={() => {
-            if (window.confirm(`Retirer « ${a.titre} » ? Les familles ne la verront plus.`)) {
-              void agir(() => supprimerAnnonce(a.id), "Annonce retirée.");
+            if (window.confirm(t("Retirer « {0} » ? Les familles ne la verront plus.", a.titre))) {
+              void agir(() => supprimerAnnonce(a.id), t("Annonce retirée."));
             }
           }}
           type="button"
         >
-          Retirer
+          {t("Retirer")}
         </button>
       ) : null}
     </li>
@@ -113,50 +117,49 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
     <section className="rounded-3xl bg-indigo-50 p-5 sm:p-7">
       <h2 className="flex items-center gap-2 text-2xl font-bold">
         <Megaphone aria-hidden="true" className="shrink-0 h-5 w-5 text-indigo-600" />
-        Annonces, {ecole.etablissement}
+        {t("Annonces, {0}", ecole.etablissement)}
       </h2>
       <p className="mt-2 text-sm font-medium text-emerald-800 empty:hidden" role="status">
         {statut}
       </p>
       {erreur ? (
         <p className="mt-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
       {ecole.annonces.length ? (
         <ul className="mt-4 space-y-2">{ecole.annonces.slice(0, VISIBLES).map(ligne)}</ul>
       ) : (
-        <p className="mt-1 text-sm text-slate-700">Aucune annonce pour l’instant.</p>
+        <p className="mt-1 text-sm text-slate-700">{t("Aucune annonce pour l’instant.")}</p>
       )}
       {ecole.annonces.length > VISIBLES ? (
         <details>
           <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900">
-            Voir les {ecole.annonces.length - VISIBLES} plus anciennes
+            {t("Voir les {0} plus anciennes", ecole.annonces.length - VISIBLES)}
           </summary>
           <ul className="space-y-2">{ecole.annonces.slice(VISIBLES).map(ligne)}</ul>
         </details>
       ) : null}
       {ecole.peut_publier ? (
         <details className="mt-3 rounded-2xl bg-white p-4">
-          <summary className="cursor-pointer font-bold">Écrire une annonce</summary>
+          <summary className="cursor-pointer font-bold">{t("Écrire une annonce")}</summary>
           <form className="mt-3 grid gap-4 sm:grid-cols-2" onSubmit={(event) => void publier(event)}>
             <div>
               <label className={etiquette} htmlFor={`${id}-cible`}>
-                Pour qui
+                {t("Pour qui")}
               </label>
               <select className={champ} id={`${id}-cible`} name="cible">
-                <option value="">Toute l’école</option>
+                <option value="">{t("Toute l’école")}</option>
                 {ecole.niveaux.length ? (
-                  <optgroup label="Un niveau">
+                  <optgroup label={t("Un niveau")}>
                     {ecole.niveaux.map((n) => (
                       <option key={n} value={`niveau:${n}`}>
-                        Toutes les {n}
+                        {t("Toutes les {0}", n)}
                       </option>
                     ))}
                   </optgroup>
                 ) : null}
                 {ecole.classes.length ? (
-                  <optgroup label="Une classe">
+                  <optgroup label={t("Une classe")}>
                     {ecole.classes.map((c) => (
                       <option key={c.id} value={`classe:${c.id}`}>
                         {c.nom}
@@ -168,13 +171,13 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
             </div>
             <div>
               <label className={etiquette} htmlFor={`${id}-titre`}>
-                Titre
+                {t("Titre")}
               </label>
               <input className={champ} id={`${id}-titre`} maxLength={120} name="titre" required />
             </div>
             <div className="sm:col-span-2">
               <label className={etiquette} htmlFor={`${id}-message`}>
-                Message
+                {t("Message")}
               </label>
               <textarea
                 className={`${champ} max-h-96 min-h-24 [field-sizing:content]`}
@@ -186,7 +189,7 @@ function Ecole({ ecole, onChange }: { ecole: AnnoncesEcole; onChange: () => Prom
             </div>
             <div className="sm:col-span-2">
               <button className={principal} disabled={envoi} type="submit">
-                Publier l’annonce
+                {t("Publier l’annonce")}
               </button>
             </div>
           </form>

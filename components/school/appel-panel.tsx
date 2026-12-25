@@ -13,6 +13,8 @@ import {
   type StatutAbsence,
 } from "@/lib/api/appel";
 import { cleSeance, jourLong, maintenant, resumeAppel, seanceAOuvrir } from "@/lib/classe/appel";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
@@ -22,11 +24,12 @@ const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 
 /** Appel d'une classe : tout le monde est présent, on ne touche que les absents et les retards. */
 export function AppelPanel({ classeId }: { classeId: string }) {
+  const t = useT();
   const id = useId();
   const [jour, setJour] = useState(() => maintenant().jour);
   const [donnees, setDonnees] = useState<AppelJour | null>(null);
@@ -47,10 +50,10 @@ export function AppelPanel({ classeId }: { classeId: string }) {
         // Aujourd'hui, la séance en cours s'ouvre seule.
         if (choisir) setOuverte(jour === aujourdhui ? seanceAOuvrir(lues.seances, heure) : null);
       } catch (cause) {
-        if (numero === demande.current) setErreur(message(cause));
+        if (numero === demande.current) setErreur(message(t, cause));
       }
     },
-    [classeId, jour],
+    [classeId, jour, t],
   );
 
   useEffect(() => {
@@ -75,12 +78,12 @@ export function AppelPanel({ classeId }: { classeId: string }) {
       <section className={carte}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold">Appel du {jourLong(jour)}</h2>
-            <p className="mt-1 text-sm text-slate-700">Tous les élèves sont présents : touchez seulement les autres.</p>
+            <h2 className="text-2xl font-bold">{t("Appel du {0}", jourLong(jour, t))}</h2>
+            <p className="mt-1 text-sm text-slate-700">{t("Tous les élèves sont présents : touchez seulement les autres.")}</p>
           </div>
           <div className="w-full sm:w-auto">
             <label className={etiquette} htmlFor={`${id}-jour`}>
-              Jour
+              {t("Jour")}
             </label>
             <input
               className={champ}
@@ -97,20 +100,20 @@ export function AppelPanel({ classeId }: { classeId: string }) {
         </p>
         {erreur ? (
           <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
-            <p>{erreur}</p>
+            <p>{t(erreur)}</p>
             <button className={`${secondaire} mt-3`} onClick={() => void charger(donnees === null)} type="button">
-              Réessayer
+              {t("Réessayer")}
             </button>
           </div>
         ) : null}
         {!donnees ? (
           erreur ? null : (
             <p className="mt-4 text-sm text-slate-600" role="status">
-              Chargement des séances…
+              {t("Chargement des séances…")}
             </p>
           )
         ) : donnees.eleves.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-700">Aucun élève dans cette classe pour l’instant.</p>
+          <p className="mt-4 text-sm text-slate-700">{t("Aucun élève dans cette classe pour l’instant.")}</p>
         ) : (
           <>
             {donnees.seances.length > 0 ? (
@@ -122,22 +125,21 @@ export function AppelPanel({ classeId }: { classeId: string }) {
                         <span className="tabular-nums">
                           {s.heure_debut} – {s.heure_fin}
                         </span>{" "}
-                        · {s.matiere}
-                      </p>
+                        · {t(s.matiere)}</p>
                       <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-700">
                         {s.appel_id ? (
                           <>
                             <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-700" />
-                            Appel fait{s.auteur ? ` par ${s.auteur}` : ""} : {resumeAppel(s.absences)}
+                            {t("Appel fait{0} : {1}", s.auteur ? t(" par {0}", s.auteur) : "", resumeAppel(s.absences, t))}
                           </>
                         ) : (
-                          "Appel à faire"
+                          t("Appel à faire")
                         )}
                       </p>
                     </div>
                     {s.modifiable ? (
                       <button
-                        aria-label={`${s.appel_id ? "Corriger" : "Faire"} l’appel de ${s.heure_debut}, ${s.matiere}`}
+                        aria-label={t("{0} l’appel de {1}, {2}", s.appel_id ? t("Corriger") : t("Faire"), s.heure_debut, t(s.matiere))}
                         className={s.appel_id ? secondaire : principal}
                         onClick={() => {
                           setStatut(null);
@@ -145,18 +147,18 @@ export function AppelPanel({ classeId }: { classeId: string }) {
                         }}
                         type="button"
                       >
-                        {s.appel_id ? "Corriger" : "Faire l’appel"}
+                        {s.appel_id ? t("Corriger") : t("Faire l’appel")}
                       </button>
                     ) : null}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 text-sm text-slate-700">Aucune séance prévue ce jour dans l’emploi du temps.</p>
+              <p className="mt-4 text-sm text-slate-700">{t("Aucune séance prévue ce jour dans l’emploi du temps.")}</p>
             )}
             {!donnees.ouvert ? (
               <p className="mt-3 text-sm text-slate-700">
-                L’appel de ce jour ne se modifie plus : la date est trop ancienne ou la période est close.
+                {t("L’appel de ce jour ne se modifie plus : la date est trop ancienne ou la période est close.")}
               </p>
             ) : donnees.matieres.length > 0 && !ouverte ? (
               <AutreSeance donnees={donnees} onOuvrir={setOuverte} ouvert={donnees.seances.length === 0} />
@@ -189,6 +191,7 @@ function AutreSeance({
   ouvert: boolean;
   onOuvrir: (seance: SeanceAppel) => void;
 }) {
+  const t = useT();
   const id = useId();
   const heure = Math.min(Number(maintenant().heure.slice(0, 2)), 22);
   const [erreur, setErreur] = useState(false);
@@ -221,11 +224,11 @@ function AutreSeance({
 
   return (
     <details className="mt-4 rounded-xl border border-slate-200 p-4" open={ouvert}>
-      <summary className="cursor-pointer text-sm font-semibold text-slate-900">Autre séance</summary>
+      <summary className="cursor-pointer text-sm font-semibold text-slate-900">{t("Autre séance")}</summary>
       <form className="mt-3 grid gap-3 sm:grid-cols-4 sm:items-end" onSubmit={soumettre}>
         <div>
           <label className={etiquette} htmlFor={`${id}-matiere`}>
-            Matière
+            {t("Matière")}
           </label>
           <select className={champ} id={`${id}-matiere`} name="matiere">
             {donnees.matieres.map((m) => (
@@ -237,8 +240,8 @@ function AutreSeance({
         </div>
         {(
           [
-            ["debut", "Début", heure],
-            ["fin", "Fin", heure + 1],
+            ["debut", t("Début"), heure],
+            ["fin", t("Fin"), heure + 1],
           ] as const
         ).map(([nom, label, h]) => (
           <div key={nom}>
@@ -258,11 +261,11 @@ function AutreSeance({
           </div>
         ))}
         <button className={principal} type="submit">
-          Ouvrir la liste
+          {t("Ouvrir la liste")}
         </button>
         {erreur ? (
           <p className="text-sm font-medium text-rose-800 sm:col-span-4" id={`${id}-erreur`} role="alert">
-            L’heure de fin doit suivre l’heure de début.
+            {t("L’heure de fin doit suivre l’heure de début.")}
           </p>
         ) : null}
       </form>
@@ -285,6 +288,7 @@ function Feuille({
   onTermine: (texte: string) => Promise<void>;
   onFermer: () => void;
 }) {
+  const t = useT();
   const titre = useRef<HTMLHeadingElement>(null);
   const [marques, setMarques] = useState<Record<string, StatutAbsence>>(() =>
     Object.fromEntries(
@@ -296,7 +300,7 @@ function Feuille({
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const absences = Object.entries(marques).map(([inscription_id, statut]) => ({ inscription_id, statut }));
-  const resume = resumeAppel(absences);
+  const resume = resumeAppel(absences, t);
 
   useEffect(() => titre.current?.focus(), []);
 
@@ -313,7 +317,7 @@ function Feuille({
       await action();
     } catch (cause) {
       // La liste reste à l'écran : rien à refaire après une coupure.
-      setErreur(message(cause));
+      setErreur(message(t, cause));
       setEnvoi(false);
       return;
     }
@@ -323,29 +327,28 @@ function Feuille({
   return (
     <section className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
       <h3 className="font-titre text-2xl font-bold focus:outline-none" ref={titre} tabIndex={-1}>
-        {seance.matiere} · {seance.heure_debut} – {seance.heure_fin}
-      </h3>
+        {t(seance.matiere)} · {seance.heure_debut} – {seance.heure_fin}</h3>
       <p aria-hidden="true" className="mt-1 font-titre text-6xl font-bold tabular-nums tracking-tighter">
         {eleves.length - absences.filter((a) => a.statut === "absent").length}
-        <span className="text-xl tracking-normal text-indigo-200">/{eleves.length} présents</span>
+        <span className="text-xl tracking-normal text-indigo-200">{t("/{0} présents", eleves.length)}</span>
       </p>
       <ul className="mt-4 divide-y divide-indigo-700 border-t border-indigo-700">
         {eleves.map((eleve) => {
-          const nom = [eleve.nom?.toUpperCase(), eleve.prenom].filter(Boolean).join(" ") || "Élève";
+          const nom = [eleve.nom?.toUpperCase(), eleve.prenom].filter(Boolean).join(" ") || t("Élève");
           return (
             <li className="flex flex-wrap items-center justify-between gap-2 py-2" key={eleve.inscription_id}>
               <span className="min-w-0 flex-1 font-semibold">{nom}</span>
               <span className="flex gap-2">
                 {(["absent", "retard"] as const).map((statut) => (
                   <button
-                    aria-label={`${nom} : ${statut === "absent" ? "absent" : "en retard"}`}
+                    aria-label={t("{0} : {1}", nom, statut === "absent" ? t("absent") : t("en retard"))}
                     aria-pressed={marques[eleve.inscription_id] === statut}
                     className="inline-flex min-h-11 min-w-20 scroll-mb-32 items-center justify-center rounded-xl border border-indigo-300 px-3 text-sm font-semibold hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-pressed:border-sable aria-pressed:bg-sable aria-pressed:text-indigo-900 aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-4"
                     key={statut}
                     onClick={() => basculer(eleve.inscription_id, statut)}
                     type="button"
                   >
-                    {statut === "absent" ? "Absent" : "Retard"}
+                    {statut === "absent" ? t("Absent") : t("Retard")}
                   </button>
                 ))}
               </span>
@@ -357,8 +360,7 @@ function Feuille({
       <div className="sticky bottom-0 -mx-5 -mb-5 mt-3 rounded-b-3xl border-t border-indigo-700 bg-indigo-900 p-4 sm:-mx-7 sm:-mb-7 sm:px-7">
         {erreur ? (
           <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-            {erreur}
-          </p>
+            {t(erreur)}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
           <button
@@ -374,15 +376,15 @@ function Feuille({
                     heure_fin: seance.heure_fin,
                     absences,
                   }),
-                `Appel enregistré : ${resume}.`,
+                t("Appel enregistré : {0}.", resume),
               )
             }
             type="button"
           >
-            Enregistrer : {resume}
+            {t("Enregistrer : {0}", resume)}
           </button>
           <button className={boutonNuit} disabled={envoi} onClick={onFermer} type="button">
-            Annuler
+            {t("Annuler")}
           </button>
           {seance.appel_id ? (
             <button
@@ -390,13 +392,13 @@ function Feuille({
               disabled={envoi}
               onClick={() => {
                 const appelId = seance.appel_id as string;
-                if (window.confirm("Supprimer cet appel, avec ses absences et leurs justifications ?")) {
-                  void agir(() => supprimerAppel(appelId), "Appel supprimé.");
+                if (window.confirm(t("Supprimer cet appel, avec ses absences et leurs justifications ?"))) {
+                  void agir(() => supprimerAppel(appelId), t("Appel supprimé."));
                 }
               }}
               type="button"
             >
-              Supprimer l’appel
+              {t("Supprimer l’appel")}
             </button>
           ) : null}
         </div>

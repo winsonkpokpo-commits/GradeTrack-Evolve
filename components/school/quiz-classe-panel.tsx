@@ -18,6 +18,8 @@ import {
   type QuizDetail,
   type QuizResume,
 } from "@/lib/api/quiz-classe";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
@@ -30,14 +32,15 @@ const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 const COURS_MIN = 80;
 const COURS_MAX = 12_000;
 
-const message = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.";
+const message = (t: Traducteur, cause: unknown) =>
+  cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
 const vide = (): QuestionSaisie => ({ enonce: "", choix: ["", "", ""], bonne: 1, explication: null });
 
 type Brouillon = { id: string | null; matiere: string; titre: string; questions: QuestionSaisie[] };
 
 /** Quiz d'une classe : le professeur prépare et envoie, puis voit ce qu'il faut réexpliquer. */
 export function QuizClassePanel({ classeId }: { classeId: string }) {
+  const t = useT();
   const [quiz, setQuiz] = useState<QuizResume[] | null>(null);
   const [cahier, setCahier] = useState<Cahier | null>(null);
   const [brouillon, setBrouillon] = useState<Brouillon | null>(null);
@@ -54,8 +57,8 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
 
   const demarrer = useCallback(() => {
     setErreur(null);
-    charger().catch((cause) => setErreur(message(cause)));
-  }, [charger]);
+    charger().catch((cause) => setErreur(message(t, cause)));
+  }, [charger, t]);
   useEffect(demarrer, [demarrer]);
 
   async function agir(action: () => Promise<unknown>) {
@@ -65,7 +68,7 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
     try {
       await action();
     } catch (cause) {
-      setErreur(message(cause));
+      setErreur(message(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -94,16 +97,16 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
       setBrouillon({ ...b, id });
       if (envoyer) await envoyerQuiz(id);
       setBrouillon(null);
-      setStatut(envoyer ? "Quiz envoyé : les élèves le voient dans leur espace." : "Brouillon enregistré.");
+      setStatut(envoyer ? t("Quiz envoyé : les élèves le voient dans leur espace.") : t("Brouillon enregistré."));
       await charger();
     });
 
   const retirer = (q: { id: string; titre: string; publie_le: string | null }) => {
-    if (!window.confirm(`Supprimer « ${q.titre} »${q.publie_le ? " et les réponses des élèves" : ""} ?`)) return;
+    if (!window.confirm(t("Supprimer « {0} »{1} ?", q.titre, q.publie_le ? t(" et les réponses des élèves") : ""))) return;
     void agir(async () => {
       await supprimerQuiz(q.id);
       setResultat(null);
-      setStatut("Quiz supprimé.");
+      setStatut(t("Quiz supprimé."));
       await charger();
     });
   };
@@ -115,8 +118,7 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
       </p>
       {erreur ? (
         <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
     </>
   );
@@ -127,11 +129,11 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
         {retour}
         {erreur ? (
           <button className={secondaire} onClick={demarrer} type="button">
-            Réessayer
+            {t("Réessayer")}
           </button>
         ) : (
           <p className="text-sm text-slate-700" role="status">
-            Chargement des quiz…
+            {t("Chargement des quiz…")}
           </p>
         )}
       </section>
@@ -147,7 +149,7 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
           classeId={classeId}
           envoi={envoi}
           onAnnuler={() => {
-            if (window.confirm("Fermer sans enregistrer les changements ?")) {
+            if (window.confirm(t("Fermer sans enregistrer les changements ?"))) {
               setErreur(null);
               setBrouillon(null);
             }
@@ -167,11 +169,11 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
         <Resultat quiz={resultat} />
         <div className="flex flex-wrap gap-2">
           <button className={secondaire} onClick={() => setResultat(null)} type="button">
-            Retour aux quiz
+            {t("Retour aux quiz")}
           </button>
           {resultat.modifiable ? (
             <button className={`${secondaire} !text-rose-800`} disabled={envoi} onClick={() => retirer(resultat)} type="button">
-              Supprimer le quiz
+              {t("Supprimer le quiz")}
             </button>
           ) : null}
         </div>
@@ -183,8 +185,8 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
     <section className={`${carte} space-y-4`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold">Quiz de la classe</h2>
-          <p className="text-sm text-slate-700">Pour savoir ce qui est compris. Jamais compté dans la moyenne.</p>
+          <h2 className="text-2xl font-bold">{t("Quiz de la classe")}</h2>
+          <p className="text-sm text-slate-700">{t("Pour savoir ce qui est compris. Jamais compté dans la moyenne.")}</p>
         </div>
         {cahier.matieres.length ? (
           <button
@@ -196,15 +198,14 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
             type="button"
           >
             <Plus aria-hidden="true" className="h-4 w-4" />
-            Nouveau quiz
+            {t("Nouveau quiz")}
           </button>
         ) : null}
       </div>
       {retour}
       {quiz.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-700">
-          Aucun quiz pour l’instant.
-          {cahier.matieres.length ? " Collez un cours, et les questions sont proposées pour vous." : ""}
+          {t("Aucun quiz pour l’instant.{0}", cahier.matieres.length ? t(" Collez un cours, et les questions sont proposées pour vous.") : "")}
         </p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -215,37 +216,36 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
                 <p className="min-w-0 break-words text-sm">
                   <span className="block font-semibold text-slate-900">{q.titre}</span>
                   <span className="text-slate-700">
-                    {q.matiere}, {q.nb_questions} question{q.nb_questions > 1 ? "s" : ""}
+                    {t("{0}, {1} question{2}", t(q.matiere), q.nb_questions, q.nb_questions > 1 ? "s" : "")}
                   </span>
                 </p>
               </div>
               {q.publie_le ? (
                 <label className="text-sm text-slate-900">
                   <strong>
-                    {q.nb_copies} sur {q.nb_eleves}
-                  </strong>{" "}
-                  ont répondu{q.reussite === null ? "" : `, ${q.reussite} % de réussite`}
+                    {t("{0} sur {1}", q.nb_copies, q.nb_eleves)}
+                  </strong>{" "}{t("ont répondu{0}", q.reussite === null ? "" : t(", {0} % de réussite", q.reussite))}
                   <progress className="mt-1 block w-full" max={Math.max(q.nb_eleves, 1)} value={q.nb_copies} />
                 </label>
               ) : (
                 <p className="flex items-center gap-1 text-sm font-semibold text-slate-900">
                   <PenLine aria-hidden="true" className="h-4 w-4" />
-                  Brouillon, pas encore envoyé
+                  {t("Brouillon, pas encore envoyé")}
                 </p>
               )}
               <div className="mt-auto flex flex-wrap gap-2">
                 <button
-                  aria-label={`${q.publie_le || !q.modifiable ? "Voir les résultats" : "Continuer"} : ${q.titre}`}
+                  aria-label={t("{0} : {1}", q.publie_le || !q.modifiable ? t("Voir les résultats") : t("Continuer"), q.titre)}
                   className={secondaire}
                   disabled={envoi}
                   onClick={() => void ouvrir(q)}
                   type="button"
                 >
-                  {q.publie_le || !q.modifiable ? "Voir les résultats" : "Continuer"}
+                  {q.publie_le || !q.modifiable ? t("Voir les résultats") : t("Continuer")}
                 </button>
                 {q.modifiable && !q.publie_le ? (
                   <button
-                    aria-label={`Supprimer ${q.titre}`}
+                    aria-label={t("Supprimer {0}", q.titre)}
                     className={`${secondaire} !text-rose-800`}
                     disabled={envoi}
                     onClick={() => retirer(q)}
@@ -293,6 +293,7 @@ function Editeur({
   onEnregistrer: (brouillon: Brouillon, envoyer: boolean) => Promise<void>;
   onAnnuler: () => void;
 }) {
+  const t = useT();
   const id = useId();
   const [cours, setCours] = useState("");
   const [ia, setIa] = useState<{ etat: "attente" } | { etat: "fait"; texte: string } | { etat: "erreur"; texte: string } | null>(null);
@@ -316,20 +317,20 @@ function Editeur({
       onChange((actuel) => actuel && { ...actuel, questions: [...actuel.questions, ...questions].slice(0, 20) });
       setIa({
         etat: "fait",
-        texte: `${questions.length} question${questions.length > 1 ? "s proposées" : " proposée"}. Relisez-les : Eureka est une IA et peut se tromper. Il vous reste ${restantes} proposition${restantes > 1 ? "s" : ""} aujourd’hui.`,
+        texte: t("{0} question{1}. Relisez-les : Eureka est une IA et peut se tromper. Il vous reste {2} proposition{3} aujourd’hui.", questions.length, questions.length > 1 ? t("s proposées") : t(" proposée"), restantes, restantes > 1 ? "s" : ""),
       });
     } catch (cause) {
-      setIa({ etat: "erreur", texte: message(cause) });
+      setIa({ etat: "erreur", texte: message(t, cause) });
     }
   }
 
   return (
     <>
-      <h2 className="text-2xl font-bold">{b.id ? "Modifier le quiz" : "Nouveau quiz"}</h2>
+      <h2 className="text-2xl font-bold">{b.id ? t("Modifier le quiz") : t("Nouveau quiz")}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={etiquette} htmlFor={`${id}-titre`}>
-            Titre
+            {t("Titre")}
           </label>
           <input
             className={champ}
@@ -342,7 +343,7 @@ function Editeur({
         {cahier.matieres.length > 1 ? (
           <div>
             <label className={etiquette} htmlFor={`${id}-matiere`}>
-              Matière
+              {t("Matière")}
             </label>
             <select
               className={champ}
@@ -352,7 +353,7 @@ function Editeur({
             >
               {cahier.matieres.map((m) => (
                 <option key={m.matiere_id} value={m.matiere_id}>
-                  {m.nom}
+                  {t(m.nom)}
                 </option>
               ))}
             </select>
@@ -361,7 +362,7 @@ function Editeur({
       </div>
 
       <div className="space-y-3 rounded-2xl bg-indigo-50 p-4">
-        <Etape n={1}>Donnez le cours, les questions arrivent</Etape>
+        <Etape n={1}>{t("Donnez le cours, les questions arrivent")}</Etape>
         {textes.length ? (
           <div className="flex flex-wrap gap-2">
             {textes.slice(0, 6).map((d) => (
@@ -373,7 +374,7 @@ function Editeur({
           </div>
         ) : null}
         <label className={etiquette} htmlFor={`${id}-cours`}>
-          Texte du cours. N’écrivez aucun nom d’élève : ce texte est envoyé à Eureka.
+          {t("Texte du cours. N’écrivez aucun nom d’élève : ce texte est envoyé à Eureka.")}
         </label>
         <textarea
           className={`${champ} max-h-72 min-h-28 [field-sizing:content]`}
@@ -389,7 +390,7 @@ function Editeur({
           type="button"
         >
           <Sparkles aria-hidden="true" className="h-4 w-4" />
-          {ia?.etat === "attente" ? "Eureka prépare les questions…" : "Proposer des questions"}
+          {ia?.etat === "attente" ? t("Eureka prépare les questions…") : t("Proposer des questions")}
         </button>
         <p className="text-sm font-medium text-slate-900 empty:hidden" role="status">
           {ia?.etat === "fait" ? ia.texte : null}
@@ -402,14 +403,14 @@ function Editeur({
       </div>
 
       <div className="space-y-3">
-        <Etape n={2}>Relisez : touchez le cercle de la bonne réponse</Etape>
+        <Etape n={2}>{t("Relisez : touchez le cercle de la bonne réponse")}</Etape>
         <ol className="space-y-3">
           {b.questions.map((q, i) => (
             <li key={i}>
               <fieldset className="space-y-2 rounded-2xl border border-slate-200 p-4">
-                <legend className="px-1 text-sm font-semibold text-slate-900">Question {i + 1}</legend>
+                <legend className="px-1 text-sm font-semibold text-slate-900">{t("Question {0}", i + 1)}</legend>
                 <textarea
-                  aria-label={`Énoncé de la question ${i + 1}`}
+                  aria-label={t("Énoncé de la question {0}", i + 1)}
                   className={`${champ} [field-sizing:content]`}
                   maxLength={500}
                   onChange={(e) => modifier(i, { enonce: e.target.value })}
@@ -418,7 +419,7 @@ function Editeur({
                 {q.choix.map((c, n) => (
                   <div className="flex items-center gap-2" key={n}>
                     <input
-                      aria-label={`Question ${i + 1} : la bonne réponse est le choix ${n + 1}`}
+                      aria-label={t("Question {0} : la bonne réponse est le choix {1}", i + 1, n + 1)}
                       checked={q.bonne === n + 1}
                       className="h-7 w-7 shrink-0 accent-emerald-700"
                       name={`${id}-bonne-${i}`}
@@ -426,7 +427,7 @@ function Editeur({
                       type="radio"
                     />
                     <input
-                      aria-label={`Question ${i + 1}, choix ${n + 1}`}
+                      aria-label={t("Question {0}, choix {1}", i + 1, n + 1)}
                       className={`${champ} ${q.bonne === n + 1 ? "!border-2 !border-emerald-700 !bg-emerald-50" : ""}`}
                       maxLength={200}
                       onChange={(e) => modifier(i, { choix: q.choix.map((x, k) => (k === n ? e.target.value : x)) })}
@@ -434,7 +435,7 @@ function Editeur({
                     />
                     {q.choix.length > 2 ? (
                       <button
-                        aria-label={`Question ${i + 1} : retirer le choix ${n + 1}`}
+                        aria-label={t("Question {0} : retirer le choix {1}", i + 1, n + 1)}
                         className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-700 hover:bg-slate-100"
                         onClick={() =>
                           modifier(i, {
@@ -451,27 +452,27 @@ function Editeur({
                   </div>
                 ))}
                 <input
-                  aria-label={`Explication de la question ${i + 1}`}
+                  aria-label={t("Explication de la question {0}", i + 1)}
                   className={champ}
                   maxLength={1000}
                   onChange={(e) => modifier(i, { explication: e.target.value || null })}
-                  placeholder="Explication montrée après la réponse (facultatif)"
+                  placeholder={t("Explication montrée après la réponse (facultatif)")}
                   value={q.explication ?? ""}
                 />
                 <div className="flex flex-wrap gap-2">
                   {q.choix.length < 5 ? (
                     <button className={secondaire} onClick={() => modifier(i, { choix: [...q.choix, ""] })} type="button">
                       <Plus aria-hidden="true" className="h-4 w-4" />
-                      Choix
+                      {t("Choix")}
                     </button>
                   ) : null}
                   <button
-                    aria-label={`Retirer la question ${i + 1}`}
+                    aria-label={t("Retirer la question {0}", i + 1)}
                     className={`${secondaire} !text-rose-800`}
                     onClick={() => onChange({ ...b, questions: b.questions.filter((_, k) => k !== i) })}
                     type="button"
                   >
-                    Retirer
+                    {t("Retirer")}
                   </button>
                 </div>
               </fieldset>
@@ -481,16 +482,16 @@ function Editeur({
         {b.questions.length < 20 ? (
           <button className={secondaire} onClick={() => onChange({ ...b, questions: [...b.questions, vide()] })} type="button">
             <Plus aria-hidden="true" className="h-4 w-4" />
-            Écrire une question
+            {t("Écrire une question")}
           </button>
         ) : null}
       </div>
 
       <div className="space-y-3">
-        <Etape n={3}>Envoyez à la classe</Etape>
+        <Etape n={3}>{t("Envoyez à la classe")}</Etape>
         {complet ? null : (
           <p className="text-sm text-slate-700">
-            Il faut un titre, au moins une question, et des choix tous remplis et différents.
+            {t("Il faut un titre, au moins une question, et des choix tous remplis et différents.")}
           </p>
         )}
         {retour}
@@ -499,18 +500,18 @@ function Editeur({
             className={principal}
             disabled={!complet || envoi}
             onClick={() => {
-              if (window.confirm("Envoyer ce quiz à toute la classe ? Les questions ne changeront plus.")) void onEnregistrer(b, true);
+              if (window.confirm(t("Envoyer ce quiz à toute la classe ? Les questions ne changeront plus."))) void onEnregistrer(b, true);
             }}
             type="button"
           >
             <Send aria-hidden="true" className="h-4 w-4" />
-            Envoyer à la classe
+            {t("Envoyer à la classe")}
           </button>
           <button className={secondaire} disabled={!complet || envoi} onClick={() => void onEnregistrer(b, false)} type="button">
-            Garder en brouillon
+            {t("Garder en brouillon")}
           </button>
           <button className={secondaire} disabled={envoi} onClick={onAnnuler} type="button">
-            Fermer
+            {t("Fermer")}
           </button>
         </div>
       </div>
@@ -522,12 +523,13 @@ const reussite = (q: QuestionResultat) => (q.nb_reponses ? Math.round((q.reparti
 
 /** Les questions les plus ratées d'abord : c'est ce qu'il faut réexpliquer. */
 function Resultat({ quiz }: { quiz: QuizDetail }) {
+  const t = useT();
   const titre = useRef<HTMLHeadingElement>(null);
   useEffect(() => titre.current?.focus(), []);
   const rendues = quiz.eleves.filter((e) => e.bonnes !== null);
   const absents = quiz.eleves.filter((e) => e.bonnes === null);
   const total = quiz.questions.length;
-  const nom = (e: QuizDetail["eleves"][number]) => [e.prenom, e.nom].filter(Boolean).join(" ") || "Élève";
+  const nom = (e: QuizDetail["eleves"][number]) => [e.prenom, e.nom].filter(Boolean).join(" ") || t("Élève");
   const questions = [...quiz.questions].sort((a, b) => (reussite(a) ?? 101) - (reussite(b) ?? 101));
   return (
     <>
@@ -538,13 +540,13 @@ function Resultat({ quiz }: { quiz: QuizDetail }) {
             {quiz.titre}
           </h2>
           <p className="text-sm text-slate-700">
-            {rendues.length} élève{rendues.length > 1 ? "s" : ""} sur {quiz.eleves.length} {rendues.length > 1 ? "ont" : "a"} répondu
+            {t("{0} élève{1} sur {2} {3} répondu", rendues.length, rendues.length > 1 ? "s" : "", quiz.eleves.length, rendues.length > 1 ? t("ont") : t("a"))}
           </p>
         </div>
       </div>
       {rendues.length === 0 ? (
         <p className="text-sm text-slate-700">
-          {quiz.publie_le ? "Les résultats apparaîtront dès la première réponse." : "Ce quiz n’est pas encore envoyé."}
+          {quiz.publie_le ? t("Les résultats apparaîtront dès la première réponse.") : t("Ce quiz n’est pas encore envoyé.")}
         </p>
       ) : null}
       <ol className="space-y-3">
@@ -560,7 +562,7 @@ function Resultat({ quiz }: { quiz: QuizDetail }) {
                 {taux === null ? null : (
                   <p className={`flex items-center gap-1 font-semibold ${faible ? "text-red-800" : taux < 75 ? "text-amber-900" : "text-emerald-800"}`}>
                     {taux < 75 ? <AlertTriangle aria-hidden="true" className="h-4 w-4" /> : <CheckCircle2 aria-hidden="true" className="h-4 w-4" />}
-                    {faible ? "À réexpliquer" : taux < 75 ? "Fragile" : "Compris"}
+                    {faible ? t("À réexpliquer") : taux < 75 ? t("Fragile") : t("Compris")}
                   </p>
                 )}
               </div>
@@ -569,15 +571,15 @@ function Resultat({ quiz }: { quiz: QuizDetail }) {
                   <div aria-hidden="true" className="h-3 flex-1 overflow-hidden rounded-full bg-indigo-100">
                     <div className="h-full rounded-r-full bg-indigo-600" style={{ width: `${taux}%` }} />
                   </div>
-                  <p className="w-24 text-right font-semibold tabular-nums text-slate-900">{taux} % juste</p>
+                  <p className="w-24 text-right font-semibold tabular-nums text-slate-900">{t("{0} % juste", taux)}</p>
                 </div>
               )}
               <p className="mt-2 break-words text-slate-800">
-                Bonne réponse : <strong><TexteEnLigne texte={q.choix[q.bonne - 1]} /></strong>
+                {t("Bonne réponse :")}{" "}<strong><TexteEnLigne texte={q.choix[q.bonne - 1]} /></strong>
               </p>
               {pire ? (
                 <p className="break-words text-slate-800">
-                  Erreur la plus fréquente : <strong><TexteEnLigne texte={q.choix[pire.i]} /></strong> ({pire.n} élève{pire.n > 1 ? "s" : ""})
+                  {t("Erreur la plus fréquente :")}{" "}<strong><TexteEnLigne texte={q.choix[pire.i]} /></strong>{" "}{t("({0} élève{1})", pire.n, pire.n > 1 ? "s" : "")}
                 </p>
               ) : null}
             </li>
@@ -586,19 +588,19 @@ function Resultat({ quiz }: { quiz: QuizDetail }) {
       </ol>
       {quiz.publie_le ? (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900">Résultat de chaque élève</summary>
+          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-slate-900">{t("Résultat de chaque élève")}</summary>
           <ul className="grid gap-2 sm:grid-cols-2">
             {[...rendues].sort((a, b) => (a.bonnes ?? 0) - (b.bonnes ?? 0)).map((e) => (
               <li className="flex justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-900" key={e.eleve_id}>
                 {nom(e)}
                 <strong className="tabular-nums">
-                  {e.bonnes} sur {total}
+                  {t("{0} sur {1}", e.bonnes, total)}
                 </strong>
               </li>
             ))}
           </ul>
           {absents.length ? (
-            <p className="mt-3 text-sm text-slate-700">Pas encore répondu : {absents.map(nom).join(", ")}</p>
+            <p className="mt-3 text-sm text-slate-700">{t("Pas encore répondu : {0}", absents.map(nom).join(", "))}</p>
           ) : null}
         </details>
       ) : null}

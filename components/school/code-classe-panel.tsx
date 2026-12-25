@@ -17,17 +17,19 @@ import {
   type DemandeAValider,
   type ProfesseurClasse,
 } from "@/lib/api/code-classe";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
 const bouton = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
 const secondaire = `${bouton} border border-slate-300 text-slate-800 hover:bg-slate-50`;
 const principal = `${bouton} bg-indigo-900 text-white hover:bg-indigo-700`;
 
-function messageErreur(erreur: unknown): string {
-  return erreur instanceof Error ? erreur.message : "Une erreur inattendue est survenue.";
+function messageErreur(t: Traducteur, erreur: unknown): string {
+  return erreur instanceof Error ? erreur.message : t("Une erreur inattendue est survenue.");
 }
 
-function nomComplet(personne: { nom: string | null; prenom: string | null }): string {
-  return [personne.prenom, personne.nom].filter(Boolean).join(" ") || "Nom non renseigné";
+function nomComplet(t: Traducteur, personne: { nom: string | null; prenom: string | null }): string {
+  return [personne.prenom, personne.nom].filter(Boolean).join(" ") || t("Nom non renseigné");
 }
 
 /**
@@ -50,6 +52,7 @@ export function CodeClassePanel({
   onDemandes?: (nombre: number) => void;
   onEleveAccepte: () => void;
 }) {
+  const t = useT();
   const [acces, setAcces] = useState<CodeClasse | null>(null);
   const [demandes, setDemandes] = useState<DemandeAValider[]>([]);
   const [professeurs, setProfesseurs] = useState<ProfesseurClasse[]>([]);
@@ -74,7 +77,7 @@ export function CodeClassePanel({
         setDemandes(aValider);
         setProfesseurs(equipe);
       } catch (cause) {
-        if (actif) setErreur(messageErreur(cause));
+        if (actif) setErreur(messageErreur(t, cause));
       }
     }
     void charger();
@@ -82,7 +85,7 @@ export function CodeClassePanel({
       actif = false;
       clearTimeout(minuteur.current);
     };
-  }, [classeId, isAdmin]);
+  }, [classeId, isAdmin, t]);
 
   useEffect(() => {
     onDemandes?.(demandes.length);
@@ -95,7 +98,7 @@ export function CodeClassePanel({
     try {
       setAnnonce(await action());
     } catch (cause) {
-      setErreur(messageErreur(cause));
+      setErreur(messageErreur(t, cause));
     } finally {
       setEnvoi(false);
     }
@@ -103,11 +106,11 @@ export function CodeClassePanel({
 
   async function copier(code: string) {
     clearTimeout(minuteur.current);
-    let message = "Copié";
+    let message = t("Copié");
     try {
       await navigator.clipboard.writeText(formaterCode(code));
     } catch {
-      message = "Copie impossible : notez le code.";
+      message = t("Copie impossible : notez le code.");
     }
     setCopie(message);
     minuteur.current = setTimeout(() => setCopie(""), 3000);
@@ -121,8 +124,8 @@ export function CodeClassePanel({
       titre.current?.focus();
       if (accepter) onEleveAccepte();
       return accepter
-        ? `${nomComplet(demande)} fait maintenant partie de la classe.`
-        : `Demande de ${nomComplet(demande)} refusée.`;
+        ? t("{0} fait maintenant partie de la classe.", nomComplet(t, demande))
+        : t("Demande de {0} refusée.", nomComplet(t, demande));
     });
 
   function enregistrerPrincipal(event: FormEvent<HTMLFormElement>) {
@@ -131,7 +134,7 @@ export function CodeClassePanel({
     void executer(async () => {
       await designerPrincipal(classeId, id);
       setProfesseurs((liste) => liste.map((p) => ({ ...p, est_principal: p.professeur_id === id })));
-      return id ? "Professeur principal enregistré." : "La classe n’a plus de professeur principal.";
+      return id ? t("Professeur principal enregistré.") : t("La classe n’a plus de professeur principal.");
     });
   }
 
@@ -152,22 +155,19 @@ export function CodeClassePanel({
         </span>
         <div>
           <h2 ref={titre} id="code-classe-titre" tabIndex={-1} className="text-2xl font-bold">
-            Code de la classe
+            {t("Code de la classe")}
           </h2>
           <p className="text-sm text-slate-600">
-            L’élève scanne le QR code, ou saisit le code dans « Mon école ». Il entre dans la classe après validation par
-            l’administration ou le professeur principal.
+            {t("L’élève scanne le QR code, ou saisit le code dans « Mon école ». Il entre dans la classe après validation par l’administration ou le professeur principal.")}
           </p>
         </div>
       </div>
 
       <p role="status" className={annonce ? "text-sm font-medium text-emerald-800" : "sr-only"}>
-        {annonce}
-      </p>
+        {t(annonce)}</p>
       {erreur ? (
         <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-          {erreur}
-        </p>
+          {t(erreur)}</p>
       ) : null}
 
       {acces ? (
@@ -183,7 +183,7 @@ export function CodeClassePanel({
                 ) : (
                   <Copy aria-hidden="true" className="h-4 w-4" />
                 )}
-                Copier le code
+                {t("Copier le code")}
               </button>
               <span role="status" className="text-sm text-slate-700">
                 {copie}
@@ -196,7 +196,7 @@ export function CodeClassePanel({
               />
             </>
           ) : (
-            <p className="text-sm text-slate-700">Aucun code actif : personne ne peut demander à entrer.</p>
+            <p className="text-sm text-slate-700">{t("Aucun code actif : personne ne peut demander à entrer.")}</p>
           )}
           {acces.peut_valider ? (
             <>
@@ -208,11 +208,11 @@ export function CodeClassePanel({
                   void executer(async () => {
                     const remplace = Boolean(acces.code);
                     setAcces(await renouvelerCode(classeId));
-                    return remplace ? "Nouveau code créé. L’ancien ne fonctionne plus." : "Code créé.";
+                    return remplace ? t("Nouveau code créé. L’ancien ne fonctionne plus.") : t("Code créé.");
                   })
                 }
               >
-                {acces.code ? "Changer le code" : "Créer un code"}
+                {acces.code ? t("Changer le code") : t("Créer un code")}
               </button>
               {acces.code ? (
                 <button
@@ -224,11 +224,11 @@ export function CodeClassePanel({
                       await fermerCode(classeId);
                       setAcces({ ...acces, code: null });
                       titre.current?.focus();
-                      return "Code fermé. Les demandes déjà reçues restent à traiter.";
+                      return t("Code fermé. Les demandes déjà reçues restent à traiter.");
                     })
                   }
                 >
-                  Fermer le code
+                  {t("Fermer le code")}
                 </button>
               ) : null}
             </>
@@ -238,25 +238,25 @@ export function CodeClassePanel({
 
       {demandes.length > 0 ? (
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">Demandes à valider ({demandes.length})</h3>
+          <h3 className="text-sm font-semibold text-slate-900">{t("Demandes à valider ({0})", demandes.length)}</h3>
           <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200">
             {demandes.map((demande) => (
               <li key={demande.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                 <div className="min-w-0 text-sm">
-                  <p className="font-semibold text-slate-900">{nomComplet(demande)}</p>
+                  <p className="font-semibold text-slate-900">{nomComplet(t, demande)}</p>
                   <p className="break-words text-slate-600">{demande.email}</p>
                   {typeof demande.sur_liste === "boolean" ? (
                     <p className={demande.sur_liste ? "font-medium text-emerald-800" : "font-medium text-amber-900"}>
-                      {demande.sur_liste ? "Nom présent sur la liste de la classe" : "Nom absent de la liste de la classe"}
+                      {demande.sur_liste ? t("Nom présent sur la liste de la classe") : t("Nom absent de la liste de la classe")}
                     </p>
                   ) : null}
                 </div>
                 <div className="flex gap-2">
                   <button type="button" disabled={envoi} onClick={() => void decider(demande, true)} className={principal}>
-                    Accepter{" "}<span className="sr-only">{nomComplet(demande)}</span>
+                    {t("Accepter")}{" "}<span className="sr-only">{nomComplet(t, demande)}</span>
                   </button>
                   <button type="button" disabled={envoi} onClick={() => void decider(demande, false)} className={secondaire}>
-                    Refuser{" "}<span className="sr-only">{nomComplet(demande)}</span>
+                    {t("Refuser")}{" "}<span className="sr-only">{nomComplet(t, demande)}</span>
                   </button>
                 </div>
               </li>
@@ -269,7 +269,7 @@ export function CodeClassePanel({
         <form onSubmit={enregistrerPrincipal} className="flex flex-wrap items-end gap-3 border-t border-slate-200 pt-4">
           <div className="min-w-0 flex-1 sm:max-w-sm">
             <label htmlFor="professeur-principal" className="mb-1.5 block text-sm font-medium text-slate-700">
-              Professeur principal
+              {t("Professeur principal")}
             </label>
             <select
               key={principalActuel}
@@ -278,17 +278,17 @@ export function CodeClassePanel({
               defaultValue={principalActuel}
               className="min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900"
             >
-              <option value="">Aucun</option>
+              <option value="">{t("Aucun")}</option>
               {professeurs.map((p) => (
                 <option key={p.professeur_id} value={p.professeur_id}>
-                  {nomComplet(p)}
+                  {nomComplet(t, p)}
                   {p.specialite ? ` (${p.specialite})` : ""}
                 </option>
               ))}
             </select>
           </div>
           <button type="submit" disabled={envoi} className={secondaire}>
-            Enregistrer le professeur principal
+            {t("Enregistrer le professeur principal")}
           </button>
         </form>
       ) : null}

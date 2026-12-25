@@ -9,13 +9,16 @@ import type { EleveClasse, MaquetteItem, NoteOfficielle, TrimestreClasse } from 
 import { fetchMoyennesClasse, type MoyenneEleve, type MoyennesClasse } from "@/lib/api/moyennes";
 import { afficherMoyenne, afficherRang, decrireAnomalie, periodeEnCours, sousLeSeuil } from "@/lib/classe/moyennes";
 import { SEUIL_MOYENNE } from "@/lib/classe/synthese";
+import { parLocale } from "@/lib/langue/formats";
+import { useT } from "@/lib/langue/contexte";
+import type { Traducteur } from "@/lib/langue/traduire";
 
-const nombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const nombre = parLocale((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }));
 const carte = "rounded-3xl border border-slate-200 bg-white p-5 sm:p-7";
 const champ = "min-h-11 rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900";
 
-const sur20 = (valeur: number | null) => (valeur === null ? "—" : `${afficherMoyenne(valeur)}/20`);
-const nomComplet = (e: MoyenneEleve) => [e.prenom, e.nom].filter(Boolean).join(" ") || "Élève";
+const sur20 = (t: Traducteur, valeur: number | null) => (valeur === null ? "—" : `${afficherMoyenne(valeur, t)}/20`);
+const nomComplet = (t: Traducteur, e: MoyenneEleve) => [e.prenom, e.nom].filter(Boolean).join(" ") || t("Élève");
 
 function moyenneDe(valeurs: number[]): number | null {
   return valeurs.length ? valeurs.reduce((a, b) => a + b, 0) / valeurs.length : null;
@@ -39,6 +42,7 @@ export function ClassOverview({
   /** Ouvre l'onglet de saisie des notes. */
   onSaisir?: () => void;
 }) {
+  const t = useT();
   const id = useId();
   // Au départ, la période en cours : c'est celle que le professeur remplit.
   const [rang, setRang] = useState<number | null>(() =>
@@ -56,12 +60,12 @@ export function ClassOverview({
     fetchMoyennesClasse(classeId, rang)
       .then((resultat) => actif && setDonnees(resultat))
       .catch(
-        (cause) => actif && setErreur(cause instanceof Error ? cause.message : "Une erreur inattendue est survenue."),
+        (cause) => actif && setErreur(cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.")),
       );
     return () => {
       actif = false;
     };
-  }, [classeId, rang, relance]);
+  }, [classeId, rang, relance, t]);
 
   const notesPeriode = useMemo(() => {
     if (rang === null) return notes;
@@ -73,18 +77,18 @@ export function ClassOverview({
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3 pt-6">
         <div>
-          <h2 className="text-3xl font-bold sm:text-4xl">Moyennes officielles</h2>
+          <h2 className="text-3xl font-bold sm:text-4xl">{t("Moyennes officielles")}</h2>
           <p className="max-w-prose text-sm text-slate-600">
             {rang === null
               ? donnees?.calendrier === "semestre"
-                ? "Année : (1er semestre + 2 × 2e semestre) / 3."
-                : "Année : moyenne des trois trimestres."
-              : "Matière : (moyenne des interrogations + devoir + composition) / 3, ou / 4 avec deux devoirs. Seules les évaluations publiées comptent."}
+                ? t("Année : (1er semestre + 2 × 2e semestre) / 3.")
+                : t("Année : moyenne des trois trimestres.")
+              : t("Matière : (moyenne des interrogations + devoir + composition) / 3, ou / 4 avec deux devoirs. Seules les évaluations publiées comptent.")}
           </p>
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor={`${id}-periode`}>
-            Période
+            {t("Période")}
           </label>
           <select
             className={champ}
@@ -92,10 +96,10 @@ export function ClassOverview({
             onChange={(event) => setRang(event.target.value ? Number(event.target.value) : null)}
             value={rang ?? ""}
           >
-            <option value="">Année</option>
-            {(donnees?.periodes ?? (rang ? [{ rang, nom: "Période en cours", trimestre_id: "" }] : [])).map((p) => (
+            <option value="">{t("Année")}</option>
+            {(donnees?.periodes ?? (rang ? [{ rang, nom: t("Période en cours"), trimestre_id: "" }] : [])).map((p) => (
               <option key={`${p.rang}-${p.trimestre_id}`} value={p.rang}>
-                {p.nom}
+                {t(p.nom)}
               </option>
             ))}
           </select>
@@ -104,13 +108,13 @@ export function ClassOverview({
 
       {erreur ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
-          <p>{erreur}</p>
+          <p>{t(erreur)}</p>
           <button
             className="mt-3 min-h-11 rounded-xl border border-rose-300 bg-white px-4 py-2 font-semibold"
             onClick={() => setRelance((n) => n + 1)}
             type="button"
           >
-            Réessayer
+            {t("Réessayer")}
           </button>
         </div>
       ) : donnees ? (
@@ -125,7 +129,7 @@ export function ClassOverview({
         />
       ) : (
         <p className="text-sm text-slate-600" role="status">
-          Calcul des moyennes…
+          {t("Calcul des moyennes…")}
         </p>
       )}
     </div>
@@ -147,6 +151,7 @@ function Contenu({
   notes: NoteOfficielle[];
   onSaisir?: () => void;
 }) {
+  const t = useT();
   const classes = donnees.eleves.filter((e) => e.moyenne !== null);
   const provisoires = classes.filter((e) => e.etat === "provisoire").length;
   const aAccompagner = classes.filter((e) => sousLeSeuil(e.moyenne, SEUIL_MOYENNE)).reverse();
@@ -162,9 +167,9 @@ function Contenu({
           {manques}
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
             <UsersRound aria-hidden="true" className="mx-auto h-8 w-8 text-slate-400" />
-            <p className="mt-2 text-sm font-semibold text-slate-800">Pas encore de moyenne sur cette période</p>
+            <p className="mt-2 text-sm font-semibold text-slate-800">{t("Pas encore de moyenne sur cette période")}</p>
             <p className="mt-1 text-sm text-slate-600">
-              Une moyenne apparaît dès qu’une matière a une interrogation, un devoir et une composition publiés.
+              {t("Une moyenne apparaît dès qu’une matière a une interrogation, un devoir et une composition publiés.")}
             </p>
           </div>
         </>
@@ -172,24 +177,22 @@ function Contenu({
         <>
           <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
             <section className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7">
-              <h3 className="font-titre text-2xl font-bold">Moyenne de la classe</h3>
+              <h3 className="font-titre text-2xl font-bold">{t("Moyenne de la classe")}</h3>
               <div className="mt-2">
                 <GrandeMoyenne valeur={moyenneDe(classes.map((e) => e.moyenne as number)) ?? 0} />
               </div>
               <p className="mt-1 text-indigo-50">
-                {classes.length - provisoires} moyenne{classes.length - provisoires > 1 ? "s" : ""} définitive
-                {classes.length - provisoires > 1 ? "s" : ""} sur {donnees.eleves.length}
-                {donnees.eleves.length > classes.length
-                  ? `, ${donnees.eleves.length - classes.length} élève${donnees.eleves.length - classes.length > 1 ? "s" : ""} encore sans moyenne`
-                  : ""}
+                {t("{0} moyenne{1} définitive{2} sur {3}{4}", classes.length - provisoires, classes.length - provisoires > 1 ? "s" : "", classes.length - provisoires > 1 ? "s" : "", donnees.eleves.length, donnees.eleves.length > classes.length
+                  ? t(", {0} élève{1} encore sans moyenne", donnees.eleves.length - classes.length, donnees.eleves.length - classes.length > 1 ? "s" : "")
+                  : "")}
               </p>
               <div className="mt-6">
                 <Barres
                   lignes={matieresNotees.map((m) => ({
                     cle: m.matiere_id,
-                    nom: m.nom,
+                    nom: t(m.nom),
                     valeur: m.moyenne as number,
-                    detail: `Coef. ${nombre.format(m.coefficient)}, de ${afficherMoyenne(m.min)} à ${afficherMoyenne(m.max)}, ${m.nb_sous_moyenne} sur ${m.nb_eleves} sous ${SEUIL_MOYENNE}`,
+                    detail: t("Coef. {0}, de {1} à {2}, {3} sur {4} sous {5}", nombre(t).format(m.coefficient), afficherMoyenne(m.min, t), afficherMoyenne(m.max, t), m.nb_sous_moyenne, m.nb_eleves, SEUIL_MOYENNE),
                   }))}
                 />
               </div>
@@ -198,9 +201,9 @@ function Contenu({
             <div className="space-y-4">
               {manques}
               <section className="rounded-3xl bg-terre p-5 sm:p-7">
-                <h3 className="font-titre text-2xl font-bold">Élèves à accompagner</h3>
+                <h3 className="font-titre text-2xl font-bold">{t("Élèves à accompagner")}</h3>
                 {aAccompagner.length === 0 ? (
-                  <p className="mt-3">Aucun élève n’est sous {SEUIL_MOYENNE} de moyenne générale sur cette période.</p>
+                  <p className="mt-3">{t("Aucun élève n’est sous {0} de moyenne générale sur cette période.", SEUIL_MOYENNE)}</p>
                 ) : (
                   <ul className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-4">
                     {aAccompagner.map((eleve) => {
@@ -210,15 +213,15 @@ function Contenu({
                       return (
                         <li className="flex items-start justify-between gap-3 py-2.5" key={eleve.eleve_id}>
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-slate-900">{nomComplet(eleve)}</p>
+                            <p className="truncate text-sm font-medium text-slate-900">{nomComplet(t, eleve)}</p>
                             {faible ? (
                               <p className="text-xs text-slate-600">
-                                Point faible : {nomMatiere.get(faible.matiere_id)} ({sur20(faible.moyenne)})
+                                {t("Point faible : {0} ({1})", t(nomMatiere.get(faible.matiere_id) ?? "Matière"), sur20(t, faible.moyenne))}
                               </p>
                             ) : null}
                           </div>
                           <p className="shrink-0 text-sm font-semibold tabular-nums text-red-800">
-                            {sur20(eleve.moyenne)}
+                            {sur20(t, eleve.moyenne)}
                           </p>
                         </li>
                       );
@@ -250,35 +253,33 @@ function Anomalies({
   rang: number | null;
   onSaisir?: () => void;
 }) {
+  const t = useT();
   const { anomalies, notes_isolees: isolees, periodes } = donnees;
   const nomPeriode = (r: number) => periodes.find((p) => p.rang === r)?.nom ?? `Période ${r}`;
   if (donnees.matieres.length === 0) {
     return (
       <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         {donnees.eleves.length === 0
-          ? "Aucun élève dans la classe pour l’instant : les moyennes apparaîtront ici."
-          : "Aucune moyenne possible : ajoutez les matières et leurs coefficients dans « Réglages »."}
+          ? t("Aucun élève dans la classe pour l’instant : les moyennes apparaîtront ici.")
+          : t("Aucune moyenne possible : ajoutez les matières et leurs coefficients dans « Réglages ».")}
       </p>
     );
   }
   return (
-    <section aria-label="À compléter avant le bulletin" className="space-y-3">
+    <section aria-label={t("À compléter avant le bulletin")} className="space-y-3">
       {anomalies.length > 0 ? (
         <div className="rounded-3xl bg-sable p-5 sm:p-7">
-          <h3 className="font-titre text-2xl font-bold">À compléter avant le bulletin ({anomalies.length})</h3>
+          <h3 className="font-titre text-2xl font-bold">{t("À compléter avant le bulletin ({0})", anomalies.length)}</h3>
           <p className="mt-1 text-sm">
-            Ces matières n’ont pas encore de moyenne officielle. Sans elles, les moyennes générales et les rangs sont
-            provisoires.
+            {t("Ces matières n’ont pas encore de moyenne officielle. Sans elles, les moyennes générales et les rangs sont provisoires.")}
           </p>
           <ul className="mt-3 space-y-1.5 text-sm">
             {anomalies.map((a) => (
               <li key={`${a.rang}-${a.matiere_id}`}>
                 <strong className="font-semibold">
-                  {a.matiere}
-                  {rang === null ? ` (${nomPeriode(a.rang)})` : ""}
-                </strong>
-                {" : "}
-                {decrireAnomalie(a)}
+                  {t(a.matiere)}{rang === null ? ` (${t(nomPeriode(a.rang))})` : ""}</strong>
+                {t(" : ")}
+                {decrireAnomalie(a, t)}
               </li>
             ))}
           </ul>
@@ -289,20 +290,19 @@ function Anomalies({
               type="button"
             >
               <PenLine aria-hidden="true" className="h-4 w-4" />
-              Ouvrir les évaluations
+              {t("Ouvrir les évaluations")}
             </button>
           ) : null}
         </div>
       ) : rang !== null && donnees.eleves.some((e) => e.etat === "complete") ? (
         <p className="flex items-center gap-2 rounded-3xl bg-sauge p-5 font-medium">
           <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
-          Toutes les matières sont complètes : les moyennes de cette période sont définitives.
+          {t("Toutes les matières sont complètes : les moyennes de cette période sont définitives.")}
         </p>
       ) : null}
       {isolees > 0 ? (
         <p className="text-sm text-slate-600">
-          {isolees} note{isolees > 1 ? "s saisies" : " saisie"} avant les évaluations ne compte
-          {isolees > 1 ? "nt" : ""} pas ici : on ne sait pas si c’était une interrogation, un devoir ou une composition.
+          {t("{0} note{1} avant les évaluations ne compte{2} pas ici : on ne sait pas si c’était une interrogation, un devoir ou une composition.", isolees, isolees > 1 ? t("s saisies") : t(" saisie"), isolees > 1 ? "nt" : "")}
         </p>
       ) : null}
     </section>
@@ -310,6 +310,7 @@ function Anomalies({
 }
 
 function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number | null }) {
+  const t = useT();
   const id = useId();
   const [matiereId, setMatiereId] = useState("");
   const matiere = donnees.matieres.find((m) => m.matiere_id === matiereId);
@@ -325,11 +326,11 @@ function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number |
     <section className={carte}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h3 className="font-titre text-2xl font-bold" id={`${id}-titre`}>
-          Classement : {matiere ? matiere.nom : "moyenne générale"}
+          {t("Classement : {0}", matiere ? matiere.nom : t("moyenne générale"))}
         </h3>
         <div className="w-full sm:w-auto">
           <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor={`${id}-matiere`}>
-            Moyenne affichée
+            {t("Moyenne affichée")}
           </label>
           <select
             className={`${champ} w-full`}
@@ -337,10 +338,10 @@ function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number |
             onChange={(event) => setMatiereId(event.target.value)}
             value={matiereId}
           >
-            <option value="">Moyenne générale</option>
+            <option value="">{t("Moyenne générale")}</option>
             {donnees.matieres.map((m) => (
               <option key={m.matiere_id} value={m.matiere_id}>
-                {m.nom}
+                {t(m.nom)}
               </option>
             ))}
           </select>
@@ -353,45 +354,45 @@ function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number |
         tabIndex={0}
       >
         <table>
-          <caption className="sr-only">Rang et moyenne de chaque élève</caption>
+          <caption className="sr-only">{t("Rang et moyenne de chaque élève")}</caption>
           <thead>
             <tr>
-              <th scope="col">Élève</th>
-              <th scope="col">Rang</th>
+              <th scope="col">{t("Élève")}</th>
+              <th scope="col">{t("Rang")}</th>
               {composantes ? (
                 <>
-                  <th scope="col">Interrogations</th>
-                  <th scope="col">Devoirs</th>
-                  <th scope="col">Composition</th>
+                  <th scope="col">{t("Interrogations")}</th>
+                  <th scope="col">{t("Devoirs")}</th>
+                  <th scope="col">{t("Composition")}</th>
                 </>
               ) : null}
-              <th scope="col">Moyenne</th>
+              <th scope="col">{t("Moyenne")}</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
             {lignes.map(({ eleve, detail, resultat }) => (
               <tr key={eleve.eleve_id}>
-                <th scope="row">{nomComplet(eleve)}</th>
-                <td data-label="Rang">{afficherRang(resultat.rang, resultat.ex_aequo)}</td>
+                <th scope="row">{nomComplet(t, eleve)}</th>
+                <td data-label={t("Rang")}>{afficherRang(resultat.rang, resultat.ex_aequo, t)}</td>
                 {composantes ? (
                   <>
-                    <td data-label="Interros">{afficherMoyenne(detail?.interrogations)}</td>
-                    <td data-label="Devoirs">
-                      {detail?.devoirs.length ? detail.devoirs.map((n) => afficherMoyenne(n)).join(" · ") : "—"}
+                    <td data-label={t("Interros")}>{afficherMoyenne(detail?.interrogations, t)}</td>
+                    <td data-label={t("Devoirs")}>
+                      {detail?.devoirs.length ? detail.devoirs.map((n) => afficherMoyenne(n, t)).join(" · ") : "—"}
                     </td>
-                    <td data-label="Compo">{afficherMoyenne(detail?.composition)}</td>
+                    <td data-label={t("Compo")}>{afficherMoyenne(detail?.composition, t)}</td>
                   </>
                 ) : null}
-                <td data-label="Moyenne">
+                <td data-label={t("Moyenne")}>
                   <div>
                     {resultat.moyenne !== null ? (
-                      <span className="font-semibold text-slate-900">{afficherMoyenne(resultat.moyenne)}</span>
+                      <span className="font-semibold text-slate-900">{afficherMoyenne(resultat.moyenne, t)}</span>
                     ) : (
-                      <span className="text-slate-600">{resultat.etat === "dispense" ? "Dispensé" : "Incomplète"}</span>
+                      <span className="text-slate-600">{resultat.etat === "dispense" ? t("Dispensé") : t("Incomplète")}</span>
                     )}{" "}
                     {resultat.etat === "provisoire" ? (
                       <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-950">
-                        provisoire
+                        {t("provisoire")}
                       </span>
                     ) : null}
                   </div>
