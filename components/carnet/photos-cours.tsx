@@ -187,7 +187,17 @@ export function PhotosCours({
   ecrire,
   retirer,
   quota,
-}: Omit<ReturnType<typeof usePhotosCours>, "vider"> & { quota: string }) {
+  consigne,
+  relecture,
+  oubli,
+}: Omit<ReturnType<typeof usePhotosCours>, "vider"> & {
+  quota: string;
+  /** Remplacent les textes d'un cours, avant puis après la première photo. */
+  consigne?: string;
+  relecture?: string;
+  /** Ce que deviennent la photo et son texte. */
+  oubli?: string;
+}) {
   const t = useT();
   const appareil = useRef<HTMLInputElement>(null);
   const galerie = useRef<HTMLInputElement>(null);
@@ -204,8 +214,8 @@ export function PhotosCours({
     <div className="space-y-3">
       <p className="max-w-prose text-pretty text-slate-800">
         {pages.length === 0
-          ? t("Photographiez le cours, une page à la fois, à plat et bien éclairé. GradeTrack recopie le texte.")
-          : t("Comparez avec votre photo et corrigez si besoin : vos fiches viendront de ce texte.")}
+          ? consigne ?? t("Photographiez le cours, une page à la fois, à plat et bien éclairé. GradeTrack recopie le texte.")
+          : relecture ?? t("Comparez avec votre photo et corrigez si besoin : vos fiches viendront de ce texte.")}
       </p>
       {pages.length ? (
         <ul className="space-y-3">
@@ -238,7 +248,7 @@ export function PhotosCours({
         </div>
       )}
       <p className="max-w-prose text-pretty text-sm text-slate-700">
-        {t("Eureka lit la photo, puis GradeTrack l’oublie : seul le texte est gardé. Cadrez le cours, sans nom ni visage. {0}", quota)}
+        {oubli ? `${oubli} ${quota}` : t("Eureka lit la photo, puis GradeTrack l’oublie : seul le texte est gardé. Cadrez le cours, sans nom ni visage. {0}", quota)}
       </p>
     </div>
   );

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpenText, Compass, Camera, ExternalLink, FileText, FileUp, Layers, Link2, ListChecks, MessageCircleQuestion, Search, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeft, BookOpenText, Compass, Camera, ExternalLink, FileText, FileUp, Layers, Link2, ListChecks, MessageCircleQuestion, PencilLine, Search, Sparkles, Trash2, X } from "lucide-react";
 
 import { Onglets, type Onglet as DefinitionOnglet } from "@/components/ui/onglets";
 import { boutonErreur, boutonNuit, petitAction, petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { taireLecture } from "@/lib/audio/use-lecture";
 import { DemanderPanel, type Echange } from "@/components/carnet/demander-panel";
+import { ExercicesPanel } from "@/components/carnet/exercices-panel";
 import { FichesPanel, type BrouillonFiche } from "@/components/carnet/fiches-panel";
 import { GuidePanel } from "@/components/carnet/guide-panel";
 import { NiveauCarnet } from "@/components/carnet/niveau-carnet";
@@ -268,7 +269,7 @@ function AjoutSource({
   );
 }
 
-type Onglet = "essentiel" | "sources" | "demander" | "fiches" | "quiz";
+type Onglet = "essentiel" | "sources" | "demander" | "fiches" | "quiz" | "exercices";
 
 const ONGLETS: DefinitionOnglet<Onglet>[] = [
   { id: "essentiel", label: "L’essentiel", icone: BookOpenText },
@@ -276,6 +277,7 @@ const ONGLETS: DefinitionOnglet<Onglet>[] = [
   { id: "demander", label: "Demander", icone: MessageCircleQuestion },
   { id: "fiches", label: "Fiches", icone: Layers },
   { id: "quiz", label: "Quiz", icone: ListChecks },
+  { id: "exercices", label: "Exercices", icone: PencilLine },
 ];
 
 function compter(t: Traducteur, { nb_fiches, nb_questions }: { nb_fiches: number; nb_questions: number }): string {
@@ -649,6 +651,19 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
               void ouvrir(citation.source_id, citation.passage_id);
             }}
             onFichesCreees={() => setActualisationFiches((n) => n + 1)}
+          />
+        </div>
+      ) : null}
+      {visites.includes("exercices") ? (
+        <div aria-labelledby="onglet-exercices" hidden={onglet !== "exercices"} id="panneau-exercices" role="tabpanel">
+          <ExercicesPanel
+            carnetId={carnetId}
+            onAjouter={() => changerOnglet("sources")}
+            onPassage={(sourceId, passageId) => {
+              changerOnglet("sources");
+              void ouvrir(sourceId, passageId);
+            }}
+            sources={carnet.sources}
           />
         </div>
       ) : null}

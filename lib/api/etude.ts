@@ -276,3 +276,55 @@ export function lancerEntrainement(carnetId: string, questionIds: string[] = [])
     body: JSON.stringify({ question_ids: questionIds }),
   });
 }
+
+export type BilanExercice = "reussi" | "a_refaire";
+
+export type Exercice = {
+  id: string;
+  source_id: string;
+  niveau: "bases" | "consolider" | "approfondir";
+  titre: string;
+  enonce: string;
+  questions: {
+    enonce: string;
+    /** Du plus léger au plus précis. */
+    indices: string[];
+    corrige: string;
+    reponse: string;
+    passage_id: string | null;
+  }[];
+  bilan: BilanExercice | null;
+  created_at: string | null;
+};
+
+export type CorrectionExercice = {
+  /** Une remarque par question, dans l'ordre. */
+  questions: { verdict: "juste" | "presque" | "faux" | "absente"; remarque: string }[];
+  bilan: BilanExercice;
+  utilisations_restantes: number;
+};
+
+/** Les exercices déjà créés du carnet, du plus récent au plus ancien (aucun appel à l'IA). */
+export function fetchExercices(carnetId: string): Promise<Exercice[]> {
+  return appelApi(`${carnet(carnetId)}/exercices`);
+}
+
+/** Exercices écrits puis vérifiés par l'IA depuis une source ; ils sont enregistrés. */
+export function creerExercices(carnetId: string, sourceId: string): Promise<{ exercices: Exercice[] }> {
+  return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/exercices`, { method: "POST" });
+}
+
+const exercice = (id: string) => `/exercices/${encodeURIComponent(id)}`;
+
+export function noterExercice(id: string, bilan: BilanExercice): Promise<Exercice> {
+  return appelApi(`${exercice(id)}/bilan`, { method: "PUT", body: JSON.stringify({ bilan }) });
+}
+
+/** Compare la réponse de l'élève au corrigé ; elle n'est pas enregistrée. */
+export function corrigerExercice(id: string, reponse: string): Promise<CorrectionExercice> {
+  return appelApi(`${exercice(id)}/corriger`, { method: "POST", body: JSON.stringify({ reponse }) });
+}
+
+export function supprimerExercice(id: string): Promise<void> {
+  return appelApi(exercice(id), { method: "DELETE" });
+}

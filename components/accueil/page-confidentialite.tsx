@@ -78,7 +78,7 @@ export function PageConfidentialite({ langue }: { langue: Langue }) {
 
         <Bloc fond="bg-sable" icone={Sparkles} titre={t("Eureka, notre IA")}>
           <div className="max-w-prose space-y-3 text-pretty">
-            <p>{t("Eureka reçoit le texte ou la photo du cours, vos questions et, pour un planning validé, les matières, les durées et le travail à faire.")}</p>
+            <p>{t("Eureka reçoit le texte ou la photo du cours, vos questions, vos réponses aux exercices et, pour un planning validé, les matières, les durées et le travail à faire.")}</p>
             <p>{t("GradeTrack ne lui envoie jamais votre nom, votre adresse e-mail ni vos notes. Pour adapter les fiches et les quiz, elle reçoit seulement un niveau : bases, consolider ou approfondir. N’écrivez pas non plus d’informations privées dans vos questions ou vos cours.")}</p>
             <p>{t("Eureka ne décide de rien. Les moyennes, les rangs et les alertes viennent de calculs simples, et une personne de l’école prend les décisions.")}</p>
           </div>

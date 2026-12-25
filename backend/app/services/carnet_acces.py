@@ -21,6 +21,8 @@ MESSAGES_LIMITES = {
     "fiche_limit_reached": "Ce carnet contient déjà 500 fiches, la limite.",
     "fiche_total_limit_reached": "Vous avez atteint la limite de 3 000 fiches.",
     "question_limit_reached": "Ce carnet contient déjà 300 questions, la limite.",
+    "exercice_limit_reached": "Ce cours contient déjà 30 exercices, la limite. Supprimez-en un pour continuer.",
+    "exercice_total_limit_reached": "Vous avez atteint la limite de 300 exercices.",
 }
 
 

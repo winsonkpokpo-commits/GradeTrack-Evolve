@@ -7,7 +7,7 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **En ligne (pré-bêta, données synthétiques uniquement)** : frontend sur Vercel (`https://grade-track-evolve.vercel.app`, déploiement à chaque push sur `main`), API FastAPI sur Render (`gradetrack-api-synthetic-preview`, déploiement **manuel** : « Manual Deploy » après chaque push touchant `backend/`). Supabase : projet `pcujwfqiaxojsnfkdtpk`. L’utilisateur applique lui-même toutes les migrations et tous les tests SQL dans l’éditeur Supabase, avec le rôle par défaut (postgres), **sans « Run as »**.
 
-**Migrations** : `0001` à `0059` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
+**Migrations** : `0001` à `0060` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
@@ -133,6 +133,8 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 **Conseils « Pour progresser »** : `GET /recommandations` calcule à chaque lecture 1 à 4 conseils pour tout élève, quel que soit son niveau : bilan, matière qui rapporte le plus, chute récente, matière faible, point fort. Cible à deux points au plus et note à viser. Rien n’est enregistré ni envoyé à l’IA ; `POST /recommandations/generer` et le seuil de 10/20 n’existent plus, la table `recommandation_ia` n’est plus utilisée. Les mentions plus bas décrivent l’ancienne version.
 
 **Niveau de travail** (étape 1 de `GradeTrack_Evolve_Roadmap_IA_FR.md`) : `0059` (`carnet.niveau_travail`), `backend/app/services/niveau.py`, `GET` et `PUT /carnets/{id}/niveau`, `components/carnet/niveau-carnet.tsx`. Des règles choisissent bases, consolider ou approfondir d’après les notes et les quiz ; l’élève peut choisir lui-même. Les fiches, le quiz et l’entraînement suivent ce niveau. L’IA ne reçoit que son nom.
+
+**Vrais exercices** (étape 2) : `0060` (`exercice`, privé, lié à la source, corrigé non modifiable, 30 par cours et 300 par élève), `backend/app/services/exercice.py`, `backend/app/routers/exercice.py`, `components/carnet/exercices-panel.tsx`. Une demande donne au plus deux exercices. L’IA les écrit, puis les résout sans voir ni indices ni corrigé. Les nombres sont comparés par des règles (`comparer`), le reste par un troisième appel court ; dans le doute, la question est écartée. Une création compte pour une demande du jour, même avec trois appels. La réponse de l’élève, écrite ou lue sur photo puis relue, est comparée au corrigé et n’est pas gardée : seul le bilan l’est. Même modèle pour écrire et vérifier : une erreur commune aux deux reste possible.
 
 **Cours partagés** : `0056` (`cours_classe`, `cours_recupere`), `backend/app/routers/cours_classe.py`, `components/school/cours-classe-panel.tsx`, `components/carnet/cours-prets.tsx`. Le professeur partage un texte de cours (ou le texte d’un PDF, fichier non gardé) ; l’IA prépare une seule fois le résumé, les fiches et le quiz (une utilisation de son quota de 10 par jour). Il relit, corrige, envoie. L’élève copie le tout dans son carnet d’un appui, sans IA ni quota.
 

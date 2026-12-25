@@ -20,7 +20,7 @@ Démonstration, avec des données fictives. Aucune déclaration n'a été faite 
 | Liste et fiche d'élève | Inscrire et identifier | Nom, prénom, date de naissance, matricule, photo | Élèves | Direction, professeur principal ; photo sur le bulletin | La ligne de liste reste après la suppression du compte |
 | Élèves à surveiller | Alerter les adultes de l'école | Baisse des notes, absences | Élèves | Professeurs de la classe, direction | Calculé à la lecture, non enregistré |
 | Messagerie | Échanger entre parent et professeur | Messages, signalements | Parents, professeurs | Les deux personnes ; la direction si un message est signalé | Jusqu'à la suppression du compte d'un parent ou de l'élève |
-| Carnets et Eureka | Réviser | Texte de cours, fiches, questions | Élèves | L'élève seul | Jusqu'à la suppression ; photo de cours jamais gardée |
+| Carnets et Eureka | Réviser | Texte de cours, fiches, questions, exercices | Élèves | L'élève seul | Jusqu'à la suppression ; photos et réponses aux exercices jamais gardées |
 | Journaux | Garder la trace des changements | Auteur, date, valeur avant et après ; fichiers téléchargés | Professeurs, direction, élèves | Direction | Pas de durée fixée |
 
 ## Sous-traitants (article 386)
@@ -33,7 +33,7 @@ Démonstration, avec des données fictives. Aucune déclaration n'a été faite 
 | Cloudflare Workers AI | Eureka | Réseau mondial |
 | Google | Connexion, si la personne la choisit | Réseau mondial |
 
-Cloudflare reçoit le texte ou la photo d'un cours et les questions de l'élève, sans nom, e-mail ni note ajoutés par GradeTrack. Pour adapter les fiches et les quiz, il reçoit aussi un niveau de travail (bases, consolider, approfondir), déduit des notes et des quiz. Un élève peut quand même en écrire lui-même dans son cours ou sa question. [Engagement de Cloudflare sur ces contenus](https://developers.cloudflare.com/workers-ai/platform/privacy/).
+Cloudflare reçoit le texte ou la photo d'un cours, les questions de l'élève et ses réponses aux exercices qu'il fait corriger, sans nom, e-mail ni note ajoutés par GradeTrack. Pour adapter les fiches et les quiz, il reçoit aussi un niveau de travail (bases, consolider, approfondir), déduit des notes et des quiz. Un élève peut quand même en écrire lui-même dans son cours ou sa question. [Engagement de Cloudflare sur ces contenus](https://developers.cloudflare.com/workers-ai/platform/privacy/).
 
 ## Mesures en place
 

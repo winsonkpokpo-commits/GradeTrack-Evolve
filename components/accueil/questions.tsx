@@ -22,7 +22,7 @@ const QUESTIONS: [string, string][] = [
   ],
   [
     "Que reçoit Eureka ?",
-    "Le texte ou la photo du cours, les messages que vous lui écrivez et, pour un planning validé, les matières, les durées et le travail à faire. Jamais votre nom, votre adresse e-mail ni vos notes.",
+    "Le texte ou la photo du cours, les messages que vous lui écrivez, vos réponses aux exercices et, pour un planning validé, les matières, les durées et le travail à faire. Jamais votre nom, votre adresse e-mail ni vos notes.",
   ],
   [
     "Eureka peut-elle se tromper ?",

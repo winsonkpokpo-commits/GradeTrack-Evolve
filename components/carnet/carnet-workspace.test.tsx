@@ -88,6 +88,7 @@ vi.mock("@/lib/api/etude", () => ({
   demanderAuCarnet: vi.fn(),
   expliquerErreur: vi.fn(),
   lancerEntrainement: vi.fn(),
+  fetchExercices: vi.fn(() => Promise.resolve([])),
   segmentsReponse: (texte: string) => [{ texte }],
 }));
 
@@ -389,7 +390,7 @@ describe("CarnetWorkspace", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: vi.fn() }));
     vi.mocked(lirePhoto)
       .mockResolvedValueOnce({ titre: "La loi d'Ohm", texte: "U = [?] × I", utilisations_restantes: 9 })
-      .mockRejectedValueOnce(new Error("Aucun cours lisible sur cette photo."))
+      .mockRejectedValueOnce(new Error("Aucun texte lisible sur cette photo."))
       .mockResolvedValueOnce({ titre: "", texte: "Exercices", utilisations_restantes: 7 });
     vi.mocked(ajouterTexte).mockResolvedValue({ ...SOURCE, id: "s2", titre: "La loi d'Ohm" });
     render(<CarnetWorkspace carnetId="c1" />);
@@ -401,7 +402,7 @@ describe("CarnetWorkspace", () => {
     fireEvent.change(screen.getByLabelText("Choisir des photos"), { target: { files: [photo("1.jpg"), photo("2.jpg")] } });
     const page1 = await screen.findByLabelText("Texte de la page 1");
     expect(screen.getByText("1 passage à vérifier, marqué [?]")).toBeTruthy();
-    expect(await screen.findByText("Aucun cours lisible sur cette photo.")).toBeTruthy();
+    expect(await screen.findByText("Aucun texte lisible sur cette photo.")).toBeTruthy();
     expect(ajouter).toBeDisabled();
 
     fireEvent.change(page1, { target: { value: "U = R × I" } });

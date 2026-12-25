@@ -18,6 +18,7 @@ from app.routers import (
     carnet,
     compte,
     etude,
+    exercice,
     generation,
     equipe_direction,
     evaluation,
@@ -111,6 +112,7 @@ def create_app() -> FastAPI:
     application.include_router(carnet.router)
     application.include_router(etude.router)
     application.include_router(generation.router)
+    application.include_router(exercice.router)
     application.include_router(maitrise.router)
     application.include_router(compte.router)
 

@@ -78,7 +78,7 @@ export function NiveauCarnet({ carnetId, actualisation }: { carnetId: string; ac
       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-700">
         <p role="status">
           {niveau.choisi ? t("Vous avez choisi ce niveau.") : t(niveau.raison)}{" "}
-          {t("Ce niveau servira pour vos prochaines fiches et vos prochains quiz.")}
+          {t("Ce niveau servira pour vos prochaines fiches, vos quiz et vos exercices.")}
         </p>
         {niveau.choisi ? (
           <button className={petitNeutre} onClick={() => void choisir(null)} type="button">

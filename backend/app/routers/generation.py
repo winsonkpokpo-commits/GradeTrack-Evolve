@@ -166,7 +166,7 @@ def generer_depuis_source(
 
 # L'appareil réduit la photo avant l'envoi : bien au-delà, ce n'est pas la nôtre.
 _PHOTO_MAX = 3 * 1024 * 1024
-PHOTO_ILLISIBLE = "Aucun cours lisible sur cette photo. Reprenez-la de plus près, à plat et bien éclairée."
+PHOTO_ILLISIBLE = "Aucun texte lisible sur cette photo. Reprenez-la de plus près, à plat et bien éclairée."
 
 
 def lire_jpeg(photo: UploadFile) -> bytes:

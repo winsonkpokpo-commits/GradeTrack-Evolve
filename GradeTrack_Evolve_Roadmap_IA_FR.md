@@ -15,7 +15,7 @@
 | Étape | Contenu | Pour qui | État |
 |---|---|---|---|
 | 1 | Niveau de travail, fiches et quiz adaptés | Élève | Fait |
-| 2 | Vrais exercices avec indices et corrigé | Élève | À faire |
+| 2 | Vrais exercices avec indices et corrigé | Élève | Fait |
 | 3 | Ressources par chapitre et moteur de recherche | Élève | À faire |
 | 4 | Planning intelligent | Élève | À faire |
 | 5 | Exercices en trois niveaux et rattrapage | Enseignant | À faire |
@@ -44,7 +44,7 @@ La première règle qui correspond s’applique, pour chaque carnet :
 
 - Exercices à plusieurs questions tirés du cours de l’élève, au bon niveau.
 - Indices donnés un par un, puis corrigé détaillé.
-- Vérification : l’IA résout l’exercice une deuxième fois sans voir le corrigé. Si les résultats diffèrent, l’exercice est jeté.
+- Vérification : l’IA résout l’exercice une deuxième fois sans voir le corrigé. L’exercice s’arrête à la première question dont les résultats diffèrent ; s’il reste moins de deux questions sûres, il est jeté.
 - L’élève photographie sa réponse et Eureka montre où il s’est trompé.
 
 **Terminé quand** : un exercice peut être fait, corrigé et refait sans nouvel appel à l’IA.
