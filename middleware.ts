@@ -4,7 +4,9 @@ import { PUBLIC_PATHS } from "@/lib/auth";
 import { COOKIE_LANGUE, lireLangue } from "@/lib/langue/traduire";
 import { updateSession } from "@/lib/supabase/middleware";
 
-const PAGES_TRADUITES = [...PUBLIC_PATHS.filter((chemin) => !chemin.startsWith("/auth/")), "/questions"] as string[];
+/** Se lisent avec ou sans compte, sans vérifier la session. */
+const PAGES_LIBRES = ["/questions", "/confidentialite"];
+const PAGES_TRADUITES = [...PUBLIC_PATHS.filter((chemin) => !chemin.startsWith("/auth/")), ...PAGES_LIBRES] as string[];
 
 /** Les pages publiques existent en deux versions déjà prêtes : même adresse, autre langue. */
 function versionAnglaise(request: NextRequest, reponse: NextResponse): NextResponse {
@@ -20,8 +22,7 @@ function versionAnglaise(request: NextRequest, reponse: NextResponse): NextRespo
 }
 
 export async function middleware(request: NextRequest) {
-  // Les questions fréquentes se lisent avec ou sans compte, sans vérifier la session.
-  if (request.nextUrl.pathname === "/questions") return versionAnglaise(request, NextResponse.next());
+  if (PAGES_LIBRES.includes(request.nextUrl.pathname)) return versionAnglaise(request, NextResponse.next());
   return versionAnglaise(request, await updateSession(request));
 }
 

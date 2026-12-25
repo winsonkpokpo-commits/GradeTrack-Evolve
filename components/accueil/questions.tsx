@@ -13,6 +13,10 @@ const QUESTIONS: [string, string][] = [
     "Vous, les parents que vous avez acceptés et, si vous rejoignez une classe, votre école. Vous pouvez retirer l’accès d’un parent ou quitter votre école.",
   ],
   [
+    "Où vont mes données ?",
+    "Elles servent au suivi scolaire et à rien d’autre : pas de publicité, pas de vente. La politique de confidentialité, en bas de la page d’accueil, dit ce qui est gardé et qui peut le voir.",
+  ],
+  [
     "Qui est Eureka ?",
     "Eureka est l’IA de GradeTrack. Elle lit le cours que vous ajoutez et prépare un résumé, des fiches, un quiz et une carte mentale. Vous pouvez aussi lui poser des questions sur ce cours.",
   ],

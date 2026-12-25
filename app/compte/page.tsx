@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { InstallerApp } from "@/components/app/installer-app";
 import { MonNom } from "@/components/compte/mon-nom";
 import { SuppressionCompte } from "@/components/compte/suppression-compte";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { boutonPrincipal } from "@/components/ui/boutons";
 import { ROLE_LABELS } from "@/lib/auth";
 import { getSessionUser } from "@/lib/session";
 import { traducteurServeur } from "@/lib/langue/serveur";
@@ -32,6 +34,15 @@ export default async function ComptePage() {
             <dt className="text-slate-700">{t("Rôle")}</dt>
             <dd className="text-slate-900">{t(ROLE_LABELS[user.role])}</dd>
           </dl>
+        </section>
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-sauge p-5 sm:p-7">
+          <div>
+            <h2 className="text-2xl font-bold">{t("Mes données")}</h2>
+            <p className="mt-1">{t("Ce que GradeTrack garde, et qui peut le voir.")}</p>
+          </div>
+          <Link className={boutonPrincipal} href="/confidentialite">
+            {t("Politique de confidentialité")}
+          </Link>
         </section>
         {user.role === "eleve" || user.role === "parent" ? (
           <SuppressionCompte role={user.role} />

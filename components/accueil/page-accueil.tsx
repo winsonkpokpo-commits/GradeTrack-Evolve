@@ -212,6 +212,9 @@ export function PageAccueil({ langue }: { langue: Langue }) {
       <footer className={`flex flex-wrap items-center justify-between gap-3 pt-9 ${large}`}>
         <Logo />
         <p>{t("Suivi scolaire pour les collèges et lycées")}</p>
+        <Link className="inline-flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-indigo-50" href="/confidentialite">
+          {t("Politique de confidentialité")}
+        </Link>
       </footer>
     </div>
   );

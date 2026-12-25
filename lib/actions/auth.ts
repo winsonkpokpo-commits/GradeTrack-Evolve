@@ -125,6 +125,9 @@ export async function signup(
   ) {
     return { error: "Tous les champs sont obligatoires." };
   }
+  if (typeCompte === "eleve" && formData.get("accord") !== "on") {
+    return { error: "Confirmez votre âge ou l’accord d’un parent." };
+  }
 
   // Sans emailRedirectTo, Supabase renvoie le lien de confirmation vers la
   // « Site URL », ou le code n'est jamais echange contre une session.

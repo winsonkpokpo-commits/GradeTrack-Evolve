@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
-import { Building2, Eye, EyeOff, GraduationCap } from "lucide-react";
+import { useActionState, useRef, useState } from "react";
+import { Building2, Eye, EyeOff, FlaskConical, GraduationCap } from "lucide-react";
 
 import { signup, type AuthState } from "@/lib/actions/auth";
+import { AGE_SANS_PARENT } from "@/lib/confidentialite";
 import { useT } from "@/lib/langue/contexte";
 
 export function SignupForm() {
   const t = useT();
+  const accord = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [typeCompte, setTypeCompte] = useState<"eleve" | "admin_etablissement">(
     "eleve",
@@ -99,6 +101,14 @@ export function SignupForm() {
         </p>
       </fieldset>
 
+      <div className="flex items-start gap-3 rounded-xl bg-sable p-3.5 text-sm text-indigo-900">
+        <FlaskConical className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div>
+          <p className="font-bold">{t("GradeTrack est un prototype")}</p>
+          <p className="mt-0.5">{t("N’entrez pas de vraies données : un faux nom et de fausses notes suffisent. Seul l’e-mail doit exister.")}</p>
+        </div>
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="nom" className="mb-1.5 block text-sm font-medium text-slate-700">
@@ -176,6 +186,25 @@ export function SignupForm() {
         </div>
       </div>
 
+      {typeCompte === "eleve" ? (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-indigo-50 p-3.5 text-sm font-medium text-slate-900">
+          <input
+            ref={accord}
+            type="checkbox"
+            name="accord"
+            required
+            className="mt-0.5 h-5 w-5 shrink-0 accent-indigo-700"
+          />
+          {t("J’ai au moins {0} ans, ou un parent est d’accord pour que je crée ce compte.", AGE_SANS_PARENT)}
+        </label>
+      ) : null}
+      <p className="text-sm text-slate-700">
+        {t("En créant un compte, vous acceptez que GradeTrack garde vos données comme l’explique cette page :")}{" "}
+        <Link className="font-bold text-indigo-700 hover:text-indigo-900" href="/confidentialite" target="_blank">
+          {t("Politique de confidentialité")}
+        </Link>
+      </p>
+
       <button
         type="submit"
         disabled={pending}
@@ -190,6 +219,10 @@ export function SignupForm() {
 
       <a
         href={`/auth/google?type_compte=${typeCompte}`}
+        // Le même accord vaut pour Google, qui ne passe pas par le formulaire.
+        onClick={(event) => {
+          if (accord.current && !accord.current.reportValidity()) event.preventDefault();
+        }}
         className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
       >
         {typeCompte === "eleve"

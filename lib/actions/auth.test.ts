@@ -60,6 +60,7 @@ describe("auth server actions", () => {
     formData.set("nom", "Doe");
     formData.set("prenom", "Jane");
     formData.set("type_compte", "eleve");
+    formData.set("accord", "on");
 
     await expect(signup({ error: null }, formData)).resolves.toMatchObject({
       error: null,
@@ -83,6 +84,7 @@ describe("auth server actions", () => {
     formData.set("nom", "Doe");
     formData.set("prenom", "Jane");
     formData.set("type_compte", "eleve");
+    formData.set("accord", "on");
 
     await signup({ error: null }, formData);
 
@@ -90,5 +92,15 @@ describe("auth server actions", () => {
       "https://grade-track-evolve.vercel.app/auth/callback?flow=email",
     );
     vi.unstubAllEnvs();
+  });
+
+  it("refuse un compte élève sans âge confirmé ni accord d'un parent", async () => {
+    const formData = new FormData();
+    for (const champ of ["email", "password", "nom", "prenom"]) formData.set(champ, "x");
+    formData.set("type_compte", "eleve");
+
+    await expect(signup({ error: null }, formData)).resolves.toEqual({
+      error: "Confirmez votre âge ou l’accord d’un parent.",
+    });
   });
 });

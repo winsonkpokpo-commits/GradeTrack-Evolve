@@ -16,6 +16,13 @@ vi.mock("@/lib/actions/auth", () => ({
 describe("SignupForm Google signup", () => {
   afterEach(cleanup);
 
+  it("demande de ne pas entrer de vraies données", () => {
+    render(<SignupForm />);
+
+    expect(screen.getByText("GradeTrack est un prototype")).toBeInTheDocument();
+    expect(screen.getByText(/N’entrez pas de vraies données/)).toBeInTheDocument();
+  });
+
   it("offers Google signup for students", () => {
     render(<SignupForm />);
 
@@ -52,5 +59,18 @@ describe("SignupForm Google signup", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Le service d’authentification est mal configuré.",
     );
+  });
+
+  it("demande l'âge ou l'accord d'un parent, aussi avec Google", () => {
+    render(<SignupForm />);
+    const accord = screen.getByRole("checkbox", { name: /au moins 16 ans, ou un parent/ });
+    const google = screen.getByRole("link", { name: "Créer un compte élève avec Google" });
+    expect(accord).toBeRequired();
+    expect(fireEvent.click(google)).toBe(false);
+    fireEvent.click(accord);
+    google.addEventListener("click", (event) => event.preventDefault());
+    const clic = vi.spyOn(HTMLInputElement.prototype, "reportValidity");
+    fireEvent.click(google);
+    expect(clic).toHaveReturnedWith(true);
   });
 });
