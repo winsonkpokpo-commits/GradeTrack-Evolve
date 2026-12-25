@@ -33,7 +33,9 @@ Démonstration, avec des données fictives. Aucune déclaration n'a été faite 
 | Cloudflare Workers AI | Eureka | Réseau mondial |
 | Google | Connexion, si la personne la choisit | Réseau mondial |
 
-Cloudflare reçoit le texte ou la photo d'un cours, les questions de l'élève et ses réponses aux exercices qu'il fait corriger, sans nom, e-mail ni note ajoutés par GradeTrack. Pour adapter les fiches et les quiz, il reçoit aussi un niveau de travail (bases, consolider, approfondir), déduit des notes et des quiz. Un élève peut quand même en écrire lui-même dans son cours ou sa question. [Engagement de Cloudflare sur ces contenus](https://developers.cloudflare.com/workers-ai/platform/privacy/).
+Vikidia, Wikipédia, Wikiversité et Wikilivres ne sont pas des sous-traitants : le serveur leur envoie seulement les mots cherchés ou le titre d’un article, sans rien sur l’élève. Les images d’un article et les sites ouverts dans un cadre sont chargés par l’appareil de l’élève : ces sites voient donc son adresse IP, comme dans un nouvel onglet.
+
+Cloudflare reçoit le texte ou la photo d'un cours, les questions de l'élève et ses réponses aux exercices qu'il fait corriger, sans nom, e-mail ni note ajoutés par GradeTrack. Pour une recherche, il reçoit les mots cherchés et la classe. Pour adapter les fiches et les quiz, il reçoit aussi un niveau de travail (bases, consolider, approfondir), déduit des notes et des quiz. Un élève peut quand même en écrire lui-même dans son cours ou sa question. [Engagement de Cloudflare sur ces contenus](https://developers.cloudflare.com/workers-ai/platform/privacy/).
 
 ## Mesures en place
 

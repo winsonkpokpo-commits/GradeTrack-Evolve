@@ -187,13 +187,27 @@ export function CommandPalette({ role }: { role: UserRole }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items;
-    return items.filter(
+    const pages = items.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.keywords.toLowerCase().includes(q),
     );
-  }, [items, query]);
+    if (role !== "eleve" || q.length < 2) return pages;
+    const texte = query.trim().slice(0, 100);
+    return [
+      ...pages,
+      {
+        id: "recherche-partout",
+        label: t("Chercher « {0} »", texte),
+        description: t("Dans vos cours et les ressources"),
+        href: `/dashboard/ressources?${new URLSearchParams({ q: texte })}`,
+        section: t("Navigation"),
+        keywords: "",
+        icon: Search,
+      },
+    ];
+  }, [items, query, role, t]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -273,7 +287,7 @@ export function CommandPalette({ role }: { role: UserRole }) {
                     navigateTo(filtered[selectedIndex].href);
                   }
                 }}
-                placeholder={t("Aller à une page ou fonctionnalité…")}
+                placeholder={role === "eleve" ? t("Une page, un cours, un thème…") : t("Aller à une page ou fonctionnalité…")}
                 className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
               />
               <button

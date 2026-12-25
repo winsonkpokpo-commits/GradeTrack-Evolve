@@ -16,7 +16,7 @@
 |---|---|---|---|
 | 1 | Niveau de travail, fiches et quiz adaptés | Élève | Fait |
 | 2 | Vrais exercices avec indices et corrigé | Élève | Fait |
-| 3 | Ressources par chapitre et moteur de recherche | Élève | À faire |
+| 3 | Ressources par chapitre et moteur de recherche | Élève | Fait |
 | 4 | Planning intelligent | Élève | À faire |
 | 5 | Exercices en trois niveaux et rattrapage | Enseignant | À faire |
 | 6 | Bilans en mots simples | Parent, direction | À faire |
@@ -65,6 +65,9 @@ La première règle qui correspond s’applique, pour chaque carnet :
 - Jamais deux matières scientifiques de suite : une matière plus légère entre les deux. L’élève peut passer outre.
 - Séances sautées : semaine suivante allégée. Séances toutes faites : proposition d’en ajouter.
 - Chaque séance mène à quelque chose de précis : fiches, exercice ou ressource.
+- Dates importantes : l’élève note un examen (« examen blanc, 15 janvier ») et voit le décompte (« dans 21 jours »). Rappel qui se rapproche : 7 jours, 3 jours, demain.
+- Le planning part de la date du jour et de ces examens : plus l’examen approche, plus sa matière revient.
+- Une séance ou un devoir dont la date est passée est signalé, avec une nouvelle date proposée.
 
 **Terminé quand** : les trois rythmes donnent trois semaines différentes et la règle des matières est testée.
 

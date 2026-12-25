@@ -8,8 +8,7 @@ import { styleMatiere } from "@/components/school/pastille-matiere";
 import { boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
 import { ajouterLien, creerCarnet, fetchCarnet, fetchCarnets, type Carnet } from "@/lib/api/carnets";
 import { fetchMatieres, type MatiereOption } from "@/lib/api/notes";
-import type { Ressource } from "@/lib/api/ressources";
-import { carnetsPour, codeDeMatiere, lienDeRessource, memeAdresse } from "@/lib/ressources/carnet";
+import { carnetsPour, codeDeMatiere, lienDeRessource, memeAdresse, type RessourceARanger } from "@/lib/ressources/carnet";
 import { LIBELLES_MATIERES } from "@/lib/ressources/referentiel";
 import { useT } from "@/lib/langue/contexte";
 import type { Traducteur } from "@/lib/langue/traduire";
@@ -19,7 +18,7 @@ const rangee =
   "flex min-h-14 w-full items-center gap-3 rounded-2xl p-2 pr-4 text-left font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60";
 
 /** Choix du carnet qui reçoit une ressource. Monté à l'ouverture, retiré par `onFermer`. */
-export function AjouterAuCarnet({ ressource, onFermer }: { ressource: Ressource; onFermer: () => void }) {
+export function AjouterAuCarnet({ ressource, onFermer }: { ressource: RessourceARanger; onFermer: () => void }) {
   const t = useT();
   const dialogue = useRef<HTMLDialogElement>(null);
   const [carnets, setCarnets] = useState<Carnet[] | null>(null);

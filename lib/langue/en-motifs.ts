@@ -342,4 +342,12 @@ export const MOTIFS_EN: Dictionnaire = {
   "La création d’établissement a renvoyé un résultat inattendu.": "The school could not be created. Try again.",
   "La demande d’accès admin a renvoyé un identifiant inattendu.": "The access request could not be sent. Try again.",
   "La demande d’accès admin a renvoyé un identifiant invalide.": "The access request could not be sent. Try again.",
+  "Eureka cherche seulement pour vos cours. Donnez un thème à étudier.": "Eureka only searches for your lessons. Give a topic to study.",
+  "Eureka n'a pas compris la demande. Essayez avec d'autres mots.": "Eureka did not understand the request. Try other words.",
+  "Eureka n'a pas pu trier les pages. Réessayez dans un instant.": "Eureka could not sort the pages. Try again in a moment.",
+  "La recherche avec Eureka n'est pas encore activée sur ce serveur.": "Search with Eureka is not enabled on this server yet.",
+  "Cette page ne répond pas. Ouvrez-la dans un nouvel onglet.": "This page is not responding. Open it in a new tab.",
+  "Cette page n'a pas de texte à lire ici. Ouvrez-la dans un nouvel onglet.": "This page has no text to read here. Open it in a new tab.",
+  "Cette page ne se lit pas ici. Ouvrez-la dans un nouvel onglet.": "This page cannot be read here. Open it in a new tab.",
+  "La recherche a renvoyé un résultat inattendu.": "The search returned an unexpected result.",
 };

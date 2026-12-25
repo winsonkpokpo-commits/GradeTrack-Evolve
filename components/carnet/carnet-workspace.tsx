@@ -16,6 +16,8 @@ import { NiveauCarnet } from "@/components/carnet/niveau-carnet";
 import { PdfDeSource } from "@/components/carnet/lecteur-pdf";
 import { RessourcesDuCarnet } from "@/components/carnet/ressources-du-carnet";
 import { PhotosCours, photosPretes, texteDesPages, usePhotosCours } from "@/components/carnet/photos-cours";
+import { LienLisible } from "@/components/ui/lecteur-lien";
+import { modeLecture } from "@/lib/ressources/lecture";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchCartes, fetchGuides, genererCarte, genererDepuisSource, genererGuide, type CarteMentale, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
@@ -284,7 +286,12 @@ function compter(t: Traducteur, { nb_fiches, nb_questions }: { nb_fiches: number
   return t("{0} fiche{1} et {2} question{3}", nb_fiches, nb_fiches > 1 ? "s" : "", nb_questions, nb_questions > 1 ? "s" : "");
 }
 
-export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
+export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
+  carnetId: string;
+  /** Ouverts à l'arrivée depuis un résultat de recherche. */
+  sourceDepart?: string;
+  passageDepart?: string;
+}) {
   const t = useT();
   const router = useRouter();
   const [carnet, setCarnet] = useState<CarnetDetail | null>(null);
@@ -408,13 +415,15 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
       setCarnet(detail);
       setGuides(prets);
       setCartes(dessinees);
-      if (prets.length > 0) setOnglet("essentiel");
+      if (sourceDepart && detail.sources.some((source) => source.id === sourceDepart)) {
+        setLecture({ source: await fetchSource(carnetId, sourceDepart), passageId: passageDepart ?? null });
+      } else if (prets.length > 0) setOnglet("essentiel");
     } catch (cause) {
       setErreur(messageErreur(t, cause));
     } finally {
       setChargement(false);
     }
-  }, [carnetId, t]);
+  }, [carnetId, passageDepart, sourceDepart, t]);
 
   useEffect(() => {
     void charger();
@@ -646,6 +655,7 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
             actualisation={actualisationQuiz}
             carnetId={carnetId}
             entrainement={entrainement}
+            sujet={carnet.titre}
             onCitation={(citation) => {
               changerOnglet("sources");
               void ouvrir(citation.source_id, citation.passage_id);
@@ -805,18 +815,22 @@ export function CarnetWorkspace({ carnetId }: { carnetId: string }) {
                   {t(LIBELLES_TYPE[lecture.source.type])}</p>
                 <h2 className="text-2xl font-bold">{lecture.source.titre}</h2>
                 {lecture.source.url ? (
-                  <a
-                    className={`mt-2 ${petitAction}`}
-                    href={lecture.source.url}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    {t("Ouvrir le lien")}
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
+                  <LienLisible className={`mt-2 ${petitAction}`} titre={lecture.source.titre} url={lecture.source.url}>
+                    {modeLecture(lecture.source.url) ? t("Lire la page ici") : t("Ouvrir le lien")}
+                    {modeLecture(lecture.source.url) ? (
+                      <BookOpenText className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </LienLisible>
                 ) : null}
                 {lecture.source.type === "pdf" ? (
-                  <PdfDeSource key={lecture.source.id} sourceId={lecture.source.id} titre={lecture.source.titre} />
+                  <PdfDeSource
+                    key={lecture.source.id}
+                    sourceId={lecture.source.id}
+                    textes={lecture.source.passages.map((passage) => passage.texte)}
+                    titre={lecture.source.titre}
+                  />
                 ) : null}
                 {lecture.source.passages.length > 0 ? (
                   <button

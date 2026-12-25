@@ -3,15 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BookmarkPlus,
+  BookOpenText,
   ExternalLink,
-  Search,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
 
 import { AjouterAuCarnet } from "@/components/carnet/ajouter-au-carnet";
+import { RechercheGlobale } from "@/components/dashboard/recherche-globale";
 import { ApercuLien, Miniature } from "@/components/ui/apercu-lien";
-import { boutonAction, boutonClair, boutonErreur } from "@/components/ui/boutons";
+import { boutonAction, boutonErreur, boutonPrincipal } from "@/components/ui/boutons";
+import { LienLisible } from "@/components/ui/lecteur-lien";
+import { modeLecture } from "@/lib/ressources/lecture";
 import {
   enregistrerFeedbackRessource,
   fetchRessources,
@@ -56,16 +59,13 @@ function messageErreur(t: Traducteur, erreur: unknown): string {
     : t("Une erreur inattendue est survenue.");
 }
 
-export function RessourcesPanel() {
+export function RessourcesPanel({ recherche = "" }: { recherche?: string }) {
   const t = useT();
   const [ressources, setRessources] = useState<Ressource[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [envoiId, setEnvoiId] = useState<string | null>(null);
-  const [rechercheSaisie, setRechercheSaisie] = useState("");
-  const [tagSaisi, setTagSaisi] = useState("");
-  const [recherche, setRecherche] = useState("");
   const [tag, setTag] = useState("");
   const [matiereSaisie, setMatiereSaisie] = useState("");
   const [niveauSaisi, setNiveauSaisi] = useState("");
@@ -122,21 +122,12 @@ export function RessourcesPanel() {
   );
 
   const ressourcesFiltrees = useMemo(() => {
-    const terme = normaliser(recherche.trim());
     return ressources.filter((ressource) => {
       const correspondAuTag =
         !tag ||
         ressource.tags.some(
           (tagRessource) => normaliser(tagRessource) === normaliser(tag),
         );
-      const texte = normaliser(
-        [
-          ressource.titre,
-          ressource.categorie ?? "",
-          ressource.description ?? "",
-          ...ressource.tags,
-        ].join(" "),
-      );
       const correspondALaMatiere =
         !matiere ||
         ressource.matieres.length === 0 ||
@@ -148,11 +139,10 @@ export function RessourcesPanel() {
       return (
         correspondAuTag &&
         correspondALaMatiere &&
-        correspondAuNiveau &&
-        (!terme || texte.includes(terme))
+        correspondAuNiveau
       );
     });
-  }, [matiere, niveau, recherche, ressources, tag]);
+  }, [matiere, niveau, ressources, tag]);
 
   async function envoyerFeedback(ressource: Ressource, utile: boolean) {
     setErreur(null);
@@ -177,6 +167,7 @@ export function RessourcesPanel() {
 
   return (
     <div className="space-y-6">
+      <RechercheGlobale depart={recherche} />
       {erreur ? (
         <div
           className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
@@ -256,9 +247,9 @@ export function RessourcesPanel() {
       ) : null}
 
       <div
-        role="search"
+        role="group"
         aria-labelledby="titre-recherche-ressources"
-        className="rounded-3xl bg-indigo-900 p-5 text-white sm:p-7"
+        className="rounded-3xl bg-indigo-50 p-5 sm:p-7"
       >
         <div className="mb-4 flex items-center gap-2.5">
           <div>
@@ -266,42 +257,22 @@ export function RessourcesPanel() {
               className="text-2xl font-bold"
               id="titre-recherche-ressources"
             >
-              {t("Trouver une ressource")}
+              {t("Tous les sites")}
             </h2>
-            
           </div>
         </div>
 
         <form
           action="/dashboard/ressources"
           aria-labelledby="titre-recherche-ressources"
-          className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_11rem_11rem_auto]"
+          className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]"
           method="get"
           onSubmit={(event) => {
             event.preventDefault();
-            setRecherche(rechercheSaisie);
-            setTag(tagSaisi);
             setMatiere(matiereSaisie);
             setNiveau(niveauSaisi);
           }}
         >
-          <label className="grid gap-1.5 text-sm font-semibold">
-            <span>{t("Mot-clé")}</span>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"
-                aria-hidden="true"
-              />
-              <input
-                className="min-h-11 w-full rounded-xl border border-slate-400 bg-white py-2 pl-9 pr-3 text-base font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-                name="q"
-                onChange={(event) => setRechercheSaisie(event.target.value)}
-                placeholder={t("Algèbre, méthodologie…")}
-                type="search"
-                value={rechercheSaisie}
-              />
-            </div>
-          </label>
           <label className="grid gap-1.5 text-sm font-semibold">
             <span>{t("Matière")}</span>
             <select
@@ -332,44 +303,27 @@ export function RessourcesPanel() {
               ))}
             </select>
           </label>
-          <label className="grid gap-1.5 text-sm font-semibold">
-            <span>{t("Thème")}</span>
-            <select
-              className="min-h-11 rounded-xl border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-              name="tag"
-              onChange={(event) => setTagSaisi(event.target.value)}
-              value={tagSaisi}
-            >
-              <option value="">{t("Tous les thèmes")}</option>
-              {tags.map((valeur) => (
-                <option key={valeur} value={valeur}>
-                  {valeur}
-                </option>
-              ))}
-            </select>
-          </label>
           <div className="flex items-end">
             <button
-              className={`${boutonClair} w-full`}
+              className={`${boutonPrincipal} w-full`}
               type="submit"
             >
-              {t("Rechercher")}
+              {t("Filtrer")}
             </button>
           </div>
         </form>
 
         {tags.length > 0 ? (
-          <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/20 pt-4">
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-indigo-200 pt-4">
             <button
               type="button"
               onClick={() => {
-                setTagSaisi("");
                 setTag("");
               }}
-              className={`min-h-9 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
+              className={`min-h-9 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 ${
                 tag === ""
-                  ? "bg-white text-indigo-900"
-                  : "bg-indigo-700 text-white hover:bg-indigo-600"
+                  ? "bg-indigo-900 text-white"
+                  : "bg-white text-indigo-900 hover:bg-sauge"
               }`}
             >
               {t("Tout afficher")}
@@ -379,13 +333,12 @@ export function RessourcesPanel() {
                 key={valeur}
                 type="button"
                 onClick={() => {
-                  setTagSaisi(valeur);
                   setTag(valeur);
                 }}
-                className={`min-h-9 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
+                className={`min-h-9 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 ${
                   normaliser(tag) === normaliser(valeur)
-                    ? "bg-white text-indigo-900"
-                    : "bg-indigo-700 text-white hover:bg-indigo-600"
+                    ? "bg-indigo-900 text-white"
+                    : "bg-white text-indigo-900 hover:bg-sauge"
                 }`}
               >
                 {valeur}
@@ -438,20 +391,22 @@ export function RessourcesPanel() {
                 />
                 <div className="flex-1 p-4">
                   <p className="flex items-center gap-1.5 text-sm text-slate-700">
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {modeLecture(ressource.url) ? (
+                      <BookOpenText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    )}
                     <span className="truncate">{siteDe(ressource.url)}</span>
                   </p>
                   <h3 className="mt-1 text-lg font-bold">
                     {/* Le lien couvre l'image et le texte : toute la carte s'ouvre. */}
-                    <a
+                    <LienLisible
                       className="after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-indigo-600 group-hover:text-indigo-700"
-                      href={ressource.url}
-                      rel="noopener noreferrer"
-                      target="_blank"
+                      titre={ressource.titre}
+                      url={ressource.url}
                     >
                       {ressource.titre}
-                      <span className="sr-only">{" "}{t("(nouvel onglet)")}</span>
-                    </a>
+                    </LienLisible>
                   </h3>
                   {ressource.description ? (
                     <p className="mt-1.5 text-sm leading-6 text-slate-700">

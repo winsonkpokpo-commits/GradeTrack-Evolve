@@ -4,9 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { BookOpenText, FolderOpen, X, ZoomIn, ZoomOut } from "lucide-react";
 
-import { boutonNuit, boutonPrincipal } from "@/components/ui/boutons";
+import { boutonNeutre, boutonNuit, boutonPrincipal } from "@/components/ui/boutons";
 import { garderPdf, lirePdf } from "@/lib/documents/appareil";
-import { chargerPdf } from "@/lib/documents/pdf";
+import { chargerPdf, ressembleAuCours } from "@/lib/documents/pdf";
 import { useT } from "@/lib/langue/contexte";
 
 const ZOOMS = [1, 1.5, 2, 3];
@@ -193,12 +193,16 @@ function LecteurPdf({ fichier, titre, onFermer }: { fichier: Blob; titre: string
 }
 
 /** Lire le PDF d'une source, ou le rouvrir depuis le téléphone s'il n'est pas sur cet appareil. */
-export function PdfDeSource({ sourceId, titre }: { sourceId: string; titre: string }) {
+export function PdfDeSource({ sourceId, titre, textes }: { sourceId: string; titre: string; textes: string[] }) {
   const t = useT();
   // undefined : pas encore cherché.
   const [fichier, setFichier] = useState<Blob | null | undefined>(undefined);
   const [ouvert, setOuvert] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [verification, setVerification] = useState(false);
+  // Choisi, mais son texte n'est pas celui du cours : l'élève décide.
+  const [douteux, setDouteux] = useState<File | null>(null);
   const choix = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -209,43 +213,79 @@ export function PdfDeSource({ sourceId, titre }: { sourceId: string; titre: stri
     };
   }, [sourceId]);
 
-  async function choisir(event: React.ChangeEvent<HTMLInputElement>) {
-    const choisi = event.target.files?.[0];
-    event.target.value = "";
-    if (!choisi) return;
+  async function garder(choisi: File) {
+    setDouteux(null);
     setFichier(choisi);
     setOuvert(true);
-    setMessage(null);
     await garderPdf(sourceId, choisi).catch(() =>
       setMessage(t("Cet appareil n’a pas pu garder le PDF : il faudra le choisir de nouveau la prochaine fois.")),
     );
   }
 
+  async function choisir(event: React.ChangeEvent<HTMLInputElement>) {
+    const choisi = event.target.files?.[0];
+    event.target.value = "";
+    if (!choisi) return;
+    setMessage(null);
+    setErreur(null);
+    setDouteux(null);
+    setVerification(true);
+    try {
+      // Vérifié avant d'être gardé : un mauvais fichier ne remplace jamais le bon.
+      if ((await ressembleAuCours(choisi, textes)) === false) setDouteux(choisi);
+      else await garder(choisi);
+    } catch {
+      setErreur(t("Ce PDF ne s’ouvre pas : il est peut-être abîmé ou protégé par un mot de passe."));
+    } finally {
+      setVerification(false);
+    }
+  }
+
   if (fichier === undefined) return null;
+  const ouvrirChoix = () => choix.current?.click();
   return (
     <div className="mt-3 text-base">
-      {fichier ? (
-        <button className={boutonPrincipal} onClick={() => setOuvert(true)} type="button">
-          <BookOpenText aria-hidden="true" className="h-4 w-4" />
-          {t("Lire le PDF")}
-        </button>
+      {fichier ? null : <p>{t("Le PDF n’est pas sur cet appareil. Choisissez le fichier pour le lire ici.")}</p>}
+      {douteux ? (
+        <div className="mt-2 rounded-2xl bg-sable p-4" role="alert">
+          <p className="break-words font-semibold">{t("« {0} » ne ressemble pas à ce cours.", douteux.name)}</p>
+          <p className="mt-1 text-sm">{t("Vous avez peut-être pris un autre fichier.")}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button className={boutonPrincipal} onClick={ouvrirChoix} type="button">
+              <FolderOpen aria-hidden="true" className="h-4 w-4" />
+              {t("Choisir un autre fichier")}
+            </button>
+            <button className={boutonNeutre} onClick={() => void garder(douteux)} type="button">
+              {t("Garder celui-ci")}
+            </button>
+          </div>
+        </div>
       ) : (
-        <>
-          <p>{t("Le PDF n’est pas sur cet appareil. Choisissez le fichier pour le lire ici.")}</p>
-          <button className={`mt-2 ${boutonPrincipal}`} onClick={() => choix.current?.click()} type="button">
+        <div className="mt-2 flex flex-wrap gap-2">
+          {fichier ? (
+            <button className={boutonPrincipal} onClick={() => setOuvert(true)} type="button">
+              <BookOpenText aria-hidden="true" className="h-4 w-4" />
+              {t("Lire le PDF")}
+            </button>
+          ) : null}
+          <button className={fichier ? boutonNeutre : boutonPrincipal} disabled={verification} onClick={ouvrirChoix} type="button">
             <FolderOpen aria-hidden="true" className="h-4 w-4" />
-            {t("Choisir le PDF")}
+            {verification ? t("Vérification du fichier…") : fichier ? t("Changer de fichier") : t("Choisir le PDF")}
           </button>
-          <input
-            accept="application/pdf,.pdf"
-            aria-label={t("PDF de {0}", titre)}
-            className="hidden"
-            onChange={(event) => void choisir(event)}
-            ref={choix}
-            type="file"
-          />
-        </>
+        </div>
       )}
+      <input
+        accept="application/pdf,.pdf"
+        aria-label={t("PDF de {0}", titre)}
+        className="hidden"
+        onChange={(event) => void choisir(event)}
+        ref={choix}
+        type="file"
+      />
+      {erreur ? (
+        <p className="mt-2 rounded-xl bg-red-50 p-3 text-sm text-red-900" role="alert">
+          {t(erreur)}</p>
+      ) : null}
       {message ? (
         <p className="mt-2 text-sm" role="status">
           {t(message)}</p>

@@ -80,6 +80,8 @@ export function PageConfidentialite({ langue }: { langue: Langue }) {
           <div className="max-w-prose space-y-3 text-pretty">
             <p>{t("Eureka reçoit le texte ou la photo du cours, vos questions, vos réponses aux exercices et, pour un planning validé, les matières, les durées et le travail à faire.")}</p>
             <p>{t("GradeTrack ne lui envoie jamais votre nom, votre adresse e-mail ni vos notes. Pour adapter les fiches et les quiz, elle reçoit seulement un niveau : bases, consolider ou approfondir. N’écrivez pas non plus d’informations privées dans vos questions ou vos cours.")}</p>
+            <p>{t("Quand vous cherchez plus loin, Eureka reçoit les mots cherchés et votre classe. Ces mots, sans rien sur vous, partent aussi vers Vikidia, Wikipédia, Wikiversité et Wikilivres.")}</p>
+            <p>{t("Quand vous ouvrez un site dans GradeTrack, ce site voit votre visite, comme dans un nouvel onglet.")}</p>
             <p>{t("Eureka ne décide de rien. Les moyennes, les rangs et les alertes viennent de calculs simples, et une personne de l’école prend les décisions.")}</p>
           </div>
         </Bloc>

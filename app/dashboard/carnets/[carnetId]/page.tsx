@@ -8,14 +8,16 @@ import { traducteurServeur } from "@/lib/langue/serveur";
 
 export default async function CarnetPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ carnetId: string }>;
+  searchParams: Promise<{ source?: string | string[]; passage?: string | string[] }>;
 }) {
   const t = await traducteurServeur();
   const user = await getSessionUser();
   if (!user) redirect("/login");
   if (user.role !== "eleve") redirect(getRoleHomePath(user.role));
-  const { carnetId } = await params;
+  const [{ carnetId }, { source, passage }] = await Promise.all([params, searchParams]);
 
   return (
     <WorkspaceShell
@@ -26,7 +28,11 @@ export default async function CarnetPage({
       userEmail={user.email}
       currentStudentPage="carnets"
     >
-      <CarnetWorkspace carnetId={carnetId} />
+      <CarnetWorkspace
+        carnetId={carnetId}
+        passageDepart={typeof passage === "string" ? passage : undefined}
+        sourceDepart={typeof source === "string" ? source : undefined}
+      />
     </WorkspaceShell>
   );
 }

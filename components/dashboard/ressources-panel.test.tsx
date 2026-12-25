@@ -22,6 +22,7 @@ vi.mock("@/lib/api/ressources", () => ({
   fetchSuggestionsRessources: vi.fn(),
 }));
 
+vi.mock("@/lib/api/recherche", () => ({ fetchThemes: vi.fn(() => Promise.resolve([])) }));
 vi.mock("@/lib/api/carnets", () => ({
   ajouterLien: vi.fn(),
   creerCarnet: vi.fn(),
@@ -90,7 +91,7 @@ describe("RessourcesPanel", () => {
     fireEvent.change(screen.getByLabelText("Niveau"), {
       target: { value: "Tle" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
 
     expect(await screen.findByRole("heading", { name: /^Sciences/ })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /^Mathématiques/ })).toBeNull();
@@ -101,7 +102,7 @@ describe("RessourcesPanel", () => {
     fireEvent.change(screen.getByLabelText("Niveau"), {
       target: { value: "3e" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
 
     expect(await screen.findByRole("heading", { name: /^Mathématiques/ })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /^Sciences/ })).toBeNull();
@@ -135,14 +136,11 @@ describe("RessourcesPanel", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("filtre le catalogue par thème après validation du formulaire", async () => {
+  it("filtre le catalogue par thème", async () => {
     render(<RessourcesPanel />);
 
     await screen.findByRole("heading", { name: /^Mathématiques/ });
-    fireEvent.change(screen.getByLabelText("Thème"), {
-      target: { value: "sciences" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+    fireEvent.click(screen.getByRole("button", { name: "sciences" }));
 
     expect(
       await screen.findByRole("heading", { name: /^Sciences/ }),

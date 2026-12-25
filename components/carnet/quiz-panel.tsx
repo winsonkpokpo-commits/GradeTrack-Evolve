@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Sparkles, Target, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Search, Sparkles, Target, Trash2, XCircle } from "lucide-react";
 
-import { petitDanger, petitNeutre } from "@/components/ui/boutons";
+import { boutonNeutre, petitDanger, petitNeutre } from "@/components/ui/boutons";
 import { ReponseCitee } from "@/components/carnet/reponse-citee";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
 import {
@@ -247,8 +248,10 @@ function SessionQuiz({
   onCitation,
   onEntrainement,
   onFichesCreees,
+  sujet,
 }: {
   carnetId: string;
+  sujet?: string;
   /** Questions d'un entraînement ciblé ; sinon tout le quiz du carnet. */
   questionsImposees?: QuestionQuiz[];
   titre?: string;
@@ -365,6 +368,12 @@ function SessionQuiz({
               <span className="mt-1 block font-normal">{texteFichesCreees(t, resultat.fiches_creees)}</span>
             ) : null}
           </p>
+          {sujet && ratees.length * 2 >= resultat.nb_questions ? (
+            <Link className={`mt-3 ${boutonNeutre}`} href={`/dashboard/ressources?${new URLSearchParams({ q: sujet.slice(0, 100) })}`}>
+              <Search aria-hidden="true" className="h-4 w-4" />
+              {t("Trouver une autre explication")}
+            </Link>
+          ) : null}
           {ratees.length > 0 && onEntrainement ? (
             <div className="mt-3">
               <button
@@ -509,6 +518,7 @@ export function QuizPanel({
   entrainement = null,
   onCitation,
   onFichesCreees,
+  sujet,
 }: {
   /** Change quand des questions ont été créées ailleurs (IA) : recharge la liste. */
   actualisation?: number;
@@ -517,6 +527,8 @@ export function QuizPanel({
   entrainement?: { cle: number; questions: QuestionQuiz[] } | null;
   onCitation?: (citation: Citation) => void;
   onFichesCreees?: () => void;
+  /** Titre du carnet : ce qu'on cherche après un quiz difficile. */
+  sujet?: string;
 }) {
   const t = useT();
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -572,6 +584,7 @@ export function QuizPanel({
           setSession({ cle: Date.now(), questions: nouvelles, titre: TITRE_ENTRAINEMENT })
         }
         onFichesCreees={onFichesCreees}
+        sujet={sujet}
         onFin={() => {
           setSession(null);
           void charger();
