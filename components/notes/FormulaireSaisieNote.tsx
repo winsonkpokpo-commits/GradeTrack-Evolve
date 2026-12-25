@@ -16,6 +16,8 @@ import {
   type TypeEvaluation,
 } from "@/lib/api/notes";
 import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
+import { ChoixCalendrier } from "@/components/notes/choix-calendrier";
+import { jourIso, periodeDe, periodesOffice } from "@/lib/notes/periodes";
 import { useT } from "@/lib/langue/contexte";
 import type { Traducteur } from "@/lib/langue/traduire";
 
@@ -23,6 +25,11 @@ const SUGGESTIONS_TYPES = ["devoir", "controle", "examen", "tp", "oral", "autre"
 
 const inputClass =
   "min-h-11 w-full rounded-xl border border-slate-400 bg-white px-3 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+
+/** Période du jour, choisie d'avance dans le menu. */
+function periodeDuJour(periodes: TrimestreOption[]): string {
+  return periodeDe({ trimestreId: null, dateEvaluation: jourIso() }, periodesOffice(periodes))?.id ?? "";
+}
 
 function badgeAppreciation(t: Traducteur, valeurStr: string): {
   label: string;
@@ -107,6 +114,7 @@ export function FormulaireSaisieNote() {
       ]);
       setMatieres(matieresChargees);
       setTrimestres(trimestresCharges);
+      setTrimestreId(periodeDuJour(trimestresCharges));
       setLiaisonScolaireActive(
         liaisons.some((liaison) => liaison.statut === "actif"),
       );
@@ -279,6 +287,7 @@ export function FormulaireSaisieNote() {
     );
   }
 
+  const calendrier = periodesOffice(trimestres)[0]?.calendrier;
   const appreciation = badgeAppreciation(t, valeur);
 
   return (
@@ -398,7 +407,7 @@ export function FormulaireSaisieNote() {
             htmlFor="note-trimestre"
             className="mb-1.5 block text-sm font-medium text-slate-700"
           >
-            {t("Trimestre")}{" "}
+            {t("Période")}{" "}
             <span className="font-normal text-slate-600">{t("(optionnel)")}</span>
           </label>
           <select
@@ -407,13 +416,24 @@ export function FormulaireSaisieNote() {
             onChange={(event) => setTrimestreId(event.target.value)}
             className={inputClass}
           >
-            <option value="">{t("Aucun trimestre")}</option>
+            <option value="">{t("Aucune période")}</option>
             {trimestres.map((trimestre) => (
               <option key={trimestre.id} value={trimestre.id}>
                 {t(trimestre.nom)}
               </option>
             ))}
           </select>
+          {calendrier ? (
+            <div className="mt-2">
+              <ChoixCalendrier
+                actuel={calendrier}
+                onChange={(periodes) => {
+                  setTrimestres(periodes);
+                  setTrimestreId(periodeDuJour(periodes));
+                }}
+              />
+            </div>
+          ) : null}
           <button
             type="button"
             aria-expanded={ajoutTrimestreOuvert}

@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProgressionDashboard } from "@/components/dashboard/progression-dashboard";
 
 const mocks = vi.hoisted(() => ({
+  choisirCalendrier: vi.fn(),
+  emettreMiseAJourNotes: vi.fn(),
   fetchMatieres: vi.fn(),
   fetchNotes: vi.fn(),
   fetchTrimestres: vi.fn(),
@@ -20,6 +22,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api/notes", () => ({
+  choisirCalendrier: mocks.choisirCalendrier,
+  emettreMiseAJourNotes: mocks.emettreMiseAJourNotes,
   fetchMatieres: mocks.fetchMatieres,
   fetchNotes: mocks.fetchNotes,
   fetchTrimestres: mocks.fetchTrimestres,
@@ -102,5 +106,42 @@ describe("ProgressionDashboard", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Maths" });
     expect(within(dialog).getByText("Très bon travail")).toBeInTheDocument();
+  });
+
+  it("suit les semestres, filtre d'un geste et laisse changer de découpage", async () => {
+    mocks.fetchTrimestres.mockResolvedValue([
+      { id: "t1", nom: "1er semestre", dateDebut: "2026-09-15", dateFin: "2027-01-31", calendrier: "semestre", rang: 1 },
+      { id: "t2", nom: "2e semestre", dateDebut: "2027-02-01", dateFin: "2027-06-30", calendrier: "semestre", rang: 2 },
+    ]);
+    mocks.choisirCalendrier.mockResolvedValue([]);
+    render(<ProgressionDashboard />);
+
+    // (16 + 2 × 12) / 3, et non la moyenne de toutes les notes (14,67).
+    expect(await screen.findByRole("img", { name: "Moyenne 13,33 sur 20, objectif 15 sur 20" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Période")).not.toBeInTheDocument();
+
+    const premier = screen.getByRole("button", { name: /1er semestre/ });
+    fireEvent.click(premier);
+    expect(premier).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("img", { name: "Moyenne 16 sur 20, objectif 15 sur 20" })).toBeInTheDocument();
+    fireEvent.click(premier);
+    expect(screen.getByRole("img", { name: "Moyenne 13,33 sur 20, objectif 15 sur 20" })).toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Semestres" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Trimestres" }));
+    await vi.waitFor(() => expect(mocks.emettreMiseAJourNotes).toHaveBeenCalled());
+    expect(mocks.choisirCalendrier).toHaveBeenCalledWith("trimestre");
+  });
+
+  it("explique un refus et garde le choix d'avant", async () => {
+    mocks.fetchTrimestres.mockResolvedValue([
+      { id: "t1", nom: "1er trimestre", dateDebut: "2026-09-15", dateFin: null, calendrier: "trimestre", rang: 1 },
+    ]);
+    mocks.choisirCalendrier.mockRejectedValue(new Error("Refus fictif"));
+    render(<ProgressionDashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: "Semestres" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Refus fictif");
+    expect(screen.getByRole("button", { name: "Trimestres" })).toHaveAttribute("aria-pressed", "true");
+    expect(mocks.emettreMiseAJourNotes).not.toHaveBeenCalled();
   });
 });

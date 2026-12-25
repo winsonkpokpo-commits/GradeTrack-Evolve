@@ -11,6 +11,7 @@
  */
 
 import { appelApi } from "@/lib/api/client";
+import type { Calendrier } from "@/lib/ecole/benin";
 
 // ---------------------------------------------------------------- Types publics
 
@@ -27,6 +28,9 @@ export type TrimestreOption = {
   nom: string;
   dateDebut: string | null;
   dateFin: string | null;
+  /** Rempli pour une période d'office de l'année en cours (élève sans école). */
+  calendrier?: Calendrier | null;
+  rang?: number | null;
 };
 
 /** Note telle qu'affichée dans l'interface. */
@@ -110,6 +114,8 @@ type TrimestreApi = {
   nom: string;
   date_debut: string | null;
   date_fin: string | null;
+  calendrier?: Calendrier | null;
+  rang?: number | null;
 };
 
 function versTrimestreOption(ligne: TrimestreApi): TrimestreOption {
@@ -118,12 +124,23 @@ function versTrimestreOption(ligne: TrimestreApi): TrimestreOption {
     nom: ligne.nom,
     dateDebut: ligne.date_debut,
     dateFin: ligne.date_fin,
+    calendrier: ligne.calendrier ?? null,
+    rang: ligne.rang ?? null,
   };
 }
 
 /** Charge les périodes accessibles à l'élève — GET /trimestres. */
 export async function fetchTrimestres(): Promise<TrimestreOption[]> {
   const lignes = await appelApi<TrimestreApi[]>("/trimestres");
+  return lignes.map(versTrimestreOption);
+}
+
+/** Passe aux trimestres ou aux semestres ; les notes suivent — PUT /trimestres/calendrier. */
+export async function choisirCalendrier(calendrier: Calendrier): Promise<TrimestreOption[]> {
+  const lignes = await appelApi<TrimestreApi[]>("/trimestres/calendrier", {
+    method: "PUT",
+    body: JSON.stringify({ calendrier }),
+  });
   return lignes.map(versTrimestreOption);
 }
 

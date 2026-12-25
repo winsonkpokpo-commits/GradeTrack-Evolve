@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { RotateCcw, TrendingDown, TrendingUp } from "lucide-react";
 
 import type { MatiereOption, NoteDetail } from "@/lib/api/notes";
+import { jourIso, moyennePonderee, type NoteCalculable } from "@/lib/notes/periodes";
 import { useT } from "@/lib/langue/contexte";
 import { parLocale } from "@/lib/langue/formats";
 
@@ -11,6 +12,10 @@ type WhatIfSimulatorProps = {
   matieres: MatiereOption[];
   notes: NoteDetail[];
   moyenneActuelle: number | null;
+  /** Même règle que la moyenne affichée. */
+  calculerGenerale?: (notes: NoteCalculable[]) => number | null;
+  /** Période affichée, où tombe la note imaginée ; sinon sa date décide. */
+  trimestreId?: string | null;
 };
 
 const nombreFr = parLocale((locale) => new Intl.NumberFormat(locale, {
@@ -18,19 +23,12 @@ const nombreFr = parLocale((locale) => new Intl.NumberFormat(locale, {
   maximumFractionDigits: 2,
 }));
 
-function calculerMoyenne(liste: { valeur: number; coefficient: number }[]): number | null {
-  const totalCoef = liste.reduce((acc, item) => acc + item.coefficient, 0);
-  if (totalCoef <= 0) return null;
-  return (
-    liste.reduce((acc, item) => acc + item.valeur * item.coefficient, 0) /
-    totalCoef
-  );
-}
-
 export function WhatIfSimulator({
   matieres,
   notes,
   moyenneActuelle,
+  calculerGenerale = moyennePonderee,
+  trimestreId = null,
 }: WhatIfSimulatorProps) {
   const t = useT();
   const [matiereId, setMatiereId] = useState<string>(matieres[0]?.id ?? "");
@@ -43,15 +41,17 @@ export function WhatIfSimulator({
 
   const simulation = useMemo(() => {
     const noteFictive = {
+      trimestreId,
+      dateEvaluation: jourIso(),
       valeur: Math.max(0, Math.min(20, Number.isFinite(noteSimulee) ? noteSimulee : 0)),
       coefficient: Math.max(0.5, Number.isFinite(coefSimule) ? coefSimule : 1),
     };
     const notesAvecSimulation = [...notes, noteFictive];
-    const nouvelleGenerale = calculerMoyenne(notesAvecSimulation);
+    const nouvelleGenerale = calculerGenerale(notesAvecSimulation);
 
     const notesMatiere = notes.filter((n) => n.matiereId === selectedMatiereId);
-    const moyenneMatiereAvant = calculerMoyenne(notesMatiere);
-    const moyenneMatiereApres = calculerMoyenne([...notesMatiere, noteFictive]);
+    const moyenneMatiereAvant = moyennePonderee(notesMatiere);
+    const moyenneMatiereApres = moyennePonderee([...notesMatiere, noteFictive]);
 
     const deltaGeneral =
       moyenneActuelle !== null && nouvelleGenerale !== null
@@ -64,7 +64,7 @@ export function WhatIfSimulator({
       moyenneMatiereApres,
       deltaGeneral,
     };
-  }, [coefSimule, moyenneActuelle, noteSimulee, notes, selectedMatiereId]);
+  }, [calculerGenerale, coefSimule, moyenneActuelle, noteSimulee, notes, selectedMatiereId, trimestreId]);
 
   const deltaPositif = (simulation.deltaGeneral ?? 0) >= 0;
 

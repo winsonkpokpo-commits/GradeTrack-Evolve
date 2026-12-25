@@ -1375,6 +1375,8 @@ export const EN: Dictionnaire = {
   "Moyennes officielles": "Official averages",
   "Année : (1er semestre + 2 × 2e semestre) / 3.": "Year: (semester 1 + 2 × semester 2) / 3.",
   "Année : moyenne des trois trimestres.": "Year: average of the three terms.",
+  "Aucune période": "No period",
+  "Moyenne par période": "Average by period",
   "Matière : (moyenne des interrogations + devoir + composition) / 3, ou / 4 avec deux devoirs. Seules les évaluations publiées comptent.": "Subject: (average of short tests + class test + term exam) / 3, or / 4 with two class tests. Only published assessments count.",
   "Période en cours": "Current term",
   "Calcul des moyennes…": "Calculating the averages…",

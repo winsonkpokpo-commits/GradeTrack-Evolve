@@ -6,9 +6,13 @@ classe restent gérées par l'établissement.
 from __future__ import annotations
 
 from datetime import date
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+Calendrier = Literal["trimestre", "semestre"]
 
 
 class TrimestreRead(BaseModel):
@@ -21,6 +25,17 @@ class TrimestreRead(BaseModel):
     nom: str
     date_debut: date | None = None
     date_fin: date | None = None
+    # Remplis seulement pour une période d'office de l'année en cours (élève sans école).
+    calendrier: Calendrier | None = None
+    rang: int | None = None
+
+
+class CalendrierChoix(BaseModel):
+    """Découpage de l'année choisi par un élève sans école."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    calendrier: Calendrier
 
 
 class TrimestreCreate(BaseModel):

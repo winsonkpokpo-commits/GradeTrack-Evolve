@@ -29,6 +29,15 @@ import { fetchLiaisonsScolaires } from "@/lib/api/ecole";
 import { getPlansEtude, getSeances, type Seance } from "@/lib/api/planification";
 import { WhatIfSimulator } from "@/components/dashboard/what-if-simulator";
 import { FormulaireSaisieNote } from "@/components/notes/FormulaireSaisieNote";
+import { ChoixCalendrier } from "@/components/notes/choix-calendrier";
+import {
+  moyenneAnnee,
+  moyennePonderee,
+  moyennesParPeriode,
+  notesDeLaPeriode,
+  periodesOffice,
+  type NoteCalculable,
+} from "@/lib/notes/periodes";
 import { useT } from "@/lib/langue/contexte";
 import { parLocale } from "@/lib/langue/formats";
 
@@ -39,18 +48,6 @@ type DashboardData = {
   liaisonActive: boolean;
   prochaineSeance: Seance | null;
 };
-
-function moyennePonderee(notes: NoteDetail[]): number | null {
-  const coefficientTotal = notes.reduce(
-    (total, note) => total + note.coefficient,
-    0,
-  );
-  if (coefficientTotal <= 0) return null;
-  return (
-    notes.reduce((total, note) => total + note.valeur * note.coefficient, 0) /
-    coefficientTotal
-  );
-}
 
 const nombreFr = parLocale((locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }));
 const dateFr = parLocale((locale) => new Intl.DateTimeFormat(locale, {
@@ -71,7 +68,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
   const t = useT();
   const [data, setData] = useState<DashboardData | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [trimestreFiltre, setTrimestreFiltre] = useState<string>("");
+  const [periodeChoisie, setTrimestreFiltre] = useState<string>("");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   // Le dessin suit la largeur réelle : mêmes traits et mêmes chiffres sur téléphone et ordinateur.
   const [largeur, setLargeur] = useState(600);
@@ -163,11 +160,15 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
     };
   }, [chargerTout, t]);
 
+  const office = useMemo(() => periodesOffice(data?.trimestres ?? []), [data?.trimestres]);
+  // Changer de découpage fait disparaître la période choisie : on revient à l'année.
+  const trimestreFiltre = data?.trimestres.some((p) => p.id === periodeChoisie) ? periodeChoisie : "";
+
   const notesFiltrees = useMemo(() => {
     if (!data) return [];
     if (!trimestreFiltre) return data.notes;
-    return data.notes.filter((n) => n.trimestreId === trimestreFiltre);
-  }, [data, trimestreFiltre]);
+    return notesDeLaPeriode(data.notes, trimestreFiltre, office);
+  }, [data, office, trimestreFiltre]);
 
   const progression = useMemo(() => {
     return [...notesFiltrees].sort((a, b) =>
@@ -197,10 +198,11 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
       .sort((a, b) => (b.moyenne ?? 0) - (a.moyenne ?? 0));
   }, [data, notesFiltrees]);
 
-  const moyenneGenerale = useMemo(
-    () => moyennePonderee(notesFiltrees),
-    [notesFiltrees],
+  const calculerGenerale = useCallback(
+    (notes: NoteCalculable[]) => (trimestreFiltre ? moyennePonderee(notes) : moyenneAnnee(notes, office)),
+    [office, trimestreFiltre],
   );
+  const moyenneGenerale = useMemo(() => calculerGenerale(notesFiltrees), [calculerGenerale, notesFiltrees]);
 
   const tendanceDelta = useMemo(() => {
     if (progression.length < 4) return null;
@@ -286,6 +288,12 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
     );
   }
 
+  const calendrier = office[0]?.calendrier;
+  const choisirPeriode = (id: string) => {
+    setTrimestreFiltre(id);
+    setHoveredIndex(null);
+  };
+
   const hauteurDe = (valeur: number) => 256 - (Math.max(0, Math.min(20, valeur)) / 20) * 240;
 
   const chartPoints = progression.map((note, index) => {
@@ -318,16 +326,15 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
         <h2 id="ma-moyenne" className="text-2xl font-bold">
           {t("Ma moyenne")}
         </h2>
+        {calendrier ? <ChoixCalendrier actuel={calendrier} sombre /> : null}
+        {data.trimestres.length > office.length || !calendrier ? (<>
         <label htmlFor="dashboard-trimestre" className="sr-only">
           {t("Période")}
         </label>
         <select
           id="dashboard-trimestre"
           value={trimestreFiltre}
-          onChange={(e) => {
-            setTrimestreFiltre(e.target.value);
-            setHoveredIndex(null);
-          }}
+          onChange={(e) => choisirPeriode(e.target.value)}
           className="min-h-11 max-w-full rounded-xl border border-indigo-400 bg-indigo-800 px-3 text-sm font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
         >
           <option value="">{t("Toute l’année")}</option>
@@ -337,6 +344,7 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
             </option>
           ))}
         </select>
+        </>) : null}
       </div>
 
       {moyenneGenerale === null ? (
@@ -356,6 +364,35 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
           )}
           {t("{0} de {1}", tendanceDelta > 0 ? t("En hausse") : t("En baisse"), nombreFr(t).format(Math.abs(tendanceDelta)))}
         </p>
+      ) : null}
+
+      {calendrier ? (
+        <div className="mt-5">
+          <div role="group" aria-label={t("Moyenne par période")} className={`grid gap-2 ${office.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+            {moyennesParPeriode(data.notes, office).map(({ periode, moyenne }) => {
+              const actif = periode.id === trimestreFiltre;
+              return (
+                <button
+                  key={periode.id}
+                  type="button"
+                  aria-pressed={actif}
+                  onClick={() => choisirPeriode(actif ? "" : periode.id)}
+                  className={`min-h-11 rounded-2xl p-2.5 text-left leading-tight sm:p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${actif ? "bg-white text-indigo-900" : "bg-indigo-800 text-white hover:bg-indigo-700"}`}
+                >
+                  <span className="block text-sm font-medium">{t(periode.nom)}</span>
+                  <span className="block font-titre text-2xl font-bold tabular-nums">
+                    {moyenne === null ? <span className="block pt-1 font-sans text-sm font-medium leading-tight">{t("Aucune note")}</span> : nombreFr(t).format(moyenne)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-sm text-indigo-100">
+            {calendrier === "semestre"
+              ? t("Année : (1er semestre + 2 × 2e semestre) / 3.")
+              : t("Année : moyenne des trois trimestres.")}
+          </p>
+        </div>
       ) : null}
 
       <div className="mt-auto pt-6">
@@ -558,6 +595,8 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
           matieres={data.matieres}
           notes={notesFiltrees}
           moyenneActuelle={moyenneGenerale}
+          calculerGenerale={calculerGenerale}
+          trimestreId={trimestreFiltre || null}
         />
       </div>
     </>,

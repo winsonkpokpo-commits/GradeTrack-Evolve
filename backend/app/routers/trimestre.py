@@ -1,15 +1,72 @@
 """Router des périodes de classe et périodes personnelles de l'élève."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
 from fastapi import APIRouter, HTTPException
 
 from app.dependencies.auth import CurrentUserId, DataClient
-from app.schemas.trimestre import TrimestreCreate, TrimestreRead
+from app.schemas.trimestre import CalendrierChoix, TrimestreCreate, TrimestreRead
 from app.services.eleve import get_profil_eleve
+from app.services.rpc_ecole import appeler
 
 router = APIRouter(prefix="/trimestres", tags=["trimestres"])
 
-_TRIMESTRE_COLUMNS = "id,classe_id,eleve_id,nom,date_debut,date_fin"
+_TRIMESTRE_COLUMNS = "id,classe_id,eleve_id,nom,date_debut,date_fin,calendrier,annee,rang"
+
+_REFUS_CALENDRIER = {
+    "eleve_requis": "Ce choix est réservé à l’élève.",
+    "calendrier_invalide": "Choisissez trimestres ou semestres.",
+    "ecole_active": "Votre établissement choisit déjà entre trimestres et semestres.",
+}
+
+
+def _annee_en_cours() -> str:
+    """Année scolaire du jour : elle commence en août, comme dans la base."""
+    jour = datetime.now(timezone(timedelta(hours=1)))
+    debut = jour.year if jour.month >= 8 else jour.year - 1
+    return f"{debut}-{debut + 1}"
+
+
+def _periodes_eleve(client: DataClient, eleve_id: str, sans_ecole: bool) -> list[dict[str, Any]]:
+    """Périodes de l'élève : celles créées à la main, et celles d'office qui lui servent.
+
+    Sans école, les périodes de l'année sont préparées au premier passage. Une ancienne
+    période d'office ne reste visible, avec son année, que si une note l'utilise.
+    """
+
+    def lire() -> list[dict[str, Any]]:
+        return client.select_many(
+            "trimestre", columns=_TRIMESTRE_COLUMNS, filters={"eleve_id": eleve_id}
+        )
+
+    lignes = lire()
+    en_cours: tuple[str, str] | None = None
+    if sans_ecole:
+        eleve = client.select_one("eleve", columns="calendrier", filters={"id": eleve_id})
+        calendrier = str((eleve or {}).get("calendrier") or "trimestre")
+        en_cours = (_annee_en_cours(), calendrier)
+        if not any((p.get("annee"), p.get("calendrier")) == en_cours for p in lignes):
+            appeler(client, "choisir_calendrier", {"p_calendrier": None}, _REFUS_CALENDRIER)
+            lignes = lire()
+
+    gardees = []
+    anciennes = []
+    for ligne in lignes:
+        if not ligne.get("calendrier") or (ligne["annee"], ligne["calendrier"]) == en_cours:
+            gardees.append(ligne)
+        else:
+            anciennes.append(ligne)
+    if anciennes:
+        notes = client.select_many("note", columns="trimestre_id", filters={"eleve_id": eleve_id})
+        utilisees = {str(n["trimestre_id"]) for n in notes if n.get("trimestre_id")}
+        gardees.extend(
+            ligne | {"nom": f"{ligne['nom']} {ligne['annee']}", "calendrier": None, "rang": None}
+            for ligne in anciennes
+            if str(ligne["id"]) in utilisees
+        )
+    return gardees
 
 
 @router.get(
@@ -56,10 +113,8 @@ def list_trimestres(
             )
         )
     lignes.extend(
-        client.select_many(
-            "trimestre",
-            columns=_TRIMESTRE_COLUMNS,
-            filters={"eleve_id": str(eleve["id"])},
+        _periodes_eleve(
+            client, str(eleve["id"]), sans_ecole=not liaisons_actives and not classe_ids
         )
     )
     lignes.sort(
@@ -70,6 +125,21 @@ def list_trimestres(
         )
     )
     return [TrimestreRead.model_validate(ligne) for ligne in lignes]
+
+
+@router.put(
+    "/calendrier",
+    response_model=list[TrimestreRead],
+    summary="Choisir trimestres ou semestres",
+)
+def choisir_calendrier(
+    donnees: CalendrierChoix,
+    client: DataClient,
+    current_user_id: CurrentUserId,
+) -> list[TrimestreRead]:
+    """Change le découpage de l'année d'un élève sans école et reclasse ses notes."""
+    appeler(client, "choisir_calendrier", {"p_calendrier": donnees.calendrier}, _REFUS_CALENDRIER)
+    return list_trimestres(client, current_user_id)
 
 
 @router.post(
@@ -86,15 +156,12 @@ def create_trimestre(
     """Crée une période privée appartenant à l'élève connecté."""
     eleve = get_profil_eleve(client, current_user_id)
     nom_normalise = donnees.nom.casefold()
-    existantes = client.select_many(
-        "trimestre",
-        columns="nom",
-        filters={"eleve_id": str(eleve["id"])},
-    )
-    if any(
-        str(ligne["nom"]).strip().casefold() == nom_normalise
-        for ligne in existantes
-    ):
+    existantes = [
+        periode
+        for periode in list_trimestres(client, current_user_id)
+        if periode.classe_id is None
+    ]
+    if any(periode.nom.strip().casefold() == nom_normalise for periode in existantes):
         raise HTTPException(status_code=409, detail="Cette période existe déjà.")
 
     ligne = client.insert_one(

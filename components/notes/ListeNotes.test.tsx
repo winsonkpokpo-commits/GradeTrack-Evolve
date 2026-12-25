@@ -237,7 +237,7 @@ describe("ListeNotes", () => {
     render(<ListeNotes />);
     await screen.findByText("controle");
 
-    fireEvent.change(screen.getByLabelText("Trimestre"), {
+    fireEvent.change(screen.getByLabelText("Période"), {
       target: { value: "t2" },
     });
 
@@ -286,7 +286,7 @@ describe("ListeNotes", () => {
 
     render(<ListeNotes />);
     await screen.findByText("controle");
-    fireEvent.change(screen.getByLabelText("Trimestre"), {
+    fireEvent.change(screen.getByLabelText("Période"), {
       target: { value: "t1" },
     });
     await waitFor(() =>

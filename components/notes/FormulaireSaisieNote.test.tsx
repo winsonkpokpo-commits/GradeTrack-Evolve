@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   creerTrimestrePersonnel: vi.fn(),
   emettreMiseAJourNotes: vi.fn(),
   fetchMatieres: vi.fn(),
+  choisirCalendrier: vi.fn(),
   fetchTrimestres: vi.fn(),
   fetchLiaisonsScolaires: vi.fn(),
 }));
@@ -25,6 +26,7 @@ vi.mock("@/lib/api/notes", () => ({
   creerTrimestrePersonnel: mocks.creerTrimestrePersonnel,
   emettreMiseAJourNotes: mocks.emettreMiseAJourNotes,
   fetchMatieres: mocks.fetchMatieres,
+  choisirCalendrier: mocks.choisirCalendrier,
   fetchTrimestres: mocks.fetchTrimestres,
 }));
 
@@ -280,7 +282,7 @@ describe("FormulaireSaisieNote", () => {
         "2026-06-30",
       ),
     );
-    expect(await screen.findByLabelText(/Trimestre/)).toHaveValue("t2");
+    expect(await screen.findByLabelText(/^Période/)).toHaveValue("t2");
     expect(
       await screen.findByText("Période « Semestre personnel » ajoutée et sélectionnée."),
     ).toHaveAttribute("role", "status");
@@ -305,5 +307,20 @@ describe("FormulaireSaisieNote", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Cette période existe déjà.",
     );
+  });
+
+  it("choisit d'avance la période du jour, et suit un passage aux semestres", async () => {
+    const an = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+    const office = (id: string, nom: string, calendrier: string) => ({
+      id, nom, calendrier, rang: 1, dateDebut: `${an}-08-01`, dateFin: null,
+    });
+    mocks.fetchTrimestres.mockResolvedValue([office("o1", "1er trimestre", "trimestre")]);
+    mocks.choisirCalendrier.mockResolvedValue([office("o2", "1er semestre", "semestre")]);
+    render(<FormulaireSaisieNote />);
+
+    expect(await screen.findByLabelText(/^Période/)).toHaveValue("o1");
+    fireEvent.click(screen.getByRole("button", { name: "Semestres" }));
+    await waitFor(() => expect(screen.getByLabelText(/^Période/)).toHaveValue("o2"));
+    expect(screen.getByRole("button", { name: "Semestres" })).toHaveAttribute("aria-pressed", "true");
   });
 });

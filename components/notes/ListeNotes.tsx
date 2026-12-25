@@ -84,6 +84,8 @@ export function ListeNotes() {
       ]);
       setMatieres(matieresChargees);
       setTrimestres(trimestresCharges);
+      // Après un passage trimestres / semestres, la période filtrée n'existe plus.
+      setFiltreTrimestreId((id) => (trimestresCharges.some((p) => p.id === id) ? id : ""));
       setLiaisonScolaireActive(
         liaisons.some((liaison) => liaison.statut === "actif"),
       );
@@ -380,7 +382,7 @@ export function ListeNotes() {
             htmlFor="filtre-trimestre"
             className="mb-1 block text-sm font-medium text-slate-700"
           >
-            {t("Trimestre")}
+            {t("Période")}
           </label>
           <select
             id="filtre-trimestre"
@@ -388,7 +390,7 @@ export function ListeNotes() {
             onChange={(event) => setFiltreTrimestreId(event.target.value)}
             className="min-h-11 w-full rounded-lg border border-slate-400 bg-white px-2.5 py-2 text-base text-slate-900 focus:border-indigo-600 focus:outline-none"
           >
-            <option value="">{t("Tous")}</option>
+            <option value="">{t("Toutes")}</option>
             {trimestres.map((trimestre) => (
               <option key={trimestre.id} value={trimestre.id}>
                 {t(trimestre.nom)}
@@ -574,7 +576,7 @@ export function ListeNotes() {
             <thead className="bg-slate-50 text-sm text-slate-700">
               <tr>
                 <th className="px-4 py-2.5 font-semibold">{t("Matière")}</th>
-                <th className="px-4 py-2.5 font-semibold">{t("Trimestre")}</th>
+                <th className="px-4 py-2.5 font-semibold">{t("Période")}</th>
                 <th className="px-4 py-2.5 font-semibold">{t("Valeur")}</th>
                 <th className="px-4 py-2.5 font-semibold">{t("Coefficient")}</th>
                 <th className="px-4 py-2.5 font-semibold">{t("Type")}</th>
