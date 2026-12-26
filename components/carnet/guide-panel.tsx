@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpenText, Network, ScrollText, Sparkles } from "lucide-react";
+import { BookOpenText, Footprints, Network, ScrollText, Sparkles } from "lucide-react";
 
 import { CarteMentale } from "@/components/carnet/carte-mentale";
 import { BarreLecture, BoutonEcouter, enLecture, useSuivreLecture } from "@/components/carnet/lecteur-audio";
+import { LeconPanel } from "@/components/carnet/lecon-panel";
 import { boutonClair, boutonPrincipal, petitAction, petitNeutre } from "@/components/ui/boutons";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
 import type { SourceCarnet } from "@/lib/api/carnets";
-import type { CarteMentale as Carte, GuideCours } from "@/lib/api/etude";
+import type { CarteMentale as Carte, GuideCours, LeconCours } from "@/lib/api/etude";
 import { taireLecture, useLecture, type Morceau } from "@/lib/audio/use-lecture";
 import { useT } from "@/lib/langue/contexte";
 import type { Traducteur } from "@/lib/langue/traduire";
@@ -35,6 +36,7 @@ function morceauxGuide(t: Traducteur, guide: GuideCours | undefined): Morceau[] 
 
 const VUES = [
   { id: "resume", label: "Résumé", icone: ScrollText },
+  { id: "pas", label: "Pas à pas", icone: Footprints },
   { id: "carte", label: "Carte", icone: Network },
 ] as const;
 
@@ -43,9 +45,12 @@ export function GuidePanel({
   sources,
   guides,
   cartes,
+  lecons,
   occupe,
   onPreparer,
   onDessiner,
+  onLecon,
+  onLeconFaite,
   onPassage,
   onQuestion,
   onAjouter,
@@ -53,9 +58,12 @@ export function GuidePanel({
   sources: SourceCarnet[];
   guides: GuideCours[];
   cartes: Carte[];
+  lecons: LeconCours[];
   occupe: boolean;
   onPreparer: (source: SourceCarnet) => void;
   onDessiner: (source: SourceCarnet) => void;
+  onLecon: (source: SourceCarnet) => void;
+  onLeconFaite: (sourceId: string, bonnes: number) => Promise<void>;
   onPassage: (sourceId: string, passageId: string) => void;
   onQuestion: (question: string) => void;
   onAjouter: () => void;
@@ -122,7 +130,7 @@ export function GuidePanel({
         {VUES.map(({ id, label, icone: Icone }) => (
           <button
             aria-pressed={vue === id}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold text-indigo-900 hover:bg-indigo-100 aria-pressed:bg-indigo-900 aria-pressed:text-white"
+            className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-indigo-900 hover:bg-indigo-100 sm:gap-2 sm:px-4 sm:text-base aria-pressed:bg-indigo-900 aria-pressed:text-white"
             key={id}
             onClick={() => {
               // Les commandes de lecture sont dans le résumé : la voix ne continue pas sans elles.
@@ -131,12 +139,21 @@ export function GuidePanel({
             }}
             type="button"
           >
-            <Icone aria-hidden="true" className="h-4 w-4" />
+            <Icone aria-hidden="true" className="h-4 w-4 shrink-0" />
             {t(label)}</button>
         ))}
       </div>
 
-      {vue === "carte" ? (
+      {vue === "pas" ? (
+        <LeconPanel
+          key={actuel.id}
+          lecon={lecons.find((l) => l.source_id === actuel.id)}
+          occupe={occupe}
+          onFaite={(bonnes) => onLeconFaite(actuel.id, bonnes)}
+          onPreparer={() => onLecon(actuel)}
+          titre={actuel.titre}
+        />
+      ) : vue === "carte" ? (
         carte ? (
           <CarteMentale
             carte={carte}

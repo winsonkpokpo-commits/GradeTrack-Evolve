@@ -84,6 +84,9 @@ vi.mock("@/lib/api/etude", () => ({
   supprimerQuestion: vi.fn(),
   genererDepuisSource: vi.fn(),
   fetchCartes: vi.fn(),
+  fetchLecons: vi.fn(() => Promise.resolve([])),
+  genererLecon: vi.fn(),
+  noterLecon: vi.fn(),
   genererCarte: vi.fn(),
   fetchGuides: vi.fn(),
   genererGuide: vi.fn(),
@@ -192,7 +195,7 @@ describe("CarnetWorkspace", () => {
       await screen.findByRole("heading", { name: "PCT — électricité" });
       fireEvent.click(screen.getByRole("button", { name: /^Cours du 12 novembre/ }));
       const lecture = await screen.findByRole("region", { name: "Lecture : Cours du 12 novembre" });
-      expect(defiler.mock.instances).toContain(lecture);
+      await vi.waitFor(() => expect(defiler.mock.instances).toContain(lecture));
     } finally {
       Element.prototype.scrollIntoView = origine;
     }

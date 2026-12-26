@@ -1,5 +1,5 @@
 -- Diagnostic en lecture seule : compare les politiques RLS de la base en ligne
--- a celles creees par les migrations 0001-0066. Fichier genere par
+-- a celles creees par les migrations 0001-0067. Fichier genere par
 -- « npm run sql:audit » (ne pas modifier a la main) ; la CI verifie qu'il est a jour.
 -- Resultat attendu : aucune ligne. Chaque ligne est un ecart :
 --   EN TROP        politique absente des migrations (souvent a retirer)
@@ -20,6 +20,10 @@ with attendu (table_nom, politique, commande) as (values
     ('carnet_guide', 'carnet_guide_insert', 'INSERT'),
     ('carnet_guide', 'carnet_guide_select', 'SELECT'),
     ('carnet_guide', 'carnet_guide_update', 'UPDATE'),
+    ('carnet_lecon', 'carnet_lecon_delete', 'DELETE'),
+    ('carnet_lecon', 'carnet_lecon_insert', 'INSERT'),
+    ('carnet_lecon', 'carnet_lecon_select', 'SELECT'),
+    ('carnet_lecon', 'carnet_lecon_update', 'UPDATE'),
     ('carnet_passage', 'carnet_passage_select', 'SELECT'),
     ('carnet_source', 'carnet_source_delete', 'DELETE'),
     ('carnet_source', 'carnet_source_select', 'SELECT'),
@@ -139,6 +143,7 @@ tables_attendues (table_nom) as (values
     ('carnet'),
     ('carnet_carte'),
     ('carnet_guide'),
+    ('carnet_lecon'),
     ('carnet_passage'),
     ('carnet_source'),
     ('classe'),

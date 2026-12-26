@@ -18,7 +18,8 @@ export function PasAPas({
   onQuitter,
   onFini,
 }: {
-  etapes: EtapeVue[];
+  /** `titre` : l’idée de l’étape, quand elle a un nom. */
+  etapes: (EtapeVue & { titre?: string })[];
   envoi: boolean;
   onQuitter: () => void;
   /** Le premier essai de chaque étape, dans l'ordre. */
@@ -42,6 +43,7 @@ export function PasAPas({
     <div className="mx-auto max-w-2xl space-y-4">
       <h3 className="text-lg font-bold outline-none" ref={titre} tabIndex={-1}>
         {t("Étape {0} sur {1}", numero + 1, etapes.length)}
+        {etape.titre ? <span className="block text-2xl"><TexteEnLigne texte={etape.titre} /></span> : null}
       </h3>
       <progress aria-label={t("Avancement de la séance")} className="block w-full" max={etapes.length} value={numero + (trouve ? 1 : 0)} />
 

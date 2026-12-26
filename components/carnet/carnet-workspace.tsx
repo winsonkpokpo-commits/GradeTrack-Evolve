@@ -20,7 +20,7 @@ import { LienLisible } from "@/components/ui/lecteur-lien";
 import { modeLecture } from "@/lib/ressources/lecture";
 import { QuizPanel } from "@/components/carnet/quiz-panel";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
-import { fetchCartes, fetchGuides, genererCarte, genererDepuisSource, genererGuide, type CarteMentale, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
+import { fetchCartes, fetchGuides, fetchLecons, genererCarte, genererDepuisSource, genererGuide, genererLecon, noterLecon, type CarteMentale, type GuideCours, type LeconCours, type QuestionQuiz } from "@/lib/api/etude";
 import {
   ajouterLien,
   lirePageDuLien,
@@ -317,6 +317,7 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
   const [aPoser, setAPoser] = useState<{ cle: number; question: string } | null>(null);
   const [guides, setGuides] = useState<GuideCours[]>([]);
   const [cartes, setCartes] = useState<CarteMentale[]>([]);
+  const [lecons, setLecons] = useState<LeconCours[]>([]);
   const [generation, setGeneration] = useState<{
     etat: "en_cours" | "ok" | "erreur";
     message: string;
@@ -350,6 +351,17 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
     try {
       const carte = await genererCarte(carnetId, source.id);
       setCartes((actuelles) => [...actuelles.filter((c) => c.source_id !== source.id), carte]);
+      setGeneration(null);
+    } catch (cause) {
+      setGeneration({ etat: "erreur", message: messageErreur(t, cause) });
+    }
+  }
+
+  async function lancerLecon(source: { id: string; titre: string }) {
+    setGeneration({ etat: "en_cours", message: t("Eureka lit « {0} », écrit la leçon, puis vérifie chaque question…", source.titre) });
+    try {
+      const lecon = await genererLecon(carnetId, source.id);
+      setLecons((actuelles) => [...actuelles.filter((l) => l.source_id !== source.id), lecon]);
       setGeneration(null);
     } catch (cause) {
       setGeneration({ etat: "erreur", message: messageErreur(t, cause) });
@@ -409,15 +421,17 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
     setErreur(null);
     setChargement(true);
     try {
-      const [detail, prets, dessinees] = await Promise.all([
+      const [detail, prets, dessinees, ecrites] = await Promise.all([
         fetchCarnet(carnetId),
         // Sans l'essentiel, le carnet reste utilisable.
         fetchGuides(carnetId).catch(() => []),
         fetchCartes(carnetId).catch(() => []),
+        fetchLecons(carnetId).catch(() => []),
       ]);
       setCarnet(detail);
       setGuides(prets);
       setCartes(dessinees);
+      setLecons(ecrites);
       if (sourceDepart && detail.sources.some((source) => source.id === sourceDepart)) {
         setLecture({ source: await fetchSource(carnetId, sourceDepart), passageId: passageDepart ?? null });
       } else if (prets.length > 0) setOnglet("essentiel");
@@ -490,6 +504,7 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
       );
       setGuides((actuels) => actuels.filter((g) => g.source_id !== sourceId));
       setCartes((actuelles) => actuelles.filter((c) => c.source_id !== sourceId));
+      setLecons((actuelles) => actuelles.filter((l) => l.source_id !== sourceId));
       setResultats((actuels) => actuels?.filter((r) => r.source_id !== sourceId) ?? null);
       if (lecture?.source.id === sourceId) setLecture(null);
     } catch (cause) {
@@ -619,6 +634,7 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
         <GuidePanel
           cartes={cartes}
           guides={guides}
+          lecons={lecons}
           occupe={generation?.etat === "en_cours"}
           onAjouter={() => changerOnglet("sources")}
           onPassage={(sourceId, passageId) => {
@@ -626,6 +642,11 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
             void ouvrir(sourceId, passageId);
           }}
           onDessiner={(source) => void lancerCarte(source)}
+          onLecon={(source) => void lancerLecon(source)}
+          onLeconFaite={async (sourceId, bonnes) => {
+            await noterLecon(carnetId, sourceId, bonnes);
+            setLecons((actuelles) => actuelles.map((l) => (l.source_id === sourceId ? { ...l, bonnes } : l)));
+          }}
           onPreparer={(source) => void lancerGuide(source)}
           onQuestion={(question) => {
             setAPoser({ cle: Date.now(), question });

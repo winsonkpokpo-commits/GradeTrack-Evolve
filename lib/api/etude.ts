@@ -204,6 +204,34 @@ export function genererCarte(carnetId: string, sourceId: string): Promise<CarteM
   return appelApi(`${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/carte`, { method: "POST" });
 }
 
+export type EtapeLecon = {
+  titre: string;
+  rappel: string;
+  exemple: string;
+  enonce: string;
+  choix: string[];
+  /** Numéro du bon choix, à partir de 1. */
+  bonne: number;
+  explication: string;
+};
+export type LeconCours = {
+  source_id: string;
+  etapes: EtapeLecon[];
+  partiel: boolean;
+  /** Étapes réussies du premier coup ; null : pas encore faite. */
+  bonnes: number | null;
+};
+
+const lecon = (carnetId: string, sourceId: string) => `${carnet(carnetId)}/sources/${encodeURIComponent(sourceId)}/lecon`;
+
+/** Les leçons pas à pas déjà préparées des sources du carnet (aucun appel à l'IA). */
+export const fetchLecons = (carnetId: string) => appelApi<LeconCours[]>(`${carnet(carnetId)}/lecons`);
+/** Écrite et vérifiée par l'IA, puis enregistrée. */
+export const genererLecon = (carnetId: string, sourceId: string) =>
+  appelApi<LeconCours>(lecon(carnetId, sourceId), { method: "POST" });
+export const noterLecon = (carnetId: string, sourceId: string, bonnes: number) =>
+  appelApi<void>(`${lecon(carnetId, sourceId)}/resultat`, { method: "PUT", body: JSON.stringify({ bonnes }) });
+
 export type Citation = {
   numero: number;
   passage_id: string;

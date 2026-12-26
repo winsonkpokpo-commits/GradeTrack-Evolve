@@ -172,6 +172,8 @@ export const MOTIFS_EN: Dictionnaire = {
   "Eureka n'a rien produit d'exploitable pour cette source.": "Eureka could not make anything useful from this source.",
   "Eureka n'a rien produit d'exploitable.": "Eureka could not make anything useful.",
   "Eureka n'a pas su résumer cette source.": "Eureka could not summarise this source.",
+  "Eureka n'a pas réussi à vérifier assez d'étapes pour cette leçon.": "Eureka could not check enough steps for this lesson.",
+  "Cette leçon n'existe plus.": "This lesson no longer exists.",
   "Eureka n'a pas su dessiner la carte de cette source.": "Eureka could not draw the map of this source.",
   "Eureka n'a pas su formuler de réponse.": "Eureka could not write an answer.",
   "Eureka n'a pas su expliquer cette erreur.": "Eureka could not explain this mistake.",

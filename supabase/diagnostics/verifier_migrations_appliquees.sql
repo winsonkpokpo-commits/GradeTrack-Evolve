@@ -87,6 +87,7 @@ from (values
     ('0063', to_regclass('public.exercice_classe') is not null and to_regprocedure('public.noter_exercice_classe(uuid, text, text)') is not null, 'exercices de classe en trois niveaux'),
     ('0064', obj_description(to_regclass('public.exercice_classe'), 'pg_class') is not null, 'premier essai automatique'),
     ('0065', to_regclass('public.rattrapage_classe') is not null and to_regprocedure('public.rendre_rattrapage(uuid, jsonb)') is not null, 'seance de rattrapage'),
-    ('0066', to_regprocedure('public.mes_travaux_a_faire()') is not null and to_regprocedure('public.fil_nouveautes()') is not null, 'travail a faire signale a l''eleve')
+    ('0066', to_regprocedure('public.mes_travaux_a_faire()') is not null and to_regprocedure('public.fil_nouveautes()') is not null, 'travail a faire signale a l''eleve'),
+    ('0067', to_regclass('public.carnet_lecon') is not null, 'lecon pas a pas')
 ) as v(migration, present, verifie)
 order by migration;
