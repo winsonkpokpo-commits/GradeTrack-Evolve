@@ -83,6 +83,7 @@ from (values
     ('0059', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'carnet' and column_name = 'niveau_travail'), 'niveau de travail d''un carnet'),
     ('0060', to_regclass('public.exercice') is not null, 'exercices d''un cours'),
     ('0061', to_regprocedure('public.rechercher_mes_cours(text, integer)') is not null, 'recherche dans tous les cours'),
-    ('0062', to_regclass('public.examen_eleve') is not null and to_regprocedure('public.completer_lien_carnet(uuid, text[])') is not null, 'examens, liens des seances et texte des pages')
+    ('0062', to_regclass('public.examen_eleve') is not null and to_regprocedure('public.completer_lien_carnet(uuid, text[])') is not null, 'examens, liens des seances et texte des pages'),
+    ('0063', to_regclass('public.exercice_classe') is not null and to_regprocedure('public.noter_exercice_classe(uuid, text, text)') is not null, 'exercices de classe en trois niveaux')
 ) as v(migration, present, verifie)
 order by migration;

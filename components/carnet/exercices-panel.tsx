@@ -35,14 +35,14 @@ import {
 } from "@/lib/api/etude";
 import { useT } from "@/lib/langue/contexte";
 
-const NIVEAUX: Record<Exercice["niveau"], string> = {
+export const NIVEAUX: Record<Exercice["niveau"], string> = {
   bases: "Revoir les bases",
   consolider: "Consolider",
   approfondir: "Approfondir",
 };
 
 type Etat = { libelle: string; icone: LucideIcon; fond: string };
-const BILANS: Record<BilanExercice | "a_faire", Etat> = {
+export const BILANS: Record<BilanExercice | "a_faire", Etat> = {
   a_faire: { libelle: "À faire", icone: PencilLine, fond: "bg-indigo-100" },
   reussi: { libelle: "Réussi", icone: CheckCircle2, fond: "bg-sauge" },
   a_refaire: { libelle: "À refaire", icone: RotateCcw, fond: "bg-sable" },
@@ -56,7 +56,7 @@ const VERDICTS: Record<CorrectionExercice["questions"][number]["verdict"], Etat>
 
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.");
 
-function Pastille({ etat: { libelle, icone: Icone, fond } }: { etat: Etat }) {
+export function Pastille({ etat: { libelle, icone: Icone, fond } }: { etat: Etat }) {
   const t = useT();
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-semibold text-indigo-900 ${fond}`}>
@@ -74,16 +74,17 @@ function Erreur({ texte }: { texte: string | null }) {
 }
 
 /** Une question : les indices s'ouvrent un par un, le corrigé quand l'élève le demande. */
-function Question({
+export function Question({
   question,
   numero,
   remarque,
   onPassage,
 }: {
-  question: Exercice["questions"][number];
+  question: Omit<Exercice["questions"][number], "passage_id"> & { passage_id?: string | null };
   numero: number;
   remarque?: CorrectionExercice["questions"][number];
-  onPassage: (passageId: string) => void;
+  /** Sans carnet, il n’y a pas de passage à montrer. */
+  onPassage?: (passageId: string) => void;
 }) {
   const t = useT();
   const [indices, setIndices] = useState(0);
@@ -146,7 +147,7 @@ function Question({
         >
           {corrige ? t("Cacher le corrigé") : t("Voir le corrigé")}
         </button>
-        {passage ? (
+        {passage && onPassage ? (
           <button aria-label={t("Voir le cours de la question {0}", numero)} className={boutonNeutre} onClick={() => onPassage(passage)} type="button">
             <BookOpenText aria-hidden="true" className="h-4 w-4" />
             {t("Voir le cours")}

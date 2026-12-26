@@ -360,4 +360,12 @@ export const MOTIFS_EN: Dictionnaire = {
   "Cette page n'a pas de texte à lire ici. Ouvrez-la dans un nouvel onglet.": "This page has no text to read here. Open it in a new tab.",
   "Cette page ne se lit pas ici. Ouvrez-la dans un nouvel onglet.": "This page cannot be read here. Open it in a new tab.",
   "La recherche a renvoyé un résultat inattendu.": "The search returned an unexpected result.",
+  "Seul le professeur de cette matière crée ses exercices.": "Only the teacher of this subject creates its exercises.",
+  "Vous avez utilisé vos {0} demandes du jour à Eureka. Elles reviennent demain ; vous pouvez écrire l'exercice vous-même.": "You have used your {0} Eureka requests for today. They come back tomorrow; you can write the exercise yourself.",
+  "Cet exercice n'existe plus. Actualisez la page.": "This exercise no longer exists. Refresh the page.",
+  "Exercice incomplet : un titre, et pour chaque niveau un énoncé et des questions avec corrigé et résultat.": "Incomplete exercise: a title, and for each level a situation and questions with a solution and a result.",
+  "Cette classe a déjà 100 exercices : retirez-en avant d'en créer.": "This class already has 100 exercises: remove some before creating more.",
+  "Cet exercice est déjà envoyé : il ne change plus.": "This exercise has already been sent: it no longer changes.",
+  "Bilan invalide. Actualisez la page.": "Invalid answer. Refresh the page.",
+  "Eureka n'a pas réussi les trois niveaux. Réessayez avec un cours plus complet.": "Eureka could not write the three levels. Try again with a more complete lesson.",
 };

@@ -62,6 +62,7 @@ import { AppelPanel } from "@/components/school/appel-panel";
 import { CahierPanel } from "@/components/school/cahier-panel";
 import { ElevesASurveiller } from "@/components/school/eleves-a-surveiller";
 import { ExportsPanel } from "@/components/school/exports-panel";
+import { ExercicesClassePanel } from "@/components/school/exercices-classe-panel";
 import { QuizClassePanel } from "@/components/school/quiz-classe-panel";
 import { BulletinsPanel } from "@/components/school/bulletins-panel";
 import { ClassOverview } from "@/components/school/class-overview";
@@ -79,7 +80,7 @@ const ONGLETS = [
   { id: "appel" as const, label: "Appel", icone: UserCheck },
   { id: "cahier" as const, label: "Cahier de texte", icone: NotebookPen },
   { id: "notes" as const, label: "Notes", icone: PenLine },
-  { id: "quiz" as const, label: "Quiz", icone: ListChecks },
+  { id: "quiz" as const, label: "Exercices", icone: ListChecks },
   { id: "bulletins" as const, label: "Bulletins", icone: FileText },
   { id: "eleves" as const, label: "Élèves", icone: Users },
   { id: "referentiel" as const, label: "Réglages", icone: Settings2 },
@@ -691,7 +692,8 @@ export function ProfessorWorkspace({
           ) : null}
 
           {onglet === "quiz" ? (
-            <div role="tabpanel" aria-labelledby="onglet-prof-quiz">
+            <div role="tabpanel" aria-labelledby="onglet-prof-quiz" className="space-y-4">
+              <ExercicesClassePanel classeId={classeId} key={`exercices-${classeId}`} />
               <QuizClassePanel classeId={classeId} key={classeId} />
             </div>
           ) : null}

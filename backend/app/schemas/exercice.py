@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 NiveauTravail = Literal["bases", "consolider", "approfondir"]
+NIVEAUX_TRAVAIL: tuple[NiveauTravail, ...] = ("bases", "consolider", "approfondir")
 
 Bilan = Literal["reussi", "a_refaire"]
 Verdict = Literal["juste", "presque", "faux", "absente"]

@@ -106,25 +106,30 @@ def _question(element: Any, passage_ids: list[str]) -> QuestionExercice | None:
         return None
 
 
+def analyser_exercice(element: Any, passage_ids: list[str], titre: Any) -> ExerciceContenu | None:
+    """Une question illisible arrête l'exercice : la suite peut en dépendre."""
+    if not isinstance(element, dict):
+        return None
+    questions: list[QuestionExercice] = []
+    for brute in _elements(element, "questions")[:QUESTIONS_MAX]:
+        question = _question(brute, passage_ids)
+        if question is None:
+            break
+        questions.append(question)
+    try:
+        return ExerciceContenu(titre=titre, enonce=element.get("enonce"), questions=questions)
+    except ValidationError:
+        return None
+
+
 def analyser_exercices(texte: str, passage_ids: list[str]) -> list[ExerciceContenu]:
-    """Exercices bien formés. Une question illisible arrête son exercice : la suite peut en dépendre."""
-    exercices: list[ExerciceContenu] = []
-    for element in _elements(_extraire_json(texte), "exercices")[:EXERCICES_PAR_DEMANDE]:
-        if not isinstance(element, dict):
-            continue
-        questions: list[QuestionExercice] = []
-        for brute in _elements(element, "questions")[:QUESTIONS_MAX]:
-            question = _question(brute, passage_ids)
-            if question is None:
-                break
-            questions.append(question)
-        try:
-            exercices.append(
-                ExerciceContenu(titre=element.get("titre"), enonce=element.get("enonce"), questions=questions)
-            )
-        except ValidationError:
-            continue
-    return exercices
+    """Exercices bien formés."""
+    lus = (
+        analyser_exercice(element, passage_ids, element.get("titre"))
+        for element in _elements(_extraire_json(texte), "exercices")[:EXERCICES_PAR_DEMANDE]
+        if isinstance(element, dict)
+    )
+    return [exercice for exercice in lus if exercice is not None]
 
 
 # -------------------------------------------------------------- Vérification
@@ -219,14 +224,8 @@ def _memes_idees(client: ClientIa, paires: list[tuple[str, str, str]]) -> list[b
     return [avis.get(n, False) for n in range(1, len(paires) + 1)]
 
 
-def verifier(client: ClientIa, cours: str, exercices: list[ExerciceContenu]) -> list[ExerciceContenu]:
-    """Exercices dont la deuxième résolution retrouve les résultats.
-
-    À la première question non confirmée, l'exercice s'arrête : les précédentes restent si elles
-    sont au moins deux, car elles n'en dépendent pas.
-    """
-    if not exercices:
-        return []
+def confirmer(client: ClientIa, cours: str, exercices: list[ExerciceContenu]) -> dict[tuple[int, int], bool]:
+    """(exercice, question), à partir de 1 : la deuxième résolution retrouve-t-elle le résultat ?"""
     solutions = _resoudre(client, cours, exercices)
     avis: dict[tuple[int, int], bool] = {}
     a_juger: list[tuple[int, int]] = []
@@ -241,7 +240,18 @@ def verifier(client: ClientIa, cours: str, exercices: list[ExerciceContenu]) -> 
             else:
                 avis[n, i] = bool(verdict)
     avis.update(zip(a_juger, _memes_idees(client, paires), strict=True))
+    return avis
 
+
+def verifier(client: ClientIa, cours: str, exercices: list[ExerciceContenu]) -> list[ExerciceContenu]:
+    """Exercices dont la deuxième résolution retrouve les résultats.
+
+    À la première question non confirmée, l'exercice s'arrête : les précédentes restent si elles
+    sont au moins deux, car elles n'en dépendent pas.
+    """
+    if not exercices:
+        return []
+    avis = confirmer(client, cours, exercices)
     gardes: list[ExerciceContenu] = []
     for n, exercice in enumerate(exercices, 1):
         sures = 0

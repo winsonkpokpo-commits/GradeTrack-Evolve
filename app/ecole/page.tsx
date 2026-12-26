@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { MesAbsences } from "@/components/school/mes-absences";
 import { MesBulletins } from "@/components/school/mes-bulletins";
+import { MesExercices } from "@/components/school/mes-exercices";
 import { MesQuiz } from "@/components/school/mes-quiz";
 import { MonCahier } from "@/components/school/mon-cahier";
 import { RejoindreClasse } from "@/components/school/rejoindre-classe";
@@ -52,6 +53,7 @@ export default async function EcolePage({
         {mode === "eleve" ? (
           <>
             <MonCahier complet />
+            <MesExercices />
             <MesQuiz />
             <MesBulletins />
             <MesAbsences />
