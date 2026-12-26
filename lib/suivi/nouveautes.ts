@@ -21,6 +21,8 @@ export function decrireNouveaute(n: Nouveaute, t: Traducteur = enFrancais): { ti
     return { titre: t("{0} : travail pour {1}", t(n.matiere), jourLong(n.a_rendre_le, t)), detail: n.travail };
   }
   if (n.type === "quiz") return { titre: t("{0} : nouveau quiz", t(n.matiere)), detail: n.titre };
+  if (n.type === "exercice") return { titre: t("{0} : nouvel exercice", t(n.matiere)), detail: n.titre };
+  if (n.type === "rattrapage") return { titre: t("{0} : à reprendre, pas à pas", t(n.matiere)), detail: n.titre };
   if (n.type === "cours") return { titre: t("{0} : cours prêt à réviser", t(n.matiere)), detail: n.titre };
   if (n.type === "annonce") return { titre: n.titre, detail: `${n.message}\n${n.etablissement}` };
   if (n.type === "bulletin") {

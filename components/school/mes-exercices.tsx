@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Star } from "lucide-react";
 
 import { BILANS, NIVEAUX, Pastille, Question } from "@/components/carnet/exercices-panel";
+import { annoncerTravailFait } from "@/components/school/a-faire";
 import { APPARENCE_NIVEAU } from "@/components/school/niveaux-exercice";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
@@ -63,7 +64,7 @@ export function MesExercices() {
 
   return (
     <section aria-labelledby="titre-mes-exercices" className="space-y-4 rounded-3xl bg-indigo-50 p-5 sm:p-7">
-      <h2 className="text-2xl font-bold" id="titre-mes-exercices">{t("Exercices des professeurs")}</h2>
+      <h2 className="scroll-mt-28 text-2xl font-bold" id="titre-mes-exercices">{t("Exercices des professeurs")}</h2>
       {alerte}
       {ouvert ? (
         <Exercice
@@ -134,6 +135,7 @@ function Exercice({
     try {
       await noterMonExercice(exercice.id, niveau, bilan);
       onBilans({ ...exercice.bilans, [niveau]: bilan });
+      annoncerTravailFait();
     } catch (cause) {
       setErreur(message(t, cause));
     } finally {

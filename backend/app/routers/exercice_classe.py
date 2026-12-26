@@ -21,6 +21,7 @@ from app.schemas.exercice import Bilan, NiveauTravail
 from app.services.eleve import get_profil_eleve
 from app.services.exercice_niveaux import ecrire_trois_niveaux
 from app.services.ia import IaIndisponibleError
+from app.services.langue_vivante import langue_etudiee
 from app.services.niveau import decider
 from app.services.rpc_ecole import appeler
 
@@ -194,6 +195,7 @@ def proposer(
 ) -> PropositionExercice:
     if client_ia is None:
         raise IaIndisponibleError("La proposition automatique n'est pas encore activée sur ce serveur.")
+    langue = langue_etudiee(client, donnees.matiere_id)
     restantes = appeler(
         client,
         "reserver_ia_professeur",
@@ -201,7 +203,7 @@ def proposer(
         _MESSAGES,
     )
     try:
-        ecrit = ecrire_trois_niveaux(client_ia, donnees.cours)
+        ecrit = ecrire_trois_niveaux(client_ia, donnees.cours, langue)
         if ecrit is None:
             raise IaIndisponibleError("Eureka n'a pas réussi les trois niveaux. Réessayez avec un cours plus complet.")
     except AppError:

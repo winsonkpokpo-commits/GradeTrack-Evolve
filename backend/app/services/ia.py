@@ -35,6 +35,7 @@ from app.schemas.etude import (
     QuestionCreate,
     TermeGuide,
 )
+from app.services.langue_vivante import pour_quiz
 
 _LOGGER = logging.getLogger("gradetrack.ia")
 _SSL = ssl.create_default_context()
@@ -760,9 +761,9 @@ Réponds avec un seul objet JSON, sans texte autour, de cette forme :
  ]}}"""
 
 
-def generer_quiz_classe(client: ClientIa, cours: str) -> list[dict[str, Any]]:
+def generer_quiz_classe(client: ClientIa, cours: str, langue: str | None = None) -> list[dict[str, Any]]:
     """Questions valides au format de quiz_classe_question ; le reste est écarté."""
-    reponse = client.completer(SYSTEME_QUIZ_CLASSE, f"<<<COURS\n{cours[:TEXTE_MAX]}\nCOURS>>>", max_tokens=2500)
+    reponse = client.completer(pour_quiz(SYSTEME_QUIZ_CLASSE, langue), f"<<<COURS\n{cours[:TEXTE_MAX]}\nCOURS>>>", max_tokens=2500)
     questions: list[dict[str, Any]] = []
     vus: set[str] = set()
     for element in _extraire_json(reponse).get("questions") or []:

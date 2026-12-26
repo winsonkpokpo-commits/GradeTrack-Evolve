@@ -17,10 +17,11 @@ from app.schemas.exercice import (
     ExercicesCrees,
     ReponseExercice,
 )
-from app.services.carnet_acces import traduire_erreur
+from app.services.carnet_acces import carnet_ou_404, traduire_erreur
 from app.services.eleve import get_profil_eleve
 from app.services.exercice import corriger_reponse, ecrire_exercices
 from app.services.ia import IaIndisponibleError
+from app.services.langue_vivante import langue_etudiee
 
 router = APIRouter(tags=["exercices"])
 
@@ -73,6 +74,7 @@ def creer_exercices(
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
     titre, passages = _source_et_passages(client, carnet_id, source_id, eleve_id)
     niveau = _niveau(client, carnet_id, eleve_id)
+    langue = langue_etudiee(client, carnet_ou_404(client, carnet_id, eleve_id).get("matiere_id"))
     # Lu avant l'appel : si la table manque, l'échec ne coûte pas d'IA.
     existants = client.select_many(
         "exercice",
@@ -84,7 +86,7 @@ def creer_exercices(
     restantes = _reserver(client)
     try:
         exercices = ecrire_exercices(
-            client_ia, titre, passages, niveau, [str(e["enonce"]) for e in existants[:_DEJA_FAITS]]
+            client_ia, titre, passages, niveau, [str(e["enonce"]) for e in existants[:_DEJA_FAITS]], langue
         )
     except AppError:
         _rendre(client)

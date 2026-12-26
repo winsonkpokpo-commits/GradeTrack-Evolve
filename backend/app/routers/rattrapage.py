@@ -17,6 +17,7 @@ from app.dependencies.auth import CurrentUserId, DataClient
 from app.routers.generation import ClientIaDep
 from app.routers.quiz_classe import GENERATIONS_PAR_JOUR, QuizRead, ReponseSaisie
 from app.services.ia import IaIndisponibleError
+from app.services.langue_vivante import langue_etudiee
 from app.services.rattrapage import ecrire_rattrapage, questions_a_reprendre
 from app.services.rpc_ecole import appeler
 
@@ -137,6 +138,7 @@ def proposer(
     questions = questions_a_reprendre([q.model_dump() for q in quiz.questions])
     if not questions:
         raise HTTPException(status_code=422, detail="Aucune question à reprendre : la classe a compris ce quiz.")
+    langue = langue_etudiee(client, quiz.matiere_id)
     restantes = appeler(
         client,
         "reserver_ia_professeur",
@@ -144,7 +146,7 @@ def proposer(
         _MESSAGES,
     )
     try:
-        etapes = ecrire_rattrapage(client_ia, questions)
+        etapes = ecrire_rattrapage(client_ia, questions, langue)
         if not etapes:
             raise IaIndisponibleError("Eureka n'a rien proposé d'exploitable. Réessayez dans un instant.")
     except AppError:

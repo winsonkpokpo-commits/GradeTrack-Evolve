@@ -19,6 +19,8 @@ export type Nouveaute = Element &
     | { type: "travail"; matiere: string; travail: string; a_rendre_le: string }
     | { type: "quiz"; matiere: string; titre: string }
     | { type: "cours"; matiere: string; titre: string }
+    | { type: "exercice"; matiere: string; titre: string }
+    | { type: "rattrapage"; matiere: string; titre: string }
     | { type: "annonce"; titre: string; message: string; etablissement: string }
     | { type: "bulletin"; periode: string | null; moyenne: number | null; rang: number | null; ex_aequo: boolean | null }
   );
@@ -38,3 +40,8 @@ export async function fetchNouveautes(): Promise<FilNouveautes> {
 export async function marquerNouveautesLues(jusqua: string): Promise<void> {
   await appelApi<void>("/nouveautes/lecture", { method: "PUT", body: JSON.stringify({ jusqua }) });
 }
+
+/** Travail envoyé par les professeurs et pas encore fait. */
+export type Travaux = { exercices: number; quiz: number; rattrapages: number };
+
+export const fetchTravaux = () => appelApi<Travaux>("/nouveautes/a-faire");

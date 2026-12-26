@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services.ia import _FORMULES_DESSINEES, ClientIa, _elements, _extraire_json
+from app.services.langue_vivante import pour_rattrapage
 
 # Au-dessus, la classe a compris (même seuil que l'écran des résultats).
 SEUIL_COMPRIS = 0.75
@@ -91,7 +92,9 @@ def _repondre(client: ClientIa, etapes: list[dict[str, Any]]) -> dict[int, Any]:
     return {r["numero"]: r.get("choix") for r in lues if isinstance(r, dict) and isinstance(r.get("numero"), int)}
 
 
-def ecrire_rattrapage(client: ClientIa, questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def ecrire_rattrapage(
+    client: ClientIa, questions: list[dict[str, Any]], langue: str | None = None
+) -> list[dict[str, Any]]:
     """Étapes bien formées, dans l'ordre des questions. ``confirmee`` : la deuxième réponse est la même."""
     blocs = []
     for n, q in enumerate(questions, 1):
@@ -101,7 +104,8 @@ def ecrire_rattrapage(client: ClientIa, questions: list[dict[str, Any]]) -> list
         if q.get("explication"):
             lignes.append(f"Explication du professeur : {q['explication']}")
         blocs.append("\n".join(lignes))
-    texte = client.completer(SYSTEME_RATTRAPAGE, "<<<QUESTIONS\n" + "\n\n".join(blocs) + "\nQUESTIONS>>>", max_tokens=4000)
+    systeme = pour_rattrapage(SYSTEME_RATTRAPAGE, langue)
+    texte = client.completer(systeme, "<<<QUESTIONS\n" + "\n\n".join(blocs) + "\nQUESTIONS>>>", max_tokens=4000)
     par_question: dict[int, dict[str, Any]] = {}
     for element in _elements(_extraire_json(texte), "etapes"):
         numero = element.get("numero") if isinstance(element, dict) else None

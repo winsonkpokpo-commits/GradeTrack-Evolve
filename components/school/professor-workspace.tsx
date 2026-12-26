@@ -409,6 +409,7 @@ export function ProfessorWorkspace({
   }, [catalogueMatieres]);
 
   const classeActive = classes.find((c) => c.id === classeId);
+  const cible = { nom: classeActive?.nom ?? "", nombre: chargementClasse ? null : eleves.length };
   const anneeClose = classeActive?.annee_close ?? false;
   // Le serveur refuse de toute façon les modifications du surveillant général.
   const consultation = etablissements.some(
@@ -693,8 +694,8 @@ export function ProfessorWorkspace({
 
           {onglet === "quiz" ? (
             <div role="tabpanel" aria-labelledby="onglet-prof-quiz" className="space-y-4">
-              <ExercicesClassePanel classeId={classeId} key={`exercices-${classeId}`} />
-              <QuizClassePanel classeId={classeId} key={classeId} />
+              <ExercicesClassePanel classe={cible} classeId={classeId} key={`exercices-${classeId}`} />
+              <QuizClassePanel classe={cible} classeId={classeId} key={classeId} />
             </div>
           ) : null}
 

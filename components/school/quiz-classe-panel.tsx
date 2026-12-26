@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, PenLine, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 
+import { Destinataires, type ClasseCible } from "@/components/school/destinataires";
 import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
 import { RattrapagePanel } from "@/components/school/rattrapage-panel";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
@@ -40,7 +41,7 @@ const vide = (): QuestionSaisie => ({ enonce: "", choix: ["", "", ""], bonne: 1,
 type Brouillon = { id: string | null; matiere: string; titre: string; questions: QuestionSaisie[] };
 
 /** Quiz d'une classe : le professeur prépare et envoie, puis voit ce qu'il faut réexpliquer. */
-export function QuizClassePanel({ classeId }: { classeId: string }) {
+export function QuizClassePanel({ classe, classeId }: { classe: ClasseCible; classeId: string }) {
   const t = useT();
   const [quiz, setQuiz] = useState<QuizResume[] | null>(null);
   const [cahier, setCahier] = useState<Cahier | null>(null);
@@ -98,7 +99,7 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
       setBrouillon({ ...b, id });
       if (envoyer) await envoyerQuiz(id);
       setBrouillon(null);
-      setStatut(envoyer ? t("Quiz envoyé : les élèves le voient dans leur espace.") : t("Brouillon enregistré."));
+      setStatut(envoyer ? t("Quiz envoyé en {0} : il est en haut de l’accueil de chaque élève.", classe.nom) : t("Brouillon enregistré : les élèves ne le voient pas encore."));
       await charger();
     });
 
@@ -147,6 +148,7 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
         <Editeur
           brouillon={brouillon}
           cahier={cahier}
+          classe={classe}
           classeId={classeId}
           envoi={envoi}
           onAnnuler={() => {
@@ -230,20 +232,20 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
                   <progress className="mt-1 block w-full" max={Math.max(q.nb_eleves, 1)} value={q.nb_copies} />
                 </label>
               ) : (
-                <p className="flex items-center gap-1 text-sm font-semibold text-slate-900">
+                <p className="flex items-center gap-1.5 self-start rounded-lg bg-sable px-2.5 py-1.5 text-sm font-bold text-indigo-900">
                   <PenLine aria-hidden="true" className="h-4 w-4" />
-                  {t("Brouillon, pas encore envoyé")}
+                  {t("Brouillon, les élèves ne le voient pas")}
                 </p>
               )}
               <div className="mt-auto flex flex-wrap gap-2">
                 <button
-                  aria-label={t("{0} : {1}", q.publie_le || !q.modifiable ? t("Voir les résultats") : t("Continuer"), q.titre)}
+                  aria-label={t("{0} : {1}", q.publie_le || !q.modifiable ? t("Voir les résultats") : t("Relire et envoyer"), q.titre)}
                   className={secondaire}
                   disabled={envoi}
                   onClick={() => void ouvrir(q)}
                   type="button"
                 >
-                  {q.publie_le || !q.modifiable ? t("Voir les résultats") : t("Continuer")}
+                  {q.publie_le || !q.modifiable ? t("Voir les résultats") : t("Relire et envoyer")}
                 </button>
                 {q.modifiable && !q.publie_le ? (
                   <button
@@ -279,6 +281,7 @@ function Etape({ n, children }: { n: number; children: string }) {
 function Editeur({
   brouillon: b,
   cahier,
+  classe,
   classeId,
   envoi,
   retour,
@@ -288,6 +291,7 @@ function Editeur({
 }: {
   brouillon: Brouillon;
   cahier: Cahier;
+  classe: ClasseCible;
   classeId: string;
   envoi: boolean;
   retour: React.ReactNode;
@@ -497,17 +501,18 @@ function Editeur({
           </p>
         )}
         {retour}
+        <Destinataires classe={classe} />
         <div className="flex flex-wrap gap-2">
           <button
             className={principal}
             disabled={!complet || envoi}
             onClick={() => {
-              if (window.confirm(t("Envoyer ce quiz à toute la classe ? Les questions ne changeront plus."))) void onEnregistrer(b, true);
+              if (window.confirm(t("Envoyer ce quiz en {0} ? Les questions ne changeront plus.", classe.nom))) void onEnregistrer(b, true);
             }}
             type="button"
           >
             <Send aria-hidden="true" className="h-4 w-4" />
-            {t("Envoyer à la classe")}
+            {t("Envoyer en {0}", classe.nom)}
           </button>
           <button className={secondaire} disabled={!complet || envoi} onClick={() => void onEnregistrer(b, false)} type="button">
             {t("Garder en brouillon")}

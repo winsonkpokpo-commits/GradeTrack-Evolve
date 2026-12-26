@@ -27,6 +27,8 @@ type StudentNavigationProps = {
   currentPage: StudentPage;
   variant?: "pills" | "sidebar" | "barre";
   pendingInvitationsCount?: number;
+  /** Travail des professeurs pas encore fait. */
+  travaux?: number;
   onNavigate?: () => void;
 };
 
@@ -59,6 +61,7 @@ export function StudentNavigation({
   currentPage,
   variant = "pills",
   pendingInvitationsCount = 0,
+  travaux = 0,
   onNavigate,
 }: StudentNavigationProps) {
   const t = useT();
@@ -75,6 +78,7 @@ export function StudentNavigation({
                     <span className="sr-only">{" "}{t("invitation{0} en attente", pendingInvitationsCount > 1 ? "s" : "")}</span>
                   </span>
                 ) : null}
+                {page === "school" ? <PastilleTravaux nombre={travaux} /> : null}
               </Link>
             </li>
           ))}
@@ -113,6 +117,7 @@ export function StudentNavigation({
                       {pendingInvitationsCount}
                     </span>
                   ) : null}
+                  {page === "school" ? <PastilleTravaux nombre={travaux} /> : null}
                 </Link>
               </li>
             );
@@ -150,6 +155,17 @@ export function StudentNavigation({
   );
 }
 
+function PastilleTravaux({ nombre }: { nombre: number }) {
+  const t = useT();
+  if (!nombre) return null;
+  return (
+    <span className="rounded-full bg-terre px-1.5 text-xs font-bold leading-5 text-indigo-900">
+      {nombre}
+      <span className="sr-only">{" "}{t("à faire")}</span>
+    </span>
+  );
+}
+
 const raccourcis: { href: string; label: string; page: StudentPage; icon: typeof BarChart3 }[] = [
   { href: "/dashboard", label: "Accueil", page: "progression", icon: House },
   { href: "/dashboard/carnets", label: "Carnets", page: "carnets", icon: NotebookPen },
@@ -158,7 +174,7 @@ const raccourcis: { href: string; label: string; page: StudentPage; icon: typeof
 ];
 
 /** Barre du bas sur téléphone : les pages du quotidien, à portée de pouce. */
-export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPage; onMore: () => void }) {
+export function StudentTabBar({ currentPage, onMore, travaux = 0 }: { currentPage: StudentPage; onMore: () => void; travaux?: number }) {
   const t = useT();
   const ailleurs = !raccourcis.some((r) => r.page === currentPage);
   const element =
@@ -181,7 +197,12 @@ export function StudentTabBar({ currentPage, onMore }: { currentPage: StudentPag
                 href={href}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
-                {t(label)}</Link>
+                <span className="inline-flex items-center gap-1">
+                  {t(label)}
+                  {/* Le travail des professeurs est en haut de l’accueil. */}
+                  {page === "progression" ? <PastilleTravaux nombre={travaux} /> : null}
+                </span>
+              </Link>
             </li>
           );
         })}

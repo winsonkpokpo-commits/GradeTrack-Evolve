@@ -45,7 +45,7 @@ describe("Exercices en trois niveaux du professeur", () => {
     vi.mocked(api.proposerExercice).mockResolvedValue({ titre: "Loi d'Ohm", niveaux, restantes: 9 });
     vi.mocked(api.enregistrerExercice).mockResolvedValue({ id: "x1" });
     vi.mocked(api.envoyerExercice).mockRejectedValueOnce(new Error("Coupure")).mockResolvedValue(undefined);
-    render(<ExercicesClassePanel classeId="c1" />);
+    render(<ExercicesClassePanel classe={{ nom: "6e A", nombre: 12 }} classeId="c1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Nouvel exercice" }));
     expect(screen.getByRole("button", { name: "Préparer les trois niveaux" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Texte du cours/), { target: { value: COURS } });
@@ -53,7 +53,7 @@ describe("Exercices en trois niveaux du professeur", () => {
     expect(await screen.findByRole("heading", { name: "Relisez les trois niveaux" })).toHaveFocus();
     expect(screen.getByLabelText("Titre")).toHaveValue("Loi d'Ohm");
     expect(screen.getByText("Résultat retrouvé par Eureka")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Envoyer à la classe" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Envoyer en 6e A" })).toBeDisabled();
     onglet("Consolider");
     expect(screen.getByText("À relire avant l’envoi : Approfondir.")).toBeInTheDocument();
     onglet("Approfondir");
@@ -64,9 +64,9 @@ describe("Exercices en trois niveaux du professeur", () => {
     clic("Terminé");
     // Reprise par le professeur : l'avis d'Eureka disparaît.
     expect(screen.queryByText(/Eureka n’a pas retrouvé/)).not.toBeInTheDocument();
-    clic("Envoyer à la classe");
+    clic("Envoyer en 6e A");
     expect(await screen.findByRole("alert")).toHaveTextContent("Coupure");
-    clic("Envoyer à la classe");
+    clic("Envoyer en 6e A");
     expect(await screen.findByText(/Exercice envoyé/)).toBeInTheDocument();
     expect(vi.mocked(api.enregistrerExercice).mock.calls.map((c) => c[1])).toEqual([null, "x1"]);
     const envoye = vi.mocked(api.enregistrerExercice).mock.calls[1][2];
@@ -77,7 +77,7 @@ describe("Exercices en trois niveaux du professeur", () => {
   });
 
   it("laisse écrire l'exercice sans Eureka, et dit ce qui manque", async () => {
-    render(<ExercicesClassePanel classeId="c1" />);
+    render(<ExercicesClassePanel classe={{ nom: "6e A", nombre: 12 }} classeId="c1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Nouvel exercice" }));
     clic("L’écrire moi-même");
     fireEvent.change(screen.getByLabelText("La situation et toutes les données"), { target: { value: "Une pile" } });
@@ -101,7 +101,7 @@ describe("Exercices en trois niveaux du professeur", () => {
         { eleve_id: "e2", nom: "ZINSOU", prenom: "Koffi", bilans: {} },
       ],
     });
-    render(<ExercicesClassePanel classeId="c1" />);
+    render(<ExercicesClassePanel classe={{ nom: "6e A", nombre: 12 }} classeId="c1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Voir le travail des élèves : Loi d'Ohm" }));
     expect(await screen.findByText("Pas encore fait : Koffi ZINSOU")).toBeInTheDocument();
     expect(screen.getAllByText("Ama AGBO")).toHaveLength(2);

@@ -31,7 +31,7 @@ describe("Quiz du professeur", () => {
     vi.mocked(api.proposerQuestions).mockResolvedValue({ questions: [question("1/2 + 1/2 ?")], restantes: 9 });
     vi.mocked(api.enregistrerQuiz).mockResolvedValue({ id: "q1" });
     vi.mocked(api.envoyerQuiz).mockRejectedValueOnce(new Error("Coupure")).mockResolvedValue(undefined);
-    render(<QuizClassePanel classeId="c1" />);
+    render(<QuizClassePanel classe={{ nom: "6e A", nombre: 12 }} classeId="c1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau quiz" }));
     expect(screen.getByRole("button", { name: "Proposer des questions" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Fractions" } });
@@ -39,9 +39,9 @@ describe("Quiz du professeur", () => {
     clic("Proposer des questions");
     expect(await screen.findByText(/Relisez-les/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Question 1 : la bonne réponse est le choix 2" }));
-    clic("Envoyer à la classe");
+    clic("Envoyer en 6e A");
     expect(await screen.findByRole("alert")).toHaveTextContent("Coupure");
-    clic("Envoyer à la classe");
+    clic("Envoyer en 6e A");
     expect(await screen.findByText(/Quiz envoyé/)).toBeInTheDocument();
     expect(vi.mocked(api.enregistrerQuiz).mock.calls.map((c) => c[1])).toEqual([null, "q1"]);
     expect(api.enregistrerQuiz).toHaveBeenLastCalledWith("c1", "q1", {
@@ -51,7 +51,7 @@ describe("Quiz du professeur", () => {
 
   it("garde la bonne réponse quand on retire un autre choix, et refuse deux choix égaux", async () => {
     vi.mocked(api.fetchQuizClasse).mockResolvedValue([]);
-    render(<QuizClassePanel classeId="c1" />);
+    render(<QuizClassePanel classe={{ nom: "6e A", nombre: 12 }} classeId="c1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau quiz" }));
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Q" } });
     clic("Écrire une question");
@@ -74,7 +74,7 @@ describe("Quiz du professeur", () => {
       ],
       eleves: [{ eleve_id: "e1", nom: "AGBO", prenom: "Ama", bonnes: 1 }, { eleve_id: "e2", nom: "ZINSOU", prenom: "Koffi", bonnes: null }],
     });
-    render(<QuizClassePanel classeId="c1" />);
+    render(<QuizClassePanel classe={{ nom: "6e A", nombre: 12 }} classeId="c1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Voir les résultats : Fractions" }));
     const facile = await screen.findByText("Facile");
     expect(screen.getByText("Difficile").compareDocumentPosition(facile)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

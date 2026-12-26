@@ -9,6 +9,7 @@ from __future__ import annotations
 from app.schemas.exercice import NIVEAUX_TRAVAIL, ExerciceContenu, NiveauTravail
 from app.services.exercice import analyser_exercice, confirmer
 from app.services.ia import _FORMULES_DESSINEES, TEXTE_MAX, ClientIa, _extraire_json, construire_message
+from app.services.langue_vivante import pour_trois_niveaux
 
 SYSTEME_NIVEAUX = f"""Tu es professeur au collège et au lycée au Bénin. À partir du cours fourni, tu écris UN exercice à résoudre sur une feuille, en français, en trois versions pour une même classe.
 
@@ -39,11 +40,11 @@ Réponds avec un seul objet JSON, sans texte autour, de cette forme :
 
 
 def ecrire_trois_niveaux(
-    client: ClientIa, cours: str
+    client: ClientIa, cours: str, langue: str | None = None
 ) -> tuple[str, dict[NiveauTravail, tuple[ExerciceContenu, list[bool]]]] | None:
     """(titre, version et avis par question de chaque niveau) ; None s'il manque un niveau."""
     texte = construire_message("Cours de la classe", [cours[:TEXTE_MAX]])
-    donnees = _extraire_json(client.completer(SYSTEME_NIVEAUX, texte, max_tokens=4000))
+    donnees = _extraire_json(client.completer(pour_trois_niveaux(SYSTEME_NIVEAUX, langue), texte, max_tokens=4000))
     titre = donnees.get("titre")
     titre = titre.strip()[:120] if isinstance(titre, str) and titre.strip() else "Exercice"
     versions = [analyser_exercice(donnees.get(niveau), [], titre) for niveau in NIVEAUX_TRAVAIL]

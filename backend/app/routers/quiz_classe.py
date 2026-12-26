@@ -17,6 +17,7 @@ from app.db.rest_client import SupabaseRestClient
 from app.dependencies.auth import CurrentUserId, DataClient
 from app.routers.generation import ClientIaDep
 from app.services.ia import TEXTE_MAX, IaIndisponibleError, generer_quiz_classe
+from app.services.langue_vivante import langue_etudiee
 from app.services.rpc_ecole import appeler
 
 router = APIRouter(tags=["quiz de classe"])
@@ -244,6 +245,7 @@ def proposer(
 ) -> PropositionRead:
     if client_ia is None:
         raise IaIndisponibleError("La proposition automatique n'est pas encore activée sur ce serveur.")
+    langue = langue_etudiee(client, donnees.matiere_id)
     restantes = appeler(
         client,
         "reserver_ia_professeur",
@@ -251,7 +253,7 @@ def proposer(
         _MESSAGES,
     )
     try:
-        questions = generer_quiz_classe(client_ia, donnees.cours)
+        questions = generer_quiz_classe(client_ia, donnees.cours, langue)
         if not questions:
             raise IaIndisponibleError("Eureka n'a rien proposé d'exploitable. Réessayez avec un cours plus complet.")
     except AppError:

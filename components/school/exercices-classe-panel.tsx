@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, Check, CircleCheck, PenLine, Plus, Send, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 
 import { BILANS, NIVEAUX, Pastille } from "@/components/carnet/exercices-panel";
+import { Destinataires, type ClasseCible } from "@/components/school/destinataires";
 import { APPARENCE_NIVEAU } from "@/components/school/niveaux-exercice";
 import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
 import { boutonAction, boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
@@ -51,7 +52,7 @@ const complete = (v: VersionClasse) =>
 type Brouillon = { id: string | null; matiere: string; titre: string; niveaux: NiveauxClasse | null };
 
 /** Le même exercice en trois niveaux : Eureka propose, le professeur relit chaque niveau, puis envoie. */
-export function ExercicesClassePanel({ classeId }: { classeId: string }) {
+export function ExercicesClassePanel({ classe, classeId }: { classe: ClasseCible; classeId: string }) {
   const t = useT();
   const [exercices, setExercices] = useState<ExerciceResume[] | null>(null);
   const [cahier, setCahier] = useState<Cahier | null>(null);
@@ -107,7 +108,7 @@ export function ExercicesClassePanel({ classeId }: { classeId: string }) {
       setBrouillon({ ...b, id });
       if (envoyer) await envoyerExercice(id);
       setBrouillon(null);
-      setStatut(envoyer ? t("Exercice envoyé : chaque élève choisit son niveau.") : t("Brouillon enregistré."));
+      setStatut(envoyer ? t("Exercice envoyé en {0} : il est en haut de l’accueil de chaque élève.", classe.nom) : t("Brouillon enregistré : les élèves ne le voient pas encore."));
       await charger();
     });
 
@@ -150,6 +151,7 @@ export function ExercicesClassePanel({ classeId }: { classeId: string }) {
         <Editeur
           brouillon={brouillon}
           cahier={cahier}
+          classe={classe}
           classeId={classeId}
           envoi={envoi}
           onAnnuler={() => {
@@ -220,7 +222,7 @@ export function ExercicesClassePanel({ classeId }: { classeId: string }) {
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {exercices.map((x) => {
-            const action = x.publie_le || !x.modifiable ? t("Voir le travail des élèves") : t("Continuer");
+            const action = x.publie_le || !x.modifiable ? t("Voir le travail des élèves") : t("Relire et envoyer");
             return (
               <li className={`flex flex-col gap-3 rounded-2xl p-4 ${styleMatiere(x.matiere).doux}`} key={x.id}>
                 <div className="flex items-start gap-3">
@@ -236,9 +238,9 @@ export function ExercicesClassePanel({ classeId }: { classeId: string }) {
                     <progress className="mt-1 block w-full" max={Math.max(x.nb_eleves, 1)} value={x.nb_faits} />
                   </label>
                 ) : (
-                  <p className="flex items-center gap-1 text-sm font-semibold text-slate-900">
+                  <p className="flex items-center gap-1.5 self-start rounded-lg bg-sable px-2.5 py-1.5 text-sm font-bold text-indigo-900">
                     <PenLine aria-hidden="true" className="h-4 w-4" />
-                    {t("Brouillon, pas encore envoyé")}
+                    {t("Brouillon, les élèves ne le voient pas")}
                   </p>
                 )}
                 <div className="mt-auto flex flex-wrap gap-2">
@@ -275,6 +277,7 @@ export function ExercicesClassePanel({ classeId }: { classeId: string }) {
 function Editeur({
   brouillon: b,
   cahier,
+  classe,
   classeId,
   envoi,
   retour,
@@ -284,6 +287,7 @@ function Editeur({
 }: {
   brouillon: Brouillon;
   cahier: Cahier;
+  classe: ClasseCible;
   classeId: string;
   envoi: boolean;
   retour: React.ReactNode;
@@ -508,17 +512,18 @@ function Editeur({
           <p className="text-sm text-slate-900">{t("À relire avant l’envoi : {0}.", aRelire.map((n) => t(NIVEAUX[n])).join(", "))}</p>
         ) : null}
         {retour}
+        <Destinataires classe={classe} />
         <div className="flex flex-wrap gap-2">
           <button
             className={boutonPrincipal}
             disabled={!complet || aRelire.length > 0 || envoi}
             onClick={() => {
-              if (window.confirm(t("Envoyer cet exercice à toute la classe ? Il ne changera plus."))) void onEnregistrer(b, true);
+              if (window.confirm(t("Envoyer cet exercice en {0} ? Il ne changera plus.", classe.nom))) void onEnregistrer(b, true);
             }}
             type="button"
           >
             <Send aria-hidden="true" className="h-4 w-4" />
-            {t("Envoyer à la classe")}
+            {t("Envoyer en {0}", classe.nom)}
           </button>
           <button className={boutonNeutre} disabled={!complet || envoi} onClick={() => void onEnregistrer(b, false)} type="button">
             {t("Garder en brouillon")}

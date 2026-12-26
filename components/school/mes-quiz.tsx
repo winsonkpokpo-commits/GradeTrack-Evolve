@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronRight, Trophy, XCircle } from "lucide-react";
 
+import { annoncerTravailFait } from "@/components/school/a-faire";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchMesQuiz, ouvrirQuiz, rendreQuiz, type Copie, type MonQuiz } from "@/lib/api/quiz-classe";
@@ -54,8 +55,8 @@ export function MesQuiz({ eleveId }: { eleveId?: string }) {
   if (quiz.length === 0) return alerte;
 
   return (
-    <section className="space-y-4 rounded-3xl bg-sable p-5 sm:p-7">
-      <h2 className="text-2xl font-bold">{t("Quiz des professeurs")}</h2>
+    <section aria-labelledby="titre-mes-quiz" className="space-y-4 rounded-3xl bg-sable p-5 sm:p-7">
+      <h2 className="scroll-mt-28 text-2xl font-bold" id="titre-mes-quiz">{t("Quiz des professeurs")}</h2>
       {alerte}
       {copie ? (
         copie.bonnes === null ? (
@@ -65,6 +66,7 @@ export function MesQuiz({ eleveId }: { eleveId?: string }) {
             onQuitter={() => setCopie(null)}
             onRendu={(rendue) => {
               setCopie(rendue);
+              annoncerTravailFait();
               setQuiz((l) => l.map((q) => (q.id === rendue.id ? { ...q, bonnes: rendue.bonnes } : q)));
             }}
           />

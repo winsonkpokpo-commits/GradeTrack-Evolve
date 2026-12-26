@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Trophy } from "lucide-react";
 
+import { annoncerTravailFait } from "@/components/school/a-faire";
 import { PasAPas } from "@/components/school/pas-a-pas";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
@@ -59,7 +60,7 @@ export function MesRattrapages() {
   return (
     <section aria-labelledby="titre-rattrapages" className="space-y-4 rounded-3xl bg-indigo-50 p-5 sm:p-7">
       <div>
-        <h2 className="text-2xl font-bold" id="titre-rattrapages">{t("À reprendre, pas à pas")}</h2>
+        <h2 className="scroll-mt-28 text-2xl font-bold" id="titre-rattrapages">{t("À reprendre, pas à pas")}</h2>
         <p>{ouverte ? <TexteEnLigne texte={ouverte.titre} /> : t("Seulement ce qui vous a posé problème au quiz.")}</p>
       </div>
       {score ? (
@@ -79,6 +80,7 @@ export function MesRattrapages() {
               setSeances((l) => l.map((s) => (s.id === ouverte.id ? { ...s, ...rendu } : s)));
               setOuverte(null);
               setScore(rendu);
+              annoncerTravailFait();
             })
           }
           onQuitter={() => setOuverte(null)}

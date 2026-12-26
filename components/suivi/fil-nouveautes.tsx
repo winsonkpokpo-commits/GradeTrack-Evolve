@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, CalendarX, FileText, Layers, ListChecks, Megaphone, PenLine } from "lucide-react";
+import { BookOpen, CalendarX, FileText, Layers, ListChecks, Megaphone, PenLine, RotateCcw } from "lucide-react";
 
 import { boutonPrincipal } from "@/components/ui/boutons";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
@@ -11,7 +11,7 @@ import { useT } from "@/lib/langue/contexte";
 import { decrireNouveaute, estNouveau, quand } from "@/lib/suivi/nouveautes";
 
 const VISIBLES = 5;
-const ICONES = { note: PenLine, absence: CalendarX, bulletin: FileText, travail: BookOpen, quiz: ListChecks, cours: Layers, annonce: Megaphone };
+const ICONES = { note: PenLine, absence: CalendarX, bulletin: FileText, travail: BookOpen, quiz: ListChecks, exercice: PenLine, rattrapage: RotateCcw, cours: Layers, annonce: Megaphone };
 
 function Ligne({ n, nouveau, prenom }: { n: Nouveaute; nouveau: boolean; prenom: boolean }) {
   const t = useT();

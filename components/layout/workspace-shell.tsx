@@ -31,6 +31,7 @@ import {
   StudentTabBar,
   type StudentPage,
 } from "@/components/dashboard/student-navigation";
+import { totalTravaux, useTravaux } from "@/components/school/a-faire";
 import { useNonLus } from "@/components/messagerie/non-lus";
 import { Logo } from "@/components/ui/logo";
 import { CommandPalette } from "@/components/layout/command-palette";
@@ -141,6 +142,7 @@ export function WorkspaceShell({
   }, [role, hideSidebarNav]);
 
   const nonLus = useNonLus((role === "professeur" || role === "parent") && !hideSidebarNav);
+  const travaux = totalTravaux(useTravaux(role === "eleve" && !hideSidebarNav));
   const secondaryLinks = getSecondaryNavLinks(t, role);
   const isSchoolMode = activeLinks.length > 0;
   const accueil = role === "eleve" && !hideSidebarNav ? "/dashboard" : "/";
@@ -162,7 +164,7 @@ export function WorkspaceShell({
           </Link>
           <div className="hidden lg:block">
             {hideSidebarNav ? null : role === "eleve" && currentStudentPage ? (
-              <StudentNavigation currentPage={currentStudentPage} pendingInvitationsCount={pendingInvites} variant="barre" />
+              <StudentNavigation currentPage={currentStudentPage} pendingInvitationsCount={pendingInvites} travaux={travaux} variant="barre" />
             ) : secondaryLinks.length > 0 ? (
               <nav aria-label={t("Navigation principale")}>
                 <ul className="flex gap-1">
@@ -240,6 +242,7 @@ export function WorkspaceShell({
               currentPage={currentStudentPage}
               onNavigate={fermerMenu}
               pendingInvitationsCount={pendingInvites}
+              travaux={travaux}
               variant="sidebar"
             />
           ) : secondaryLinks.length > 0 ? (
@@ -321,7 +324,7 @@ export function WorkspaceShell({
         )}
         {children}
       </main>
-      {barreEleve && currentStudentPage ? <StudentTabBar currentPage={currentStudentPage} onMore={ouvrirMenu} /> : null}
+      {barreEleve && currentStudentPage ? <StudentTabBar currentPage={currentStudentPage} onMore={ouvrirMenu} travaux={travaux} /> : null}
       <SchoolRealtimeListener enabled={role === "eleve" && !hideSidebarNav} />
     </div>
   );
