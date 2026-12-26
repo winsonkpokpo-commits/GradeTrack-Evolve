@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { CheckCircle2, PenLine, UsersRound } from "lucide-react";
 
+import { BoutonBilan } from "@/components/school/bouton-bilan";
 import { GraphesClasse } from "@/components/school/graphes-classe";
 import { Barres, GrandeMoyenne } from "@/components/ui/barres";
 import type { EleveClasse, MaquetteItem, NoteOfficielle, TrimestreClasse } from "@/lib/api/ecole";
@@ -119,6 +120,7 @@ export function ClassOverview({
         </div>
       ) : donnees ? (
         <Contenu
+          classeId={classeId}
           donnees={donnees}
           eleves={eleves}
           key={rang ?? 0}
@@ -137,6 +139,7 @@ export function ClassOverview({
 }
 
 function Contenu({
+  classeId,
   donnees,
   rang,
   eleves,
@@ -144,6 +147,7 @@ function Contenu({
   notes,
   onSaisir,
 }: {
+  classeId: string;
   donnees: MoyennesClasse;
   rang: number | null;
   eleves: EleveClasse[];
@@ -231,7 +235,7 @@ function Contenu({
               </section>
             </div>
           </div>
-          <Classement donnees={donnees} rang={rang} />
+          <Classement classeId={classeId} donnees={donnees} rang={rang} />
           <GraphesClasse
             eleves={eleves}
             maquette={maquette}
@@ -309,7 +313,7 @@ function Anomalies({
   );
 }
 
-function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number | null }) {
+function Classement({ classeId, donnees, rang }: { classeId: string; donnees: MoyennesClasse; rang: number | null }) {
   const t = useT();
   const id = useId();
   const [matiereId, setMatiereId] = useState("");
@@ -367,6 +371,9 @@ function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number |
                 </>
               ) : null}
               <th scope="col">{t("Moyenne")}</th>
+              <th scope="col">
+                <span className="sr-only">{t("Bilan")}</span>
+              </th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
@@ -396,6 +403,9 @@ function Classement({ donnees, rang }: { donnees: MoyennesClasse; rang: number |
                       </span>
                     ) : null}
                   </div>
+                </td>
+                <td>
+                  <BoutonBilan classeId={classeId} eleveId={eleve.eleve_id} nom={nomComplet(t, eleve)} />
                 </td>
               </tr>
             ))}

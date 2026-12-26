@@ -9,6 +9,7 @@ import { MesBulletins } from "@/components/school/mes-bulletins";
 import { MesQuiz } from "@/components/school/mes-quiz";
 import { MonCahier } from "@/components/school/mon-cahier";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
+import { BilanEnfant } from "@/components/suivi/bilan-enfant";
 import { AccueilPhoto } from "@/components/ui/accueil-photo";
 import { Barres, GrandeMoyenne } from "@/components/ui/barres";
 import { boutonPrincipal } from "@/components/ui/boutons";
@@ -197,6 +198,8 @@ export function ParentFollowup({ nouveautes }: { nouveautes?: ReactNode }) {
           )}
         </section>
       </div>
+
+      <BilanEnfant eleveId={selectedId} key={`bilan-${selectedId}`} />
 
       {/* Sans école, ces blocs sont vides et disparaissent. */}
       <div className="flex flex-col gap-4 empty:hidden lg:flex-row lg:items-start">

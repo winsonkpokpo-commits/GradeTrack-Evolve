@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { CalendarX, ClipboardX, Eye, Gauge, ShieldCheck, Siren, TrendingDown } from "lucide-react";
 
+import { BoutonBilan } from "@/components/school/bouton-bilan";
 import { fetchEtablissementsAdmin } from "@/lib/api/ecole";
 import { fetchASurveiller, type EleveASurveiller } from "@/lib/api/quiz-classe";
 import { parLocale } from "@/lib/langue/formats";
@@ -52,14 +53,15 @@ function Raison({ icone: Icone, children }: { icone: typeof Eye; children: React
 function Carte({ eleve: e, avecClasse }: { eleve: EleveASurveiller; avecClasse: boolean }) {
   const t = useT();
   const Icone = e.urgent ? Siren : Eye;
+  const nom = [e.prenom, e.nom?.toUpperCase()].filter(Boolean).join(" ") || t("Élève");
   return (
     <li
-      className="rounded-2xl bg-white p-4"
+      className="flex flex-col rounded-2xl bg-white p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-slate-900">
-            {[e.prenom, e.nom?.toUpperCase()].filter(Boolean).join(" ") || t("Élève")}
+            {nom}
             {avecClasse ? <span className="font-normal text-slate-700"> · {e.classe}</span> : null}
           </p>
           <p className={`mt-0.5 flex items-center gap-1 text-sm font-semibold ${e.urgent ? "text-red-800" : "text-amber-900"}`}>
@@ -91,6 +93,9 @@ function Carte({ eleve: e, avecClasse }: { eleve: EleveASurveiller; avecClasse: 
           </Raison>
         ) : null}
       </ul>
+      <div className="mt-auto pt-3">
+        <BoutonBilan classeId={e.classe_id} eleveId={e.eleve_id} nom={nom} />
+      </div>
     </li>
   );
 }

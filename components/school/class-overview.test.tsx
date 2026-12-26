@@ -65,10 +65,10 @@ describe("ClassOverview", () => {
 
   it("classe les élèves, avec la mention provisoire, puis montre le détail d’une matière", async () => {
     afficher();
-    expect(await screen.findByRole("row", { name: "Ama TEST 1er 11,00 provisoire" })).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: "Coffi TEST — Incomplète" })).toBeInTheDocument();
+    expect(await screen.findByRole("row", { name: "Ama TEST 1er 11,00 provisoire Bilan Ama TEST" })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: "Coffi TEST — Incomplète Bilan Coffi TEST" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Moyenne affichée"), { target: { value: "m1" } });
-    expect(screen.getByRole("row", { name: "Ama TEST 1er 12,00 10,00 · 11,00 11,00 11,00" })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: "Ama TEST 1er 12,00 10,00 · 11,00 11,00 11,00 Bilan Ama TEST" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Élèves à accompagner" }).parentElement).toHaveTextContent(
       "Bio TESTPoint faible : Maths (8,00/20)8,00/20",
     );

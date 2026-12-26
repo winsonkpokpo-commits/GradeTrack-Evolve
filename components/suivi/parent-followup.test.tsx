@@ -10,6 +10,7 @@ vi.mock("@/lib/api/cahier", () => ({
   fetchMonCahier: vi.fn(async () => ({ travaux: [], seances: [], documents: [] })),
 }));
 vi.mock("@/components/messagerie/non-lus", () => ({ useNonLus: () => 0 }));
+vi.mock("@/lib/api/bilan", () => ({ fetchBilanEnfant: vi.fn(() => new Promise(() => {})) }));
 vi.mock("@/lib/api/quiz-classe", () => ({ fetchMesQuiz: vi.fn(async () => []) }));
 vi.mock("@/lib/api/suivi", () => ({
   fetchEnfantsSuivis: vi.fn(async () => []),
