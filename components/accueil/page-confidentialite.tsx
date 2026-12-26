@@ -41,7 +41,7 @@ export function PageConfidentialite({ langue }: { langue: Langue }) {
           <p className="mt-4 max-w-prose text-pretty text-lg">
             {t("Voici ce que GradeTrack garde, pourquoi, et qui peut le voir.")}
           </p>
-          <p className="mt-2 text-sm text-slate-700">{t("Politique de confidentialité, mise à jour le 25 décembre 2026")}</p>
+          <p className="mt-2 text-sm text-slate-700">{t("Politique de confidentialité, mise à jour le 26 décembre 2026")}</p>
         </div>
 
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -72,6 +72,7 @@ export function PageConfidentialite({ langue }: { langue: Langue }) {
           <ul className="mt-4 max-w-prose list-disc space-y-2 pl-5">
             <li>{t("Un parent ne voit rien tant que l’élève ne l’a pas accepté. L’école ne voit que ses propres notes, et seulement si l’élève a rejoint une de ses classes.")}</li>
             <li>{t("La direction lit un message seulement s’il est signalé, avec les trois messages qui le précèdent.")}</li>
+            <li>{t("Les questions et les réponses de l’entraide sont lues, avec le nom de leur auteur, par les élèves et les professeurs de la classe et par la direction. Les parents ne les voient pas.")}</li>
             <li>{t("La personne qui administre GradeTrack a un accès technique à la base de données, pour la réparer et la protéger.")}</li>
           </ul>
         </Bloc>

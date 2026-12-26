@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { EntraideAccueil } from "@/components/school/entraide-accueil";
 import { MesAbsences } from "@/components/school/mes-absences";
 import { MesBulletins } from "@/components/school/mes-bulletins";
 import { MesExercices } from "@/components/school/mes-exercices";
@@ -53,6 +54,7 @@ export default async function EcolePage({
       <div className="space-y-6">
         {mode === "eleve" ? (
           <>
+            <EntraideAccueil />
             <MonCahier complet />
             <MesRattrapages />
             <MesExercices />

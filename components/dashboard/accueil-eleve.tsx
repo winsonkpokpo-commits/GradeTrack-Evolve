@@ -7,6 +7,7 @@ import { ProgressionDashboard } from "@/components/dashboard/progression-dashboa
 import { RecommandationsPanel } from "@/components/dashboard/recommandations-panel";
 import { RevisionsDuJourCard } from "@/components/revision/review-session";
 import { AFaire } from "@/components/school/a-faire";
+import { EntraideAccueil } from "@/components/school/entraide-accueil";
 import { MesExercices } from "@/components/school/mes-exercices";
 import { MesRattrapages } from "@/components/school/mes-rattrapages";
 import { MesQuiz } from "@/components/school/mes-quiz";
@@ -41,6 +42,7 @@ export function AccueilEleve({ prenom }: { prenom?: string }) {
             <MesQuiz />
             <MesRattrapages />
             <MonCahier />
+            <EntraideAccueil />
           </div>
           <div className="min-w-0 empty:hidden lg:flex-[2]">
             <FilNouveautes lien={{ href: "/ecole", texte: t("Voir mes bulletins et mes absences") }} />

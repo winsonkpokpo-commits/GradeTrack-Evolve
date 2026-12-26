@@ -20,6 +20,7 @@ Démonstration, avec des données fictives. Aucune déclaration n'a été faite 
 | Liste et fiche d'élève | Inscrire et identifier | Nom, prénom, date de naissance, matricule, photo | Élèves | Direction, professeur principal ; photo sur le bulletin | La ligne de liste reste après la suppression du compte |
 | Élèves à surveiller | Alerter les adultes de l'école | Baisse des notes, absences | Élèves | Professeurs de la classe, direction | Calculé à la lecture, non enregistré |
 | Messagerie | Échanger entre parent et professeur | Messages, signalements | Parents, professeurs | Les deux personnes ; la direction si un message est signalé | Jusqu'à la suppression du compte d'un parent ou de l'élève |
+| Entraide de la classe | S'aider entre élèves | Questions, réponses, signalements, nom de l'auteur | Élèves, professeurs, direction | Élèves et professeurs de la classe, direction ; pas les parents. Un message signalé est caché aux élèves | Jusqu'à la suppression du compte de l'auteur ; un message retiré reste visible des adultes |
 | Carnets et Eureka | Réviser | Texte de cours, fiches, questions, exercices, dates d'examen | Élèves | L'élève seul | Jusqu'à la suppression ; photos et réponses aux exercices jamais gardées |
 | Journaux | Garder la trace des changements | Auteur, date, valeur avant et après ; fichiers téléchargés | Professeurs, direction, élèves | Direction | Pas de durée fixée |
 

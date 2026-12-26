@@ -20,6 +20,7 @@ from app.routers import (
     carnet,
     compte,
     etude,
+    entraide,
     examen,
     exercice,
     exercice_classe,
@@ -128,6 +129,7 @@ def create_app() -> FastAPI:
     application.include_router(lecon.router)
     application.include_router(exercice.router)
     application.include_router(exercice_classe.router)
+    application.include_router(entraide.router)
     application.include_router(examen.router)
     application.include_router(maitrise.router)
     application.include_router(compte.router)

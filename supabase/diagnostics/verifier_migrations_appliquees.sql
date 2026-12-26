@@ -89,6 +89,7 @@ from (values
     ('0065', to_regclass('public.rattrapage_classe') is not null and to_regprocedure('public.rendre_rattrapage(uuid, jsonb)') is not null, 'seance de rattrapage'),
     ('0066', to_regprocedure('public.mes_travaux_a_faire()') is not null and to_regprocedure('public.fil_nouveautes()') is not null, 'travail a faire signale a l''eleve'),
     ('0067', to_regclass('public.carnet_lecon') is not null, 'lecon pas a pas'),
-    ('0068', to_regprocedure('public.bilan_eleve(uuid, uuid)') is not null, 'bilan d''un eleve')
+    ('0068', to_regprocedure('public.bilan_eleve(uuid, uuid)') is not null, 'bilan d''un eleve'),
+    ('0069', to_regclass('public.entraide_message') is not null and to_regprocedure('public.lire_entraide(uuid)') is not null, 'entraide de la classe')
 ) as v(migration, present, verifie)
 order by migration;

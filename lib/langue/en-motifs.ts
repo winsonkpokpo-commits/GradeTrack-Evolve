@@ -157,6 +157,15 @@ export const MOTIFS_EN: Dictionnaire = {
   "Visez au moins {0}/20 au prochain devoir (coef {1}) pour atteindre {2} de moyenne.": "Aim for at least {0}/20 in the next test (coef. {1}) to reach an average of {2}.",
 
   // Messages d'Eureka et erreurs de l'API
+  "L'entraide est réservée aux élèves et aux professeurs de la classe.": "Class help is only for the students and teachers of the class.",
+  "Ce message n'est plus là. Actualisez la page.": "This message is no longer here. Refresh the page.",
+  "Vous avez posé 5 questions en un jour. Réessayez demain.": "You have asked 5 questions in one day. Try again tomorrow.",
+  "Vous avez écrit 30 réponses en un jour. Réessayez demain.": "You have written 30 answers in one day. Try again tomorrow.",
+  "Vous avez signalé 5 messages en un jour. Parlez-en à un professeur.": "You have reported 5 messages in one day. Talk to a teacher.",
+  "Seul l'élève qui a posé la question peut dire ce qui l'a aidé.": "Only the student who asked can say what helped.",
+  "Seul le professeur de la matière peut confirmer une réponse.": "Only the subject’s teacher can confirm an answer.",
+  "L'année scolaire de cette classe est close.": "The school year for this class is closed.",
+  "Écrivez un message de 1 000 caractères au plus.": "Write a message of 1,000 characters at most.",
   "Impossible de joindre l’API à {0}": "The GradeTrack server cannot be reached. Check your connection and try again.",
   "Erreur {0}": "Error {0}",
   "Eureka ne répond pas.": "Eureka is not answering.",

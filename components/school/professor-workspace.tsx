@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import {
   CalendarClock,
   ChartColumn,
+  HandHeart,
   Check,
   Download,
   FileText,
@@ -62,6 +63,7 @@ import { AppelPanel } from "@/components/school/appel-panel";
 import { CahierPanel } from "@/components/school/cahier-panel";
 import { ElevesASurveiller } from "@/components/school/eleves-a-surveiller";
 import { ExportsPanel } from "@/components/school/exports-panel";
+import { Entraide } from "@/components/school/entraide";
 import { ExercicesClassePanel } from "@/components/school/exercices-classe-panel";
 import { QuizClassePanel } from "@/components/school/quiz-classe-panel";
 import { BulletinsPanel } from "@/components/school/bulletins-panel";
@@ -69,6 +71,7 @@ import { ClassOverview } from "@/components/school/class-overview";
 import { LienMessages } from "@/components/messagerie/lien-messages";
 import { AccueilPhoto } from "@/components/ui/accueil-photo";
 import { boutonClair, boutonPrincipal } from "@/components/ui/boutons";
+import { fetchResumeEntraide } from "@/lib/api/entraide";
 import { Onglets } from "@/components/ui/onglets";
 import { fonctionDe } from "@/lib/ecole/direction";
 import { parLocale } from "@/lib/langue/formats";
@@ -81,6 +84,7 @@ const ONGLETS = [
   { id: "cahier" as const, label: "Cahier de texte", icone: NotebookPen },
   { id: "notes" as const, label: "Notes", icone: PenLine },
   { id: "quiz" as const, label: "Exercices", icone: ListChecks },
+  { id: "entraide" as const, label: "Entraide", icone: HandHeart },
   { id: "bulletins" as const, label: "Bulletins", icone: FileText },
   { id: "eleves" as const, label: "Élèves", icone: Users },
   { id: "referentiel" as const, label: "Réglages", icone: Settings2 },
@@ -151,6 +155,12 @@ export function ProfessorWorkspace({
   const [classeId, setClasseId] = useState(demande?.classeId ?? "");
   const [onglet, setOnglet] = useState<OngletClasse>(demande?.onglet ?? "synthese");
   const [demandesEntree, setDemandesEntree] = useState(0);
+  const [aVerifier, setAVerifier] = useState<Record<string, number>>({});
+  const compterSignalements = useCallback(() => {
+    // Le nombre sur l'onglet est un repère : en cas d'échec, l'onglet reste utilisable.
+    fetchResumeEntraide().then((r) => setAVerifier(r.a_verifier)).catch(() => undefined);
+  }, []);
+  useEffect(compterSignalements, [compterSignalements]);
 
   const [eleves, setEleves] = useState<EleveClasse[]>([]);
   const [maquette, setMaquette] = useState<MaquetteItem[]>([]);
@@ -606,7 +616,7 @@ export function ProfessorWorkspace({
             actif={onglet}
             label={t("Sections de la classe")}
             onChange={setOnglet}
-            onglets={ONGLETS.map((o) => ({ ...o, label: t(o.label), ...(o.id === "eleves" && { nombre: demandesEntree }) }))}
+            onglets={ONGLETS.map((o) => ({ ...o, label: t(o.label), ...(o.id === "eleves" && { nombre: demandesEntree }), ...(o.id === "entraide" && { nombre: aVerifier[classeId] ?? 0 }) }))}
             prefixe="onglet-prof"
           />
 
@@ -696,6 +706,12 @@ export function ProfessorWorkspace({
             <div role="tabpanel" aria-labelledby="onglet-prof-quiz" className="space-y-4">
               <ExercicesClassePanel classe={cible} classeId={classeId} key={`exercices-${classeId}`} />
               <QuizClassePanel classe={cible} classeId={classeId} key={classeId} />
+            </div>
+          ) : null}
+
+          {onglet === "entraide" ? (
+            <div role="tabpanel" aria-labelledby="onglet-prof-entraide">
+              <Entraide classeId={classeId} key={classeId} onChange={compterSignalements} />
             </div>
           ) : null}
 

@@ -10,6 +10,7 @@ import {
   CalendarClock,
   FileSpreadsheet,
   GraduationCap,
+  HandHeart,
   Layers,
   NotebookPen,
   Search,
@@ -97,6 +98,15 @@ function itemsForRole(t: Traducteur, role: UserRole): CommandItem[] {
         section: t("Établissement"),
         keywords: t("ecole invitation consentement liaison classe"),
         icon: GraduationCap,
+      },
+      {
+        id: "nav-entraide",
+        label: t("Entraide de la classe"),
+        description: t("Posez une question, aidez un camarade."),
+        href: "/ecole/entraide",
+        section: t("Établissement"),
+        keywords: t("entraide question aide camarade reponse"),
+        icon: HandHeart,
       },
     ];
   }
