@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { PUBLIC_PATHS } from "@/lib/auth";
 import { COOKIE_LANGUE, lireLangue } from "@/lib/langue/traduire";
+import { politique } from "@/lib/securite/politique";
 import { updateSession } from "@/lib/supabase/middleware";
 
 /** Se lisent avec ou sans compte, sans vérifier la session. */
@@ -21,9 +22,20 @@ function versionAnglaise(request: NextRequest, reponse: NextResponse): NextRespo
   return version;
 }
 
-export async function middleware(request: NextRequest) {
-  if (PAGES_LIBRES.includes(request.nextUrl.pathname)) return versionAnglaise(request, NextResponse.next());
+async function repondre(request: NextRequest): Promise<NextResponse> {
+  if (PAGES_LIBRES.includes(request.nextUrl.pathname)) return versionAnglaise(request, NextResponse.next({ request }));
   return versionAnglaise(request, await updateSession(request));
+}
+
+export async function middleware(request: NextRequest) {
+  // Une page préparée d'avance est la même pour tous : elle ne peut pas porter de code à usage unique.
+  const preparee = PAGES_TRADUITES.includes(request.nextUrl.pathname);
+  const csp = await politique(preparee ? null : btoa(crypto.randomUUID()));
+  // Next.js lit la règle dans la demande et marque ses propres scripts.
+  request.headers.set("content-security-policy", csp);
+  const reponse = await repondre(request);
+  reponse.headers.set("content-security-policy", csp);
+  return reponse;
 }
 
 export const config = {
