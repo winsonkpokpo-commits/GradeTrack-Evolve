@@ -17,7 +17,7 @@
 | 1 | Niveau de travail, fiches et quiz adaptés | Élève | Fait |
 | 2 | Vrais exercices avec indices et corrigé | Élève | Fait |
 | 3 | Ressources par chapitre et moteur de recherche | Élève | Fait |
-| 4 | Planning intelligent | Élève | À faire |
+| 4 | Planning intelligent | Élève | Fait |
 | 5 | Exercices en trois niveaux et rattrapage | Enseignant | À faire |
 | 6 | Bilans en mots simples | Parent, direction | À faire |
 

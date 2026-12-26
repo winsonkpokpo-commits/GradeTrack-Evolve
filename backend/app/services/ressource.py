@@ -30,6 +30,7 @@ _ALIAS_MATIERES = {
     "allemand": "LV2", "espagnol": "LV2", "lv2": "LV2",
     "histoire geographie": "HGE", "histoire geo": "HGE", "hg": "HGE",
     "pct": "PHC", "physique chimie technologie": "PHC", "physique chimie": "PHC",
+    "physique chimie et technologie": "PHC", "sciences physiques": "PHC",
     "physique": "PHC", "chimie": "PHC",
     "svt": "SVT", "sciences de la vie et de la terre": "SVT",
     "informatique": "INF",
@@ -43,6 +44,13 @@ def normaliser(texte: str) -> str:
     sans_accents = unicodedata.normalize("NFKD", texte)
     sans_marques = "".join(c for c in sans_accents if not unicodedata.combining(c))
     return re.sub(r"[^0-9a-z]+", " ", sans_marques.casefold()).strip()
+
+
+SCIENCES = {"MAT", "PHC", "SVT"}
+
+
+def est_science(nom: str) -> bool:
+    return _ALIAS_MATIERES.get(normaliser(nom)) in SCIENCES
 
 
 def niveau_canonique(niveau: str | None) -> str | None:

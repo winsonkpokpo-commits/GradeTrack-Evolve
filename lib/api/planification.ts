@@ -40,6 +40,8 @@ export type Seance = {
   heure_debut: string;
   heure_fin: string;
   statut: StatutSeance;
+  /** Page de GradeTrack où faire la séance ; absente si l'élève l'a écrite lui-même. */
+  lien?: string | null;
 };
 
 export type DisponibiliteCreate =

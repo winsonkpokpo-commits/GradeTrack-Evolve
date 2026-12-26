@@ -108,6 +108,23 @@ describe("ProgressionDashboard", () => {
     expect(within(dialog).getByText("Très bon travail")).toBeInTheDocument();
   });
 
+  it("annonce la prochaine séance à venir, jamais une séance passée", async () => {
+    const plan = { eleve_id: "e", titre: "P", type_periode: "hebdomadaire", contenu: null, statut: "actif" };
+    mocks.getPlansEtude.mockResolvedValue([
+      { ...plan, id: "vieux", date_debut: "2020-01-01", date_fin: "2020-01-07" },
+      { ...plan, id: "actuel", date_debut: "2020-01-01", date_fin: null },
+    ]);
+    const seance = { plan_etude_id: "actuel", objectif: null, heure_debut: "18:00:00", heure_fin: "18:45:00", statut: "prevue" };
+    mocks.getSeances.mockResolvedValue([
+      { ...seance, id: "1", titre: "Séance oubliée", date_session: "2020-01-02" },
+      { ...seance, id: "2", titre: "Séance future", date_session: "2099-01-02" },
+    ]);
+    render(<ProgressionDashboard />);
+    expect(await screen.findByText(/Séance future/)).toBeInTheDocument();
+    expect(screen.queryByText(/Séance oubliée/)).toBeNull();
+    expect(mocks.getSeances).not.toHaveBeenCalledWith("vieux");
+  });
+
   it("suit les semestres, filtre d'un geste et laisse changer de découpage", async () => {
     mocks.fetchTrimestres.mockResolvedValue([
       { id: "t1", nom: "1er semestre", dateDebut: "2026-09-15", dateFin: "2027-01-31", calendrier: "semestre", rang: 1 },

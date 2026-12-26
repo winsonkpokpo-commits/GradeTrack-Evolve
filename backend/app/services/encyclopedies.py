@@ -97,6 +97,39 @@ def chercher(requetes: list[str], niveau: str | None) -> list[dict[str, Any]]:
     return list(uniques.values())
 
 
+
+def _introductions_un(hote: str, titres: list[str]) -> dict[str, str]:
+    try:
+        corps = _appeler(
+            hote,
+            {"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1, "exlimit": "max",
+             "titles": "|".join(titres)},
+        )
+        return {
+            adresse(hote, str(p["title"])): " ".join(str(p.get("extract") or "").split())
+            for p in corps["query"]["pages"]
+        }
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        _LOGGER.warning("Introductions de %s illisibles : %s", hote, type(exc).__name__)
+        return {}
+
+
+def avec_introductions(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Remplace les bouts de phrase de la recherche par le vrai début de chaque article."""
+    par_hote: dict[str, list[str]] = {}
+    for page in pages:
+        par_hote.setdefault(str(urlsplit(page["url"]).hostname), []).append(page["titre"])
+    # 20 titres au plus par demande, limite de ces sites.
+    demandes = [(h, titres[i : i + 20]) for h, titres in par_hote.items() for i in range(0, len(titres), 20)]
+    if not demandes:
+        return pages
+    with ThreadPoolExecutor(max_workers=len(demandes)) as executeur:
+        lues: dict[str, str] = {}
+        for trouvees in executeur.map(lambda d: _introductions_un(*d), demandes):
+            lues |= trouvees
+    return [p | {"extrait": lues.get(p["url"]) or p["extrait"]} for p in pages]
+
+
 # ----------------------------------------------------------------- Lire un article
 
 _BLOCS = {"p": "paragraphe", "li": "puce", "h2": "titre", "h3": "sous_titre", "h4": "sous_titre", "figcaption": "legende"}
@@ -230,3 +263,11 @@ def lire_article(url: str) -> dict[str, Any] | None:
         raise ArticleIndisponibleError("Cette page n'a pas de texte à lire ici. Ouvrez-la dans un nouvel onglet.")
     vrai_titre = str(contenu.get("title") or titre)
     return {"titre": vrai_titre, "site": SITES[hote], "url": adresse(hote, vrai_titre), "blocs": blocs}
+
+
+def texte_article(url: str) -> str | None:
+    """Le texte seul, un paragraphe par bloc, pour les fiches et les questions."""
+    article = lire_article(url)
+    if article is None:
+        return None
+    return "\n\n".join(b["texte"] for b in article["blocs"] if b["type"] != "image" and b["texte"])

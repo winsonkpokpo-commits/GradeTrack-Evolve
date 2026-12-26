@@ -74,6 +74,16 @@ export const MOTIFS_EN: Dictionnaire = {
   "À rendre le {0}": "Due on {0}",
   "{0} : travail pour le {1}": "{0}: homework for {1}",
   "{0} : révision": "{0}: revision",
+  "{0} : rattraper le travail du {1}": "{0}: catch up on the homework of {1}",
+  "C’était à rendre le {0}": "It was due on {0}",
+  "Prévue le {0}, pas faite": "Planned for {0}, not done",
+  "{0} dans {1} jours": "{0} in {1} days",
+  "{0} demain": "{0} tomorrow",
+  "Choisissez une date à venir, dans les deux ans.": "Choose a date in the future, within two years.",
+  "Cet examen est déjà noté à cette date.": "This exam is already saved on this date.",
+  "Vous avez déjà noté 40 examens, la limite.": "You already have 40 exams, the limit.",
+  "Cette page est trop longue pour un carnet.": "This page is too long for a notebook.",
+  "Eureka ne peut pas lire ce site. Collez un passage dans « Texte ».": "Eureka cannot read this site. Paste a passage in “Text”.",
 
   // Fil de l'école
   "absent, compté 0": "absent, counted as 0",

@@ -23,6 +23,7 @@ import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchCartes, fetchGuides, genererCarte, genererDepuisSource, genererGuide, type CarteMentale, type GuideCours, type QuestionQuiz } from "@/lib/api/etude";
 import {
   ajouterLien,
+  lirePageDuLien,
   ajouterPdf,
   ajouterTexte,
   fetchCarnet,
@@ -132,8 +133,8 @@ function AjoutSource({
         // Refusé (appareil plein, navigation privée) : le texte suffit, le PDF se rechoisira.
         await garderPdf(source.id, fichier).catch(() => undefined);
       }
-      // Un lien sans note n'a pas de texte : rien à générer.
-      onAjout(source, generer && (onglet !== "lien" || Boolean(contenu.trim())));
+      // Un lien sans note ni article lu n'a pas de texte : rien à générer.
+      onAjout(source, generer && source.nb_caracteres > 0);
       reinitialiser();
     } catch (cause) {
       setErreur(messageErreur(t, cause));
@@ -300,6 +301,8 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
   const [requete, setRequete] = useState("");
   const [resultats, setResultats] = useState<ResultatRecherche[] | null>(null);
   const [recherche, setRecherche] = useState(false);
+  // « envoi », ou l'erreur de la dernière page demandée.
+  const [pageLue, setPageLue] = useState<string | null>(null);
   const [lecture, setLecture] = useState<{ source: SourceDetail; passageId: string | null } | null>(null);
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
   const [onglet, setOnglet] = useState<Onglet>("sources");
@@ -454,10 +457,24 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
 
   async function ouvrir(sourceId: string, passageId: string | null = null) {
     setErreur(null);
+    setPageLue(null);
     try {
       setLecture({ source: await fetchSource(carnetId, sourceId), passageId });
     } catch (cause) {
       setErreur(messageErreur(t, cause));
+    }
+  }
+
+  async function donnerLaPage(source: SourceDetail) {
+    setErreur(null);
+    setPageLue("envoi");
+    try {
+      const complete = await lirePageDuLien(carnetId, source.id);
+      setCarnet((c) => c && { ...c, sources: c.sources.map((s) => (s.id === complete.id ? complete : s)) });
+      setLecture({ source: await fetchSource(carnetId, source.id), passageId: null });
+      setPageLue(null);
+    } catch (cause) {
+      setPageLue(messageErreur(t, cause));
     }
   }
 
@@ -832,6 +849,20 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
                     titre={lecture.source.titre}
                   />
                 ) : null}
+                {lecture.source.type === "lien" && modeLecture(lecture.source.url ?? "") === "article" && lecture.source.nb_caracteres < 1000 ? (
+                  <button
+                    className={`ml-2 mt-2 ${petitAction}`}
+                    disabled={pageLue === "envoi"}
+                    onClick={() => void donnerLaPage(lecture.source)}
+                    type="button"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    {pageLue === "envoi" ? t("Lecture de la page…") : t("Donner cette page à Eureka")}
+                  </button>
+                ) : null}
+                {pageLue && pageLue !== "envoi" ? (
+                  <p className="mt-2 text-sm font-medium text-rose-800" role="alert">{t(pageLue)}</p>
+                ) : null}
                 {lecture.source.passages.length > 0 ? (
                   <button
                     className="mt-2 inline-flex items-center gap-1 rounded-lg bg-indigo-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
@@ -854,7 +885,11 @@ export function CarnetWorkspace({ carnetId, sourceDepart, passageDepart }: {
               </button>
             </div>
             {lecture.source.passages.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-700">{t("Ce lien n’a pas de note.")}</p>
+              <p className="mt-3 text-sm text-slate-700">
+                {modeLecture(lecture.source.url ?? "") === "article"
+                  ? t("Eureka n’a pas encore le texte de cette page.")
+                  : t("Eureka ne lit pas ce site. Collez un passage dans « Texte » pour des fiches et un quiz.")}
+              </p>
             ) : (
               <ol className="mt-3 space-y-3">
                 {lecture.source.passages.map((passage) => (

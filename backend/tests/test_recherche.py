@@ -160,6 +160,7 @@ def _pages(monkeypatch: pytest.MonkeyPatch, pages: list[dict[str, Any]]) -> list
         return pages
 
     monkeypatch.setattr("app.services.recherche_ia.chercher", chercher)
+    monkeypatch.setattr("app.services.recherche_ia.avec_introductions", lambda pages: pages)
     return recus
 
 
@@ -294,3 +295,20 @@ def test_article_absent_ou_site_en_panne(client_eleve_a: TestClient, monkeypatch
         assert client_eleve_a.get(
             "/recherche/article", params={"url": "https://fr.vikidia.org/wiki/A"}
         ).status_code == 502
+
+
+def test_eureka_trie_sur_le_vrai_debut_des_articles(monkeypatch: pytest.MonkeyPatch) -> None:
+    demandes: list[tuple[str, str]] = []
+
+    def appeler(hote: str, params: dict[str, Any]) -> dict[str, Any]:
+        demandes.append((hote, params["titles"]))
+        if hote == "fr.wikiversity.org":
+            raise httpx.ConnectError("panne")
+        return {"query": {"pages": [{"title": "Intégrale", "extract": "Une intégrale\nmesure une aire."}]}}
+
+    monkeypatch.setattr(encyclopedies, "_appeler", appeler)
+    autre = {"titre": "Aire", "url": "https://fr.wikiversity.org/wiki/Aire", "site": "Wikiversité", "extrait": "bout"}
+    lues = encyclopedies.avec_introductions([PAGES[0], autre])
+    assert [p["extrait"] for p in lues] == ["Une intégrale mesure une aire.", "bout"]
+    assert sorted(demandes) == [("fr.wikipedia.org", "Intégrale"), ("fr.wikiversity.org", "Aire")]
+    assert encyclopedies.avec_introductions([]) == []

@@ -2,6 +2,7 @@
 
 import { ParentInvitationClaim } from "@/components/auth/parent-invitation-claim";
 import { FamilyLinksPanel } from "@/components/dashboard/family-links-panel";
+import { MesExamens } from "@/components/dashboard/mes-examens";
 import { ProgressionDashboard } from "@/components/dashboard/progression-dashboard";
 import { RecommandationsPanel } from "@/components/dashboard/recommandations-panel";
 import { RevisionsDuJourCard } from "@/components/revision/review-session";
@@ -29,6 +30,7 @@ export function AccueilEleve({ prenom }: { prenom?: string }) {
           </section>
         }
       >
+        <MesExamens accueil />
         <RecommandationsPanel />
         {/* Sans école, ces blocs sont vides et disparaissent. */}
         <div className="flex flex-col gap-4 empty:hidden lg:flex-row lg:items-start">

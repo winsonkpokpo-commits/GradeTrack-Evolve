@@ -16,6 +16,8 @@ MESSAGES_LIMITES = {
     "source_limit_reached": "Ce carnet contient déjà 50 sources, la limite.",
     "source_too_large": "Cette source dépasse 300 000 caractères.",
     "storage_limit_reached": "L'espace de vos carnets est plein (2 000 000 caractères).",
+    "examen_limit_reached": "Vous avez déjà noté 40 examens, la limite.",
+    "source_passages_invalid": "Cette page est trop longue pour un carnet.",
     "carnet_matiere_invalid": "Cette matière n'existe pas ou ne vous appartient pas.",
     "source_empty": "Cette source ne contient aucun texte.",
     "fiche_limit_reached": "Ce carnet contient déjà 500 fiches, la limite.",

@@ -37,6 +37,7 @@ from app.services.carnet import (
     extraire_texte_pdf,
 )
 from app.services.eleve import get_profil_eleve
+from app.services.encyclopedies import ArticleIndisponibleError, texte_article
 from app.services.niveau import lire_niveau
 
 router = APIRouter(prefix="/carnets", tags=["carnets"])
@@ -251,9 +252,15 @@ def add_source_lien(
     client: DataClient,
     current_user_id: CurrentUserId,
 ) -> SourceRead:
-    """La page n'est jamais téléchargée par le serveur : seule la note de
-    l'élève est indexée pour la recherche."""
+    """Le texte d'un article d'encyclopédie connue est ajouté après la note. Le serveur
+    n'ouvre aucun autre site : seule la note de l'élève est alors gardée."""
     eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    carnet_ou_404(client, carnet_id, eleve_id)
+    try:
+        article = texte_article(str(donnees.url))
+    except ArticleIndisponibleError:
+        # Le lien reste utile : sa page se lira plus tard.
+        article = None
     return _ajouter_source(
         client,
         carnet_id=carnet_id,
@@ -261,7 +268,34 @@ def add_source_lien(
         type_source="lien",
         titre=donnees.titre,
         url=str(donnees.url),
-        passages=decouper_en_passages(donnees.note or ""),
+        passages=decouper_en_passages(donnees.note or "") + decouper_en_passages(article or ""),
+    )
+
+
+@router.post(
+    "/{carnet_id}/sources/{source_id}/texte",
+    response_model=SourceRead,
+    summary="Ajouter le texte de la page à un lien déjà enregistré",
+)
+def completer_source_lien(
+    carnet_id: UUID, source_id: UUID, client: DataClient, current_user_id: CurrentUserId
+) -> SourceRead:
+    eleve_id = str(get_profil_eleve(client, current_user_id)["id"])
+    filtres = {"id": str(source_id), "carnet_id": str(carnet_id), "eleve_id": eleve_id}
+    source = client.select_one("carnet_source", columns=_SOURCE_COLUMNS, filters=filtres)
+    if source is None or source["type"] != "lien":
+        raise HTTPException(status_code=404, detail="Source introuvable.")
+    article = texte_article(str(source["url"]))
+    if not article:
+        raise HTTPException(status_code=422, detail="Eureka ne peut pas lire ce site. Collez un passage dans « Texte ».")
+    try:
+        client.rpc(
+            "completer_lien_carnet", {"p_source_id": str(source_id), "p_passages": decouper_en_passages(article)}
+        )
+    except UpstreamError as exc:
+        traduire_erreur(exc)
+    return SourceRead.model_validate(
+        client.select_one("carnet_source", columns=_SOURCE_COLUMNS, filters=filtres) or source
     )
 
 

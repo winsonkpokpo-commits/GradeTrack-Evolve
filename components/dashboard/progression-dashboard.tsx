@@ -38,6 +38,7 @@ import {
   periodesOffice,
   type NoteCalculable,
 } from "@/lib/notes/periodes";
+import { maintenant } from "@/lib/classe/appel";
 import { useT } from "@/lib/langue/contexte";
 import { parLocale } from "@/lib/langue/formats";
 
@@ -107,19 +108,16 @@ export function ProgressionDashboard({ accueil, children }: { accueil?: ReactNod
       getPlansEtude().catch(() => []),
     ]);
 
-    let prochaineSeance: Seance | null = null;
-    const planActif = plans.find((p) => p.statut === "actif") ?? plans[0];
-    if (planActif) {
-      const seances = await getSeances(planActif.id).catch(() => [] as Seance[]);
-      const prevues = seances
-        .filter((s) => s.statut === "prevue")
-        .sort((a, b) =>
-          `${a.date_session}T${a.heure_debut}`.localeCompare(
-            `${b.date_session}T${b.heure_debut}`,
-          ),
-        );
-      prochaineSeance = prevues[0] ?? null;
-    }
+    // Une séance passée n'est pas « prochaine » : seuls comptent les plans et les heures à venir.
+    const { jour, heure } = maintenant();
+    const enCours = plans.filter((p) => p.statut === "actif" && (!p.date_fin || p.date_fin >= jour)).slice(0, 4);
+    const seances = await Promise.all(enCours.map((p) => getSeances(p.id).catch(() => [] as Seance[])));
+    const quand = (s: Seance) => `${s.date_session}T${s.heure_fin.slice(0, 5)}`;
+    const prochaineSeance =
+      seances
+        .flat()
+        .filter((s) => s.statut === "prevue" && quand(s) > `${jour}T${heure}`)
+        .sort((x, y) => quand(x).localeCompare(quand(y)))[0] ?? null;
 
     return {
       matieres,

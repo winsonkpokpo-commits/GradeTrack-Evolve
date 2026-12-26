@@ -78,6 +78,11 @@ from (values
     ('0054', to_regclass('public.carnet_guide') is not null, 'essentiel d''un cours prepare par l''IA'),
     ('0055', to_regprocedure('public.nom_et_prenom_inverses(text, text)') is not null, 'nom et prenom dans le bon ordre'),
     ('0056', to_regclass('public.cours_classe') is not null and to_regprocedure('public.recuperer_cours_classe(uuid)') is not null, 'cours partages par le professeur'),
-    ('0057', to_regclass('public.carnet_carte') is not null, 'carte mentale d''un cours')
+    ('0057', to_regclass('public.carnet_carte') is not null, 'carte mentale d''un cours'),
+    ('0058', to_regprocedure('public.choisir_calendrier(text)') is not null, 'trimestres ou semestres au choix'),
+    ('0059', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'carnet' and column_name = 'niveau_travail'), 'niveau de travail d''un carnet'),
+    ('0060', to_regclass('public.exercice') is not null, 'exercices d''un cours'),
+    ('0061', to_regprocedure('public.rechercher_mes_cours(text, integer)') is not null, 'recherche dans tous les cours'),
+    ('0062', to_regclass('public.examen_eleve') is not null and to_regprocedure('public.completer_lien_carnet(uuid, text[])') is not null, 'examens, liens des seances et texte des pages')
 ) as v(migration, present, verifie)
 order by migration;

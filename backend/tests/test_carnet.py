@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 
 from app.core.errors import UpstreamError
 from app.dependencies.auth import get_data_client
+from app.routers import carnet as routeur_carnet
+from app.services.encyclopedies import ArticleIndisponibleError
 from app.services.carnet import TAILLE_MAX, decouper_en_passages
 from tests.conftest import ELEVE_A_ID, ELEVE_B_ID, ELEVES, FakeSupabaseClient
 
@@ -81,6 +83,11 @@ class FakeCarnetClient(FakeSupabaseClient):
                      "ordre": ordre, "texte": texte},
                 )
             return source_id
+        if function_name == "completer_lien_carnet":
+            for ordre, texte in enumerate(payload["p_passages"], start=10):
+                self.insert_one("carnet_passage", {"source_id": payload["p_source_id"], "eleve_id": ELEVE_A_ID,
+                                                   "ordre": ordre, "texte": texte})
+            return None
         if function_name == "rechercher_carnet":
             terme = payload["p_requete"].casefold()
             resultats = []
@@ -240,6 +247,45 @@ def test_ajouter_un_lien_avec_ou_sans_note(client_eleve_a: TestClient, base: Fak
 
     assert client.post(f"/carnets/{CARNET_A}/sources/lien",
                        json={"titre": "X", "url": "javascript:alert(1)"}).status_code == 422
+
+
+ARTICLE = "https://fr.vikidia.org/wiki/Cellule"
+
+
+def test_eureka_recoit_le_texte_d_un_article(
+    client_eleve_a: TestClient, base: FakeCarnetClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = _brancher(client_eleve_a, base)
+    monkeypatch.setattr(routeur_carnet, "texte_article", lambda url: "Une cellule a un noyau." if url == ARTICLE else None)
+    chemin = f"/carnets/{CARNET_A}/sources"
+    ajout = client.post(f"{chemin}/lien", json={"titre": "Cellule", "url": ARTICLE, "note": "Ma note."})
+    assert ajout.status_code == 201
+    assert base.appels_rpc[-1][1]["p_passages"] == ["Ma note.", "Une cellule a un noyau."]
+
+    # Un lien ajouté avant : son texte se complète ; un autre site est refusé clairement.
+    source_id = ajout.json()["id"]
+    assert client.post(f"{chemin}/{source_id}/texte").status_code == 200
+    assert base.appels_rpc[-1] == (
+        "completer_lien_carnet", {"p_source_id": source_id, "p_passages": ["Une cellule a un noyau."]}
+    )
+    autre = client.post(f"{chemin}/lien", json={"titre": "PhET", "url": "https://phet.colorado.edu/fr/"}).json()["id"]
+    refus = client.post(f"{chemin}/{autre}/texte")
+    assert refus.status_code == 422 and "ne peut pas lire ce site" in refus.json()["detail"]
+    assert client.post(f"{chemin}/{SOURCE_A}/texte").status_code == 404
+    assert client.post(f"/carnets/{CARNET_B}/sources/{source_id}/texte").status_code == 404
+
+
+def test_un_site_en_panne_garde_le_lien(
+    client_eleve_a: TestClient, base: FakeCarnetClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def panne(_: str) -> str:
+        raise ArticleIndisponibleError("panne")
+
+    monkeypatch.setattr(routeur_carnet, "texte_article", panne)
+    client = _brancher(client_eleve_a, base)
+    ajout = client.post(f"/carnets/{CARNET_A}/sources/lien", json={"titre": "Cellule", "url": ARTICLE})
+    assert ajout.status_code == 201 and base.appels_rpc[-1][1]["p_passages"] == []
+    assert client.post(f"/carnets/{CARNET_A}/sources/{ajout.json()['id']}/texte").status_code == 502
 
 
 def test_limite_de_sources_traduite(client_eleve_a: TestClient, base: FakeCarnetClient) -> None:

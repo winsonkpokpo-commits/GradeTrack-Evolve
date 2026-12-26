@@ -9,10 +9,11 @@ vi.mock("@/lib/api/planning");
 
 const seance = (matiere: string, date_session: string, titre = `${matiere} : révision`) => ({
   matiere, titre, date_session, objectif: "Relisez la leçon.", raison: "Pour gagner des points",
-  heure_debut: "18:00:00", heure_fin: "18:45:00",
+  heure_debut: "18:00:00", heure_fin: "18:45:00", lien: "/dashboard/revisions", remplace: null as string | null,
 });
 const PROPOSITION = {
   date_debut: "2099-01-05", date_fin: "2099-01-11", creneaux_supposes: true, sans_place: [],
+  ajustement: null as api.Proposition["ajustement"], seances_faites: 0, seances_prevues: 0,
   seances: [seance("Mathématiques", "2099-01-05"), seance("SVT", "2099-01-06")],
 };
 
@@ -65,6 +66,28 @@ describe("PlanningPropose", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Valider mes 2 séances" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Une autre séance est déjà prévue.");
     expect(screen.getByRole("button", { name: "Valider mes 2 séances" })).toBeEnabled();
+  });
+
+  it("recalcule la semaine au rythme choisi et le retient", async () => {
+    const { unmount } = render(<PlanningPropose onChange={onChange} version="a" />);
+    expect(await screen.findByRole("radio", { name: /Normal/ })).toBeChecked();
+    vi.mocked(api.fetchProposition).mockResolvedValue({ ...PROPOSITION, seances: [seance("Anglais", "2099-01-05")] });
+    fireEvent.click(screen.getByRole("radio", { name: /Léger/ }));
+    expect(await screen.findByRole("checkbox", { name: /Anglais/ })).toBeChecked();
+    expect(api.fetchProposition).toHaveBeenLastCalledWith("leger");
+    unmount();
+    render(<PlanningPropose onChange={onChange} version="a" />);
+    expect(await screen.findByRole("radio", { name: /Léger/ })).toBeChecked();
+  });
+
+  it("montre la séance manquée et pourquoi la semaine est plus légère", async () => {
+    vi.mocked(api.fetchProposition).mockResolvedValue({
+      ...PROPOSITION, ajustement: "allege", seances_faites: 1, seances_prevues: 5,
+      seances: [{ ...seance("SVT", "2099-01-05"), raison: "Prévue le 2 janvier, pas faite", remplace: "s1" }],
+    });
+    render(<PlanningPropose onChange={onChange} version="a" />);
+    expect(await screen.findByText("Prévue le 2 janvier, pas faite")).toBeInTheDocument();
+    expect(screen.getByText(/1 séance sur 5 faite. Celle-ci est plus légère/)).toBeInTheDocument();
   });
 
   it("oublie toute la proposition d'un geste, sans rien écrire", async () => {

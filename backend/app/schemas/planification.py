@@ -91,6 +91,15 @@ class SeanceCreate(BaseModel):
         return self
 
 
+
+class SeanceValidee(SeanceCreate):
+    """Séance d'une semaine proposée, gardée par l'élève."""
+
+    lien: str | None = Field(default=None, max_length=300, pattern=r"^/dashboard/[A-Za-z0-9/?=&%._~+-]+$")
+    # La séance manquée dont celle-ci prend la place.
+    remplace: UUID | None = None
+
+
 class SeanceRead(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -102,6 +111,7 @@ class SeanceRead(BaseModel):
     heure_debut: time
     heure_fin: time
     statut: StatutSeance
+    lien: str | None = None
 
 
 class SeanceStatutUpdate(BaseModel):

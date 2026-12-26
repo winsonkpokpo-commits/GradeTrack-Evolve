@@ -27,6 +27,7 @@ vi.mock("@/lib/api/planification", () => ({
   updateSeanceStatut: vi.fn(),
 }));
 
+vi.mock("@/components/dashboard/mes-examens", () => ({ MesExamens: () => null }));
 vi.mock("@/components/dashboard/planning-propose", () => ({ PlanningPropose: () => null }));
 
 describe("PlanificationPanel", () => {
@@ -36,6 +37,21 @@ describe("PlanificationPanel", () => {
     vi.mocked(getDisponibilites).mockResolvedValue([]);
     vi.mocked(getPlansEtude).mockResolvedValue([]);
     vi.mocked(getSeances).mockResolvedValue([]);
+  });
+
+  it("mène à la bonne page et signale une séance dont la date est passée", async () => {
+    vi.mocked(getPlansEtude).mockResolvedValue([
+      { id: "p", eleve_id: "e", titre: "Semaine", type_periode: "hebdomadaire", date_debut: "2020-01-01", date_fin: null, contenu: null, statut: "actif" },
+    ]);
+    const seance = { plan_etude_id: "p", objectif: null, heure_debut: "18:00", heure_fin: "18:45", statut: "prevue" as const };
+    vi.mocked(getSeances).mockResolvedValue([
+      { ...seance, id: "1", titre: "SVT : révision", date_session: "2020-01-02", lien: "/dashboard/revisions" },
+      { ...seance, id: "2", titre: "Exposé", date_session: "2099-01-02", lien: null },
+    ]);
+    render(<PlanificationPanel />);
+    expect(await screen.findByRole("link", { name: "Commencer : SVT : révision" })).toHaveAttribute("href", "/dashboard/revisions");
+    expect(screen.getAllByText("Date passée, pas faite")).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: /Exposé/ })).toBeNull();
   });
 
   it("permet d'ajouter un créneau hebdomadaire", async () => {

@@ -10,7 +10,7 @@ export const AGE_SANS_PARENT = 16;
 export const DONNEES: [string, string][] = [
   ["Votre compte", "Nom, prénom, adresse e-mail et rôle. Avec Google, GradeTrack ne reçoit jamais votre mot de passe Google."],
   ["Votre scolarité", "Notes, moyennes, bulletins, absences, travail à faire et résultats des quiz."],
-  ["Votre travail personnel", "Carnets, texte de vos cours, fiches, planning et objectifs."],
+  ["Votre travail personnel", "Carnets, texte de vos cours, fiches, planning, dates d’examen et objectifs."],
   ["Ce que l’école ajoute", "Liste de classe, date de naissance, matricule et photo, si l’école les utilise."],
   ["Vos échanges", "Messages entre un parent et un professeur, au sujet d’un élève."],
 ];

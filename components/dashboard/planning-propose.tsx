@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, RotateCcw } from "lucide-react";
 
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
 import { boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
@@ -11,10 +11,12 @@ import {
   fetchProposition,
   validerPlanning,
   type Proposition,
+  type Rythme,
   type SeanceProposee,
 } from "@/lib/api/planning";
 import { jourLong } from "@/lib/classe/appel";
 import { ecarterSeances, seancesEcartees } from "@/lib/planification/ecartees";
+import { garderRythme, lireRythme, RYTHMES } from "@/lib/planification/rythme";
 import { useT } from "@/lib/langue/contexte";
 import type { Traducteur } from "@/lib/langue/traduire";
 
@@ -42,6 +44,8 @@ export function PlanningPropose({
 }) {
   const t = useT();
   const [proposition, setProposition] = useState<Proposition | null>(null);
+  const [rythme, setRythme] = useState<Rythme>(lireRythme);
+  const [recalcul, setRecalcul] = useState(false);
   const [retirees, setRetirees] = useState<Set<string>>(new Set());
   const [etat, setEtat] = useState<"lecture" | "pret" | "envoi" | "etapes" | "valide" | "ecarte" | "panne">("lecture");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -50,7 +54,7 @@ export function PlanningPropose({
 
   useEffect(() => {
     let actif = true;
-    fetchProposition()
+    fetchProposition(rythme)
       .then((lue) => {
         if (!actif) return;
         const ecartees = seancesEcartees(lue.date_debut);
@@ -61,14 +65,20 @@ export function PlanningPropose({
         });
         setRetirees(new Set());
         setErreur(null);
+        setRecalcul(false);
         // Une validation en cours ou terminée reste affichée.
         setEtat((e) => (e === "lecture" || e === "panne" ? "pret" : e));
       })
-      .catch(() => actif && setEtat((e) => (e === "lecture" ? "panne" : e)));
+      .catch((cause: unknown) => {
+        if (!actif) return;
+        setRecalcul(false);
+        setErreur(erreurDe(t, cause));
+        setEtat((e) => (e === "lecture" ? "panne" : e));
+      });
     return () => {
       actif = false;
     };
-  }, [version]);
+  }, [version, rythme, t]);
 
   if (etat === "panne") {
     return (
@@ -96,6 +106,13 @@ export function PlanningPropose({
   const { seances, sans_place: sansPlace } = proposition;
   if (seances.length === 0 && sansPlace.length === 0) return null;
   const gardees = seances.filter((s) => !retirees.has(cle(s)));
+
+  function choisirRythme(choix: Rythme) {
+    garderRythme(choix);
+    setErreur(null);
+    setRecalcul(true);
+    setRythme(choix);
+  }
 
   function basculer(s: SeanceProposee) {
     setRetirees((avant) => {
@@ -165,6 +182,41 @@ export function PlanningPropose({
         </div>
       </div>
 
+      {seances.length ? (
+        <fieldset className="mt-5" disabled={etat === "envoi"}>
+          <legend className="font-bold">{t("Votre rythme")}</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            {RYTHMES.map((r) => (
+              <label
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-white p-3.5 transition-colors has-[:checked]:bg-indigo-900 has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-indigo-600"
+                key={r.valeur}
+              >
+                <input
+                  checked={rythme === r.valeur}
+                  className="h-5 w-5 shrink-0 accent-sauge-clair"
+                  name="rythme"
+                  onChange={() => choisirRythme(r.valeur)}
+                  type="radio"
+                  value={r.valeur}
+                />
+                <span>
+                  <span className="block font-bold">{t(r.nom)}</span>
+                  <span className="block text-sm">{t(r.detail)}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
+      {proposition.ajustement && seances.length ? (
+        <p className="mt-4 max-w-prose text-pretty rounded-2xl bg-white p-4">
+          {proposition.ajustement === "allege"
+            ? t("La semaine passée, {0} séance{1} sur {2} faite{1}. Celle-ci est plus légère.", proposition.seances_faites, proposition.seances_faites > 1 && "s", proposition.seances_prevues)
+            : t("Vos {0} séances de la semaine passée sont toutes faites, bravo ! Une révision de plus vous est proposée.", proposition.seances_faites)}
+        </p>
+      ) : null}
+
       {proposition.creneaux_supposes && seances.length ? (
         <p className="mt-4 max-w-prose text-pretty">
           {t("Vous n’avez pas indiqué vos moments libres : les séances sont le soir et le samedi matin. Pour changer, ajoutez-les dans « Quand je suis libre ».")}
@@ -172,7 +224,7 @@ export function PlanningPropose({
       ) : null}
 
       {seances.length ? (
-        <ol className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ol aria-busy={recalcul} className={`mt-5 grid gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3 ${recalcul ? "opacity-50" : ""}`}>
           {parJour(seances).map(([jour, liste]) => (
             <li key={jour}>
               <h3 className="mb-2 font-bold first-letter:uppercase">{jourLong(jour, t)}</h3>
@@ -192,7 +244,14 @@ export function PlanningPropose({
                           <span className="block tabular-nums">
                             {t("{0} à {1}", heure(t, s.heure_debut), heure(t, s.heure_fin))}
                           </span>
-                          <span className="block text-sm text-slate-800">{t(s.raison)}</span>
+                          {s.remplace ? (
+                            <span className="mt-1 flex w-fit items-center gap-1.5 rounded-lg bg-terre px-2 py-1 text-sm font-medium">
+                              <RotateCcw aria-hidden="true" className="h-4 w-4 shrink-0" />
+                              {t(s.raison)}
+                            </span>
+                          ) : (
+                            <span className="block text-sm text-slate-800">{t(s.raison)}</span>
+                          )}
                         </span>
                         <input
                           checked={gardee}
@@ -231,7 +290,7 @@ export function PlanningPropose({
         {seances.length ? (
           <button
             className={boutonPrincipal}
-            disabled={etat === "envoi" || gardees.length === 0}
+            disabled={etat === "envoi" || recalcul || gardees.length === 0}
             onClick={() => void valider()}
             type="button"
           >

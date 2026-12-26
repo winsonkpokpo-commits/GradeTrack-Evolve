@@ -142,7 +142,7 @@ export function RessourcesDuCarnet({
             </ul>
           )}
           <p className="text-sm text-slate-700">
-            {t("Eureka ne lit pas ces sites. Pour des fiches et un quiz, collez un passage dans « Texte ».")}
+            {t("Eureka lit les articles de Vikidia, Wikipédia, Wikiversité et Wikilivres. Pour un autre site, collez un passage dans « Texte ».")}
           </p>
         </>
       ) : erreur ? null : (

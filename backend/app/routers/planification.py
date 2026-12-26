@@ -26,7 +26,7 @@ _DISPONIBILITE_COLUMNS = (
     "id,eleve_id,type_recurrence,jour_semaine,date_disponible,heure_debut,heure_fin"
 )
 _SEANCE_COLUMNS = (
-    "id,plan_etude_id,titre,objectif,date_session,heure_debut,heure_fin,statut"
+    "id,plan_etude_id,titre,objectif,date_session,heure_debut,heure_fin,statut,lien"
 )
 _JOURS_ISO = {
     1: "Lundi",

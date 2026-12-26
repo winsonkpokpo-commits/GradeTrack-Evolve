@@ -11,6 +11,7 @@ import {
   ajouterTexte,
   fetchCarnet,
   fetchSource,
+  lirePageDuLien,
   lirePhoto,
   rechercherCarnet,
   supprimerCarnet,
@@ -46,6 +47,7 @@ vi.mock("@/lib/api/carnets", async (importOriginal) => {
     fetchCarnet: vi.fn(),
     fetchNiveau: vi.fn(() => Promise.reject(new Error("absent"))),
     fetchSource: vi.fn(),
+    lirePageDuLien: vi.fn(),
     lirePhoto: vi.fn(),
     rechercherCarnet: vi.fn(),
     supprimerCarnet: vi.fn(),
@@ -360,8 +362,24 @@ describe("CarnetWorkspace", () => {
     expect(genererDepuisSource).not.toHaveBeenCalled();
   });
 
+  it("donne à Eureka la page d'un lien ajouté avant", async () => {
+    const lien = { ...SOURCE, type: "lien" as const, url: "https://fr.vikidia.org/wiki/Cellule", nb_caracteres: 0 };
+    vi.mocked(fetchCarnet).mockResolvedValue({ ...(await fetchCarnet("c1")), sources: [lien] });
+    vi.mocked(fetchSource)
+      .mockResolvedValueOnce({ ...lien, passages: [] })
+      .mockResolvedValue({ ...lien, nb_caracteres: 3000, passages: [{ id: "p1", ordre: 1, texte: "Une cellule a un noyau." }] });
+    vi.mocked(lirePageDuLien).mockRejectedValueOnce(new Error("Cette page ne répond pas.")).mockResolvedValue({ ...lien, nb_caracteres: 3000 });
+    render(<CarnetWorkspace carnetId="c1" />);
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${SOURCE.titre}`) }));
+    fireEvent.click(await screen.findByRole("button", { name: "Donner cette page à Eureka" }));
+    expect(await screen.findByText("Cette page ne répond pas.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Donner cette page à Eureka" }));
+    expect(await screen.findByText("Une cellule a un noyau.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Donner cette page à Eureka" })).toBeNull();
+  });
+
   it("ne génère pas pour un lien sans note, et explique un quota atteint", async () => {
-    vi.mocked(ajouterLien).mockResolvedValue({ ...SOURCE, id: "s4", type: "lien", titre: "PhET" });
+    vi.mocked(ajouterLien).mockResolvedValue({ ...SOURCE, id: "s4", type: "lien", titre: "PhET", nb_caracteres: 0 });
     vi.mocked(fetchSource).mockResolvedValue({
       ...SOURCE,
       passages: [{ id: "p1", ordre: 1, texte: "La loi d'Ohm : U = R × I." }],

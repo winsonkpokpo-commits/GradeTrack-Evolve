@@ -8,11 +8,13 @@ import {
   useMemo,
   useState,
 } from "react";
-import { AlertTriangle, Check, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, Check, Plus, Trash2 } from "lucide-react";
 
+import { MesExamens } from "@/components/dashboard/mes-examens";
 import { PlanningPropose } from "@/components/dashboard/planning-propose";
 import { PastilleMatiere } from "@/components/school/pastille-matiere";
-import { boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
+import { boutonAction, boutonNeutre, boutonPrincipal } from "@/components/ui/boutons";
 
 import {
   fetchEmploiDuTempsScolaireEleve,
@@ -34,6 +36,7 @@ import {
   TypePeriode,
   updateSeanceStatut,
 } from "@/lib/api/planification";
+import { maintenant } from "@/lib/classe/appel";
 import { useT } from "@/lib/langue/contexte";
 import type { Traducteur } from "@/lib/langue/traduire";
 import { parLocale } from "@/lib/langue/formats";
@@ -157,6 +160,7 @@ export function PlanificationPanel() {
   const [dateDisponible, setDateDisponible] = useState("");
   const [heureDebut, setHeureDebut] = useState("");
   const [heureFin, setHeureFin] = useState("");
+  const [versionExamens, setVersionExamens] = useState(0);
   const [chargement, setChargement] = useState(true);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -362,9 +366,10 @@ export function PlanificationPanel() {
 
   return (
     <div className="space-y-6">
+      <MesExamens onChange={() => setVersionExamens((v) => v + 1)} />
       <PlanningPropose
         onChange={afficherPlan}
-        version={disponibilites.map((d) => d.id).join()}
+        version={`${versionExamens} ${disponibilites.map((d) => d.id).join()}`}
       />
       {erreur ? (
         <p
@@ -507,10 +512,21 @@ export function PlanificationPanel() {
                         <p className="text-sm tabular-nums text-slate-700">
                           {t("{0} à {1}", seance.heure_debut.slice(0, 5), seance.heure_fin.slice(0, 5))}
                         </p>
+                        {seance.statut === "prevue" && seance.date_session < maintenant().jour ? (
+                          <p className="mt-1 w-fit rounded-lg bg-terre px-2 py-1 text-sm font-semibold text-indigo-900">
+                            {t("Date passée, pas faite")}
+                          </p>
+                        ) : null}
                         {seance.objectif ? <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-700">{t(seance.objectif)}</p> : null}
                       </div>
                       {seance.statut === "prevue" ? (
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                          {seance.lien ? (
+                            <Link aria-label={t("Commencer : {0}", t(seance.titre))} className={boutonAction} href={seance.lien}>
+                              {t("Commencer")}
+                              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                            </Link>
+                          ) : null}
                           <button
                             aria-label={t("Marquer terminée : {0}", t(seance.titre))}
                             className={boutonPrincipal}

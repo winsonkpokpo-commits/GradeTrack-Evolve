@@ -102,6 +102,11 @@ export function ajouterLien(
   });
 }
 
+/** Donne à Eureka le texte d'un article déjà ajouté comme lien. */
+export function lirePageDuLien(carnetId: string, sourceId: string): Promise<SourceCarnet> {
+  return appelApi(`${base(carnetId)}/sources/${encodeURIComponent(sourceId)}/texte`, { method: "POST" });
+}
+
 export function ajouterPdf(
   carnetId: string,
   fichier: File,
