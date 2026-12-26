@@ -9,6 +9,7 @@ from collections import defaultdict
 from typing import Any
 
 from app.services.maitrise import moyenne_ponderee, note_necessaire
+from app.services.nature_matiere import est_ecrite, nature
 
 PALIERS = (10.0, 12.0, 14.0, 16.0, 18.0)
 ECART_NOTABLE = 3.0
@@ -50,13 +51,19 @@ _NIVEAUX = (
 )
 
 
+_PRATIQUE = {
+    "sport": "Entraînez-vous à l'épreuve prévue, sans forcer et après un échauffement.",
+    "art": "Refaites ce qui a été montré en classe, un peu chaque semaine.",
+}
+
+
 def _niveau(moyenne: float) -> tuple[str, str]:
     return next((bilan, methode) for seuil, bilan, methode in _NIVEAUX if moyenne < seuil)
 
 
-def methode(moyenne: float) -> str:
-    """Comment travailler une matière, selon la moyenne qu'on y a."""
-    return _niveau(moyenne)[1]
+def methode(moyenne: float, matiere: str = "") -> str:
+    """Comment travailler une matière, selon la moyenne qu'on y a. Le sport et les arts se pratiquent."""
+    return _PRATIQUE.get(nature(matiere)) or _niveau(moyenne)[1]
 
 
 def nombre(valeur: float) -> str:
@@ -150,7 +157,9 @@ def construire_recommandations(
     for note in notes:
         notes_par_matiere[str(note["matiere_id"])].append(note)
     lignes = [dict(ligne) for ligne in maitrise if ligne["moyenne"] is not None]
-    if not lignes:
+    # Ces conseils parlent de leçons, de devoirs et de quiz : ni sport, ni arts, ni conduite.
+    ecrites = [ligne for ligne in lignes if est_ecrite(ligne["matiere_nom"])]
+    if not ecrites:
         return [
             {
                 "id": "depart",
@@ -191,7 +200,11 @@ def construire_recommandations(
         }
     ]
 
-    par_nom = sorted(lignes, key=lambda l: l["matiere_nom"].casefold())
+    if len(ecrites) == 1:
+        seule = ecrites[0]
+        return [*conseils, _conseil_matiere(seule, notes_par_matiere[seule["matiere_id"]], "progres")]
+
+    par_nom = sorted(ecrites, key=lambda l: l["matiere_nom"].casefold())
     fort = max(par_nom, key=lambda l: l["moyenne"])
     autres = [ligne for ligne in par_nom if ligne is not fort]
     chutes = [

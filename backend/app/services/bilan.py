@@ -8,6 +8,7 @@ from collections import defaultdict
 from typing import Any
 
 from app.services.maitrise import moyenne_ponderee
+from app.services.nature_matiere import est_ecrite, nature
 from app.services.recommandation import prochaine_cible
 
 SEUIL = 10.0
@@ -20,6 +21,9 @@ ABSENCES_REPETEES = 4
 # En dessous, trop peu de cours ont été contrôlés pour féliciter l'élève de sa présence.
 APPELS_SUFFISANTS = 5
 ACTIONS_MAX = 3
+# On ne « relit pas la leçon » en sport ou en conduite : ces matières ont leurs propres gestes.
+_A_LA_MAISON = {"sport": "bouger", "art": "pratiquer", "conduite": "dialoguer"}
+_A_L_ECOLE = {"sport": "comprendre", "art": "comprendre", "conduite": "ecouter"}
 
 
 def _moyenne(valeurs: list[float]) -> float:
@@ -62,10 +66,16 @@ def construire_bilan(faits: dict[str, Any], *, ecole: bool) -> dict[str, Any]:
     matieres = _matieres(faits["notes"])
     ecarts = [(l["evolution"][1] - l["evolution"][0], l) for l in matieres if l["evolution"]]
     progres = [l for e, l in sorted(ecarts, key=lambda x: -x[0]) if e > 0][:2]
-    baisses = [l for e, l in sorted(ecarts, key=lambda x: x[0]) if e < 0][:2]
+    # Les matières à leçons d'abord : c'est là qu'un travail régulier change le plus la moyenne.
+    baisses = [l for e, l in sorted(ecarts, key=lambda x: (not est_ecrite(x[1]["matiere"]), x[0])) if e < 0][:2]
     en_baisse = [l for e, l in ecarts if e < 0]
-    faibles = [l for l in matieres if l["moyenne"] < SEUIL and l not in en_baisse and l not in progres][:2]
-    fort = next((l for l in reversed(matieres) if l["moyenne"] >= POINT_FORT and l not in en_baisse), None)
+    faibles = sorted(
+        (l for l in matieres if l["moyenne"] < SEUIL and l not in en_baisse and l not in progres),
+        key=lambda l: not est_ecrite(l["matiere"]),
+    )[:2]
+    forts = [l for l in reversed(matieres) if l["moyenne"] >= POINT_FORT and l not in en_baisse]
+    # La conduite est souvent la note la plus haute : elle n'est citée que s'il n'y a rien d'autre.
+    fort = next((l for l in forts if nature(l["matiere"]) != "conduite"), forts[0] if forts else None)
 
     absences, non_justifiees = faits["absences"], faits["non_justifiees"]
     manquees = faits["evaluations_manquees"]
@@ -103,7 +113,24 @@ def construire_bilan(faits: dict[str, Any], *, ecole: bool) -> dict[str, Any]:
 
 def _feliciter(progres: list[dict[str, Any]], fort: dict[str, Any] | None) -> dict[str, Any] | None:
     ligne = progres[0] if progres else fort
-    return {"genre": "feliciter", "matiere": ligne["matiere"]} if ligne else None
+    if ligne is None:
+        return None
+    # Sans matière : on félicite pour la conduite en classe.
+    return {"genre": "feliciter", "matiere": None if nature(ligne["matiere"]) == "conduite" else ligne["matiere"]}
+
+
+def _gestes(
+    baisses: list[dict[str, Any]], faibles: list[dict[str, Any]], baisse: str, faible: str, autres: dict[str, str]
+) -> list[dict[str, Any]]:
+    """Un geste pour la première baisse et la première faiblesse, adapté à la matière, sans répétition."""
+    gestes: list[dict[str, Any]] = []
+    for lignes, genre in ((baisses, baisse), (faibles, faible)):
+        if lignes:
+            matiere = lignes[0]["matiere"]
+            geste = {"genre": autres.get(nature(matiere), genre), "matiere": matiere}
+            if geste["genre"] not in {g["genre"] for g in gestes}:
+                gestes.append(geste)
+    return gestes
 
 
 def _a_la_maison(
@@ -118,10 +145,7 @@ def _a_la_maison(
     actions: list[dict[str, Any]] = []
     if faits["non_justifiees"]:
         actions.append({"genre": "justifier", "nombre": faits["non_justifiees"]})
-    if baisses:
-        actions.append({"genre": "reprendre", "matiere": baisses[0]["matiere"]})
-    if faibles:
-        actions.append({"genre": "seances", "matiere": faibles[0]["matiere"]})
+    actions += _gestes(baisses, faibles, "reprendre", "seances", _A_LA_MAISON)
     if faits["evaluations_manquees"]:
         actions.append({"genre": "rattraper", "nombre": faits["evaluations_manquees"]})
     if faits["travaux_en_retard"]:
@@ -129,8 +153,9 @@ def _a_la_maison(
     envoyes = faits["exercices"] + faits["quiz"]
     if envoyes:
         actions.append({"genre": "envoyes", "nombre": envoyes})
-    if not baisses and not faibles and matieres:
-        plus_basse = matieres[0]
+    ecrites = [l for l in matieres if est_ecrite(l["matiere"])]
+    if not baisses and not faibles and ecrites:
+        plus_basse = ecrites[0]
         cible = prochaine_cible(plus_basse["moyenne"])
         if cible is not None:
             actions.append({"genre": "viser", "matiere": plus_basse["matiere"], "cible": cible})
@@ -153,10 +178,7 @@ def _a_l_ecole(
     actions: list[dict[str, Any]] = []
     if sum(signaux) >= 2:
         actions.append({"genre": "famille"})
-    if baisses:
-        actions.append({"genre": "professeur", "matiere": baisses[0]["matiere"]})
-    if faibles:
-        actions.append({"genre": "soutien", "matiere": faibles[0]["matiere"]})
+    actions += _gestes(baisses, faibles, "professeur", "soutien", _A_L_ECOLE)
     if faits["non_justifiees"]:
         actions.append({"genre": "justificatifs", "nombre": faits["non_justifiees"]})
     if faits["evaluations_manquees"]:

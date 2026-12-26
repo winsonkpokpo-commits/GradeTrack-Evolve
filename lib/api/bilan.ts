@@ -14,7 +14,9 @@ export type PointBilan = {
 export type ActionBilan = {
   genre:
     | "justifier" | "reprendre" | "seances" | "rattraper" | "travaux" | "envoyes" | "viser" | "feliciter" | "carnet"
-    | "famille" | "professeur" | "soutien" | "justificatifs" | "rien";
+    | "famille" | "professeur" | "soutien" | "justificatifs" | "rien"
+    /** Sport, arts et conduite. */
+    | "bouger" | "pratiquer" | "dialoguer" | "comprendre" | "ecouter";
   matiere: string | null;
   nombre: number | null;
   cible: number | null;

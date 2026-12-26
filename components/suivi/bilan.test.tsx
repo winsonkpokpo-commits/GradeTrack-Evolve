@@ -48,6 +48,21 @@ describe("bilan d'un élève", () => {
     expect(screen.queryByRole("heading", { name: "À faire à l’école" })).toBeNull();
   });
 
+  it("ne parle ni de leçon ni de quiz en sport et en conduite", async () => {
+    vi.mocked(fetchBilanEnfant).mockResolvedValueOnce({
+      ...BILAN,
+      maison: [action({ genre: "bouger", matiere: "EPS" }), action({ genre: "dialoguer", matiere: "Conduite" }), action({ genre: "feliciter" })],
+      ecole: [action({ genre: "comprendre", matiere: "EPS" }), action({ genre: "ecouter", matiere: "Conduite" })],
+    });
+    render(<BilanEnfant eleveId="e1" />);
+    const maison = await waitFor(() => bloc("À faire à la maison"));
+    expect(maison.getByText("EPS : bougez un peu chaque semaine")).toBeInTheDocument();
+    expect(maison.getByText("Conduite : parlez-en ensemble, au calme")).toBeInTheDocument();
+    expect(maison.getByText("Pour sa bonne conduite en classe.")).toBeInTheDocument();
+    expect(bloc("À faire à l’école").getByText("EPS : cherchez la cause avec le professeur")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/leçon|quiz/i);
+  });
+
   it("n'efface pas la page si le bilan échoue", async () => {
     vi.mocked(fetchBilanEnfant).mockRejectedValueOnce(new Error("x"));
     render(<BilanEnfant eleveId="e1" />);

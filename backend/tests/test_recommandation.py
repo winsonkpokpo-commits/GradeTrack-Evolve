@@ -19,7 +19,7 @@ from tests.conftest import (
     FakeSupabaseClient,
 )
 
-NOMS = {"m": "Maths", "f": "Français", "s": "SVT"}
+NOMS = {"m": "Maths", "f": "Français", "s": "SVT", "e": "EPS", "c": "Conduite"}
 
 
 def _conseils(notes: list[tuple[str, float, float]], **autres: Any) -> list[dict[str, Any]]:
@@ -137,3 +137,12 @@ def test_seules_mes_notes_comptent_et_rien_n_est_enregistre(client_eleve_a: Test
 
 def test_sans_authentification_refusee(app_anonyme: TestClient) -> None:
     assert app_anonyme.get("/recommandations").status_code == 401
+
+
+def test_ni_sport_ni_conduite_dans_les_conseils_de_revision() -> None:
+    conseils = _conseils([("e", 5, 1), ("c", 6, 1), ("m", 11, 3), ("f", 12, 2)])
+    assert {c["matiere_nom"] for c in conseils} == {None, "Maths", "Français"}
+    # La moyenne générale compte toujours toutes les notes.
+    assert conseils[0]["moyenne"] == 9.71
+    assert [c["matiere_nom"] for c in _conseils([("e", 5, 1), ("m", 11, 1)])] == [None, "Maths"]
+    assert [c["id"] for c in _conseils([("e", 5, 1)])] == ["depart"]

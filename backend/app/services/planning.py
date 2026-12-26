@@ -12,6 +12,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 from urllib.parse import quote
 
+from app.services.nature_matiere import est_ecrite, nature
 from app.services.recommandation import methode
 from app.services.ressource import est_science, normaliser
 
@@ -184,6 +185,17 @@ def _revisions(
     def ecart(examen: dict[str, Any]) -> int:
         return (_jour(examen["date_examen"]) - aujourd_hui).days
 
+    def se_revise(ligne: dict[str, Any]) -> bool:
+        """Le sport et les arts seulement avant leur épreuve ou avec des fiches. La conduite, jamais."""
+        nom = ligne["matiere_nom"]
+        if est_ecrite(nom):
+            return True
+        examen = par_matiere.get(normaliser(nom))
+        prevu = examen is not None and ecart(examen) <= 30
+        return nature(nom) != "conduite" and (prevu or bool(ligne["fiches_a_reviser"]))
+
+    lignes = [l for l in lignes if se_revise(l)]
+
     def interet(ligne: dict[str, Any]) -> float:
         moyenne = ligne["moyenne"] if ligne["moyenne"] is not None else 10.0
         bonus = 1.0 + 0.25 * bool(ligne["fiches_a_reviser"])
@@ -206,7 +218,7 @@ def _revisions(
         phrases = []
         if fiches:
             phrases.append(f"Révisez {fiches} fiche{'s' if fiches > 1 else ''} de vos carnets.")
-        phrases.append(methode(moyenne if moyenne is not None else 10.0))
+        phrases.append(methode(moyenne if moyenne is not None else 10.0, ligne["matiere_nom"]))
         examen = par_matiere.get(normaliser(ligne["matiere_nom"]))
         if examen and ecart(examen) <= 30:
             raison = f"{examen['titre']} {dans_jours(ecart(examen))}"

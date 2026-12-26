@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Award, CalendarCheck, CalendarX, ClipboardX, FileCheck, Gauge, House, MessagesSquare, NotebookPen, PartyPopper,
+  Activity, Award, CalendarCheck, CalendarX, ClipboardX, FileCheck, Gauge, House, MessagesSquare, NotebookPen, Palette, PartyPopper,
   RotateCcw, School, Send, Target, ThumbsUp, Timer, TrendingDown, TrendingUp, TriangleAlert, UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -135,7 +135,7 @@ function texteAction(t: Traducteur, a: ActionBilan, prenom: string, ecole: boole
     case "viser":
       return [Target, t("{0} : visez {1} de moyenne", matiere, format(t).format(a.cible ?? 0)), t("C’est là qu’il reste le plus de points à gagner.")];
     case "feliciter":
-      return [PartyPopper, t("Félicitez {0}", prenom), t("Pour ses résultats en {0}.", matiere)];
+      return [PartyPopper, t("Félicitez {0}", prenom), a.matiere ? t("Pour ses résultats en {0}.", matiere) : t("Pour sa bonne conduite en classe.")];
     case "carnet":
       return [NotebookPen, t("Ajoutez un premier cours dans un carnet"), t("Eureka en fait un résumé, des fiches et un quiz.")];
     case "famille":
@@ -144,6 +144,16 @@ function texteAction(t: Traducteur, a: ActionBilan, prenom: string, ecole: boole
       return [MessagesSquare, t("{0} : faites le point avec le professeur", matiere), t("La baisse est récente, elle se rattrape plus facilement maintenant.")];
     case "soutien":
       return [Timer, t("{0} : proposez du soutien", matiere), t("Le professeur peut préparer une séance de rattrapage à partir d’un quiz.")];
+    case "bouger":
+      return [Activity, t("{0} : bougez un peu chaque semaine", matiere), t("Marche, course ou jeu de ballon, deux fois par semaine. En cas de souci de santé, prévenez l’école.")];
+    case "pratiquer":
+      return [Palette, t("{0} : pratiquez un peu chaque semaine", matiere), t("Refaire à la maison ce qui a été montré en classe, même dix minutes.")];
+    case "dialoguer":
+      return [MessagesSquare, t("{0} : parlez-en ensemble, au calme", matiere), t("Demandez ce qui se passe en classe, puis faites le point avec l’école.")];
+    case "comprendre":
+      return [MessagesSquare, t("{0} : cherchez la cause avec le professeur", matiere), t("Santé, matériel, participation ou épreuve manquée : la solution n’est pas la même.")];
+    case "ecouter":
+      return [MessagesSquare, t("{0} : prenez un moment pour l’écouter", matiere), t("Cherchez ce qui a changé avant de décider d’une sanction.")];
     case "justificatifs":
       return [FileCheck, t("Demandez {0} justificatif{1} d’absence", nombre, s(nombre)), t("La famille voit aussi ces absences dans GradeTrack.")];
     case "rien":

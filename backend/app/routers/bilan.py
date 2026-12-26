@@ -37,6 +37,8 @@ class ActionBilan(BaseModel):
     genre: Literal[
         "justifier", "reprendre", "seances", "rattraper", "travaux", "envoyes", "viser", "feliciter", "carnet",
         "famille", "professeur", "soutien", "justificatifs", "rien",
+        # Sport, arts et conduite.
+        "bouger", "pratiquer", "dialoguer", "comprendre", "ecouter",
     ]
     matiere: str | None = None
     nombre: int | None = None

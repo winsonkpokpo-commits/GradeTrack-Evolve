@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.services.bilan import construire_bilan
+from app.services.nature_matiere import nature
 from tests.test_phase7_professeur import CLASSE_A, _installer
 
 E = "66666666-0000-4000-8000-000000000068"
@@ -69,6 +70,41 @@ def test_chaque_niveau_recoit_un_conseil() -> None:
     assert _genres(_bilan(notes=_notes("Maths", 20, 20))["maison"]) == ["feliciter"]
     # Peu d'appels faits : on ne félicite pas pour la présence.
     assert "assidu" not in _genres(_bilan(notes=_notes("Maths", 17), appels=2)["va_bien"])
+
+
+def test_sport_et_conduite_ne_se_rattrapent_pas_avec_un_quiz() -> None:
+    eps, conduite = "Éducation physique et sportive", "Conduite"
+    # Seulement le sport : des gestes adaptés, ni leçon ni quiz.
+    b = _bilan(ecole=True, notes=_notes(eps, 7, 8))
+    assert b["maison"] == [{"genre": "bouger", "matiere": eps}]
+    assert b["ecole"] == [{"genre": "comprendre", "matiere": eps}]
+    # Le cas signalé : l'histoire-géographie passe avant le sport, même un peu mieux notée.
+    b = _bilan(ecole=True, notes=_notes(eps, 7, 8) + _notes("Histoire-Géographie", 8, 8))
+    assert [p["matiere"] for p in b["attention"]] == ["Histoire-Géographie", eps]
+    assert b["maison"][0] == {"genre": "seances", "matiere": "Histoire-Géographie"}
+    assert b["ecole"][0] == {"genre": "soutien", "matiere": "Histoire-Géographie"}
+    b = _bilan(ecole=True, notes=_notes(conduite, 16, 9, 8))
+    assert _genres(b["maison"]) == ["dialoguer"] and _genres(b["ecole"]) == ["ecouter"]
+    # Une baisse en sport et une faiblesse en sport ne donnent pas deux fois le même geste.
+    assert _genres(_bilan(notes=_notes(eps, 15, 8, 8) + _notes("Sport", 7, 7))["maison"]) == ["bouger"]
+
+
+def test_point_fort_la_conduite_en_dernier() -> None:
+    b = _bilan(notes=_notes("Conduite", 18, 18) + _notes("SVT", 13, 13))
+    assert b["va_bien"][0]["matiere"] == "SVT"
+    seule = _bilan(notes=_notes("Conduite", 18, 18))
+    assert seule["va_bien"][0]["matiere"] == "Conduite"
+    assert seule["maison"] == [{"genre": "feliciter", "matiere": None}]
+
+
+@pytest.mark.parametrize(
+    ("nom", "attendu"),
+    [("EPS", "sport"), ("Éducation physique et sportive", "sport"), ("Conduite", "conduite"), ("Musique", "art"),
+     ("Arts plastiques", "art"), ("Physique, Chimie et Technologie", "ecrite"), ("Mathématiques", "ecrite"),
+     ("Économie familiale et sociale", "ecrite"), ("Français", "ecrite")],
+)
+def test_nature_des_matieres(nom: str, attendu: str) -> None:
+    assert nature(nom) == attendu
 
 
 def test_routes(client_admin: TestClient) -> None:

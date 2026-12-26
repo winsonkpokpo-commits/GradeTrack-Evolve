@@ -15,6 +15,8 @@ const secondaire =
   "min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-slate-50 disabled:opacity-60";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 const VISIBLES = 3;
+/** Le serveur gratuit rate parfois un appel : on réessaie seul une fois avant de déranger. */
+const DELAI_ESSAI = 3000;
 
 const message = (t: Traducteur, cause: unknown) =>
   cause instanceof Error ? cause.message : t("Une erreur inattendue est survenue.");
@@ -24,17 +26,37 @@ export function AnnoncesPanel() {
   const t = useT();
   const [ecoles, setEcoles] = useState<AnnoncesEcole[]>([]);
   const [erreur, setErreur] = useState(false);
+  const [essai, setEssai] = useState(false);
   const charger = useCallback(async () => setEcoles(await fetchAnnonces()), []);
 
   useEffect(() => {
-    charger().catch(() => setErreur(true));
+    let minuteur: ReturnType<typeof setTimeout> | undefined;
+    charger().catch(() => {
+      minuteur = setTimeout(() => charger().catch(() => setErreur(true)), DELAI_ESSAI);
+    });
+    return () => clearTimeout(minuteur);
   }, [charger]);
+
+  async function reessayer() {
+    setEssai(true);
+    try {
+      await charger();
+      setErreur(false);
+    } catch {
+      // Le message reste affiché.
+    } finally {
+      setEssai(false);
+    }
+  }
 
   if (erreur) {
     return (
-      <p className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" role="alert">
-        {t("Les annonces n’ont pas pu être chargées. Actualisez la page dans un instant.")}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+        <p role="alert">{t("Les annonces n’ont pas pu être chargées.")}</p>
+        <button className={principal} disabled={essai} onClick={() => void reessayer()} type="button">
+          {essai ? t("Chargement…") : t("Réessayer")}
+        </button>
+      </div>
     );
   }
   return ecoles

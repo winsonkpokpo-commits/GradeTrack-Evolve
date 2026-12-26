@@ -294,3 +294,13 @@ def test_le_plan_d_un_autre_est_introuvable(client_eleve_a: TestClient, donnees:
     donnees.insert_one("plan_etude", {"id": plan_id, "eleve_id": ELEVE_B_ID, "statut": "actif"})
     client = _brancher(client_eleve_a, donnees, FausseIa())
     assert client.post(f"/planning/{plan_id}/etapes").status_code == 404
+
+
+def test_pas_de_revision_en_sport_ni_en_conduite() -> None:
+    maitrise = [_maitrise("EPS", 5, coef=5), _maitrise("Conduite", 5, coef=5), _maitrise("Français", 12)]
+    assert {s["matiere"] for s in _proposer(maitrise=maitrise)["seances"]} == {"Français"}
+    # Avant l'épreuve de sport, on s'entraîne.
+    examen = {"titre": "Épreuve d'EPS", "matiere_nom": "EPS", "date_examen": "2026-01-10"}
+    seances = _proposer(maitrise=maitrise, examens=[examen])["seances"]
+    sport = [s for s in seances if s["matiere"] == "EPS"]
+    assert sport and all("échauffement" in s["objectif"] and "leçon" not in s["objectif"] for s in sport)

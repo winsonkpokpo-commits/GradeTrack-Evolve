@@ -139,6 +139,8 @@ export const MOTIFS_EN: Dictionnaire = {
   "La moyenne est acquise, il reste à la rendre solide.": "You have a pass, now make it solid.",
   "Faites trois petites séances par semaine, avec un exercice à chaque fois.": "Do three short sessions a week, with one exercise each time.",
   "Vos bases sont bonnes, vous pouvez viser plus haut.": "Your basics are good, you can aim higher.",
+  "Entraînez-vous à l'épreuve prévue, sans forcer et après un échauffement.": "Practise for the planned event, without overdoing it and after a warm-up.",
+  "Refaites ce qui a été montré en classe, un peu chaque semaine.": "Redo what was shown in class, a little every week.",
   "Entraînez-vous en temps limité, comme le jour du devoir.": "Practise against the clock, as on the day of the test.",
   "Bon niveau. La différence se fait maintenant sur les questions difficiles.": "Good level. The hard questions now make the difference.",
   "Bon niveau.": "Good level.",

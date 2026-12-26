@@ -303,4 +303,22 @@ describe("Annonces", () => {
     expect(screen.queryByText(/Vide/)).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("réessaie seul une fois, puis propose de réessayer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(api.fetchAnnonces).mockReset().mockRejectedValueOnce(new Error("x")).mockRejectedValueOnce(new Error("x"));
+      vi.mocked(api.fetchAnnonces).mockResolvedValue([ecole]);
+      render(<AnnoncesPanel />);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(screen.queryByRole("alert")).toBeNull();
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Les annonces n’ont pas pu être chargées.");
+      fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+      expect(await screen.findByRole("heading", { name: /École Test/ })).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
