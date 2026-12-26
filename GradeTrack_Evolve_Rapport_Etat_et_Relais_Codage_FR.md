@@ -9,6 +9,8 @@ Cette section remplace les états plus anciens ci-dessous quand ils se contredis
 
 **Migrations** : `0001` à `0063` appliquées en ligne (confirmé par l’utilisateur ; vérifiable avec `supabase/diagnostics/verifier_migrations_appliquees.sql`). Les migrations à partir de `0023` sont rejouables.
 
+**Migrations automatiques** : Supabase est relié au dépôt GitHub (Deploy to production, branche `main`, Automatic branching décoché). Un push sur `main` applique les fichiers de `supabase/migrations` absents de `supabase_migrations.schema_migrations` ; `0001` à `0063`, exécutées à la main, y ont été inscrites avec `supabase/ops/marquer_migrations_appliquees.sql`. `0064` est le premier essai. Règles : tous les tests SQL passent avant le push ; un fichier déjà appliqué ne change plus, on en écrit un nouveau ; ni `begin` ni `commit` dans les nouvelles migrations ; ne plus modifier le schéma dans le SQL Editor. Supabase n’attend pas la CI : une migration doit rester compatible avec l’API en ligne.
+
 **Livré depuis la Phase 8** :
 - Carnet d’étude (AI-1/AI-2) : carnets privés, sources texte/lien/PDF découpées en passages, recherche plein texte (`0028`).
 - Fiches en révision espacée (boîtes 1 à 5, date du Bénin) et quiz corrigé côté serveur (`0029`).

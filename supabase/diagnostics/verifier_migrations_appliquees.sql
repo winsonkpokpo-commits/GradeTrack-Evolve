@@ -1,4 +1,4 @@
--- Diagnostic en lecture seule : indique, pour chaque migration 0001-0053,
+-- Diagnostic en lecture seule : indique, pour chaque migration 0001-0064,
 -- si un objet qu'elle cree (ou un changement qu'elle apporte) est present.
 -- Ne modifie rien. Une ligne « MANQUANTE » = migration a (re)jouer.
 -- 0003 et 0004 sont entierement remplacees par 0020/0022/0023 : rien a verifier.
@@ -84,6 +84,7 @@ from (values
     ('0060', to_regclass('public.exercice') is not null, 'exercices d''un cours'),
     ('0061', to_regprocedure('public.rechercher_mes_cours(text, integer)') is not null, 'recherche dans tous les cours'),
     ('0062', to_regclass('public.examen_eleve') is not null and to_regprocedure('public.completer_lien_carnet(uuid, text[])') is not null, 'examens, liens des seances et texte des pages'),
-    ('0063', to_regclass('public.exercice_classe') is not null and to_regprocedure('public.noter_exercice_classe(uuid, text, text)') is not null, 'exercices de classe en trois niveaux')
+    ('0063', to_regclass('public.exercice_classe') is not null and to_regprocedure('public.noter_exercice_classe(uuid, text, text)') is not null, 'exercices de classe en trois niveaux'),
+    ('0064', obj_description(to_regclass('public.exercice_classe'), 'pg_class') is not null, 'premier essai automatique')
 ) as v(migration, present, verifie)
 order by migration;
