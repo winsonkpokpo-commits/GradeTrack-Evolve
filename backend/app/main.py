@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.errors import AppError
+from app.core.limite import TropDeRequetesError
 from app.routers import (
     admin_onboarding,
     annee_scolaire,
@@ -58,6 +59,8 @@ def create_app() -> FastAPI:
         title="GradeTrack-Evolve API",
         version="0.1.0",
         description="Backend FastAPI — Phase 3 : Classe, Matière, Note, Trimestre.",
+        # Le plan de l'API ne se lit que sur l'ordinateur de développement.
+        **({} if os.getenv("DOCS_API") == "1" else {"openapi_url": None, "docs_url": None, "redoc_url": None}),
     )
 
     # CORS : le frontend Next.js (localhost:3000/3001) appelle cette API depuis
@@ -83,7 +86,8 @@ def create_app() -> FastAPI:
 
     @application.exception_handler(AppError)
     async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
-        return JSONResponse(status_code=exc.status_code, content=exc.to_payload())
+        attente = {"Retry-After": str(exc.attente)} if isinstance(exc, TropDeRequetesError) else None
+        return JSONResponse(status_code=exc.status_code, content=exc.to_payload(), headers=attente)
 
     application.include_router(matiere.router)
     application.include_router(admin_onboarding.router)
@@ -130,7 +134,8 @@ def create_app() -> FastAPI:
 
     @application.get("/health", tags=["systeme"], summary="Sonde de disponibilité")
     def health() -> dict[str, str]:
-        return {"status": "ok"}
+        # Version en ligne, donnée par Render : dit si le dernier envoi est arrivé.
+        return {"status": "ok", "version": os.getenv("RENDER_GIT_COMMIT", "")[:7] or "locale"}
 
     return application
 

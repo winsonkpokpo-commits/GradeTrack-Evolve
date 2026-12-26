@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from app.core.errors import AppError, UpstreamError
 from app.db.rest_client import SupabaseRestClient
-from app.dependencies.auth import CurrentUserId, DataClient
+from app.dependencies.auth import ActionLourde, CurrentUserId, DataClient
 from app.routers.etude import fiches_faibles
 from app.schemas.etude import (
     CarteRead,
@@ -180,6 +180,7 @@ def lire_jpeg(photo: UploadFile) -> bytes:
 
 @router.post(
     "/carnets/{carnet_id}/photos/lire",
+    dependencies=[ActionLourde],
     response_model=PhotoLueRead,
     summary="Recopier le texte d'une photo de cours (IA) ; la photo n'est jamais gardée",
 )

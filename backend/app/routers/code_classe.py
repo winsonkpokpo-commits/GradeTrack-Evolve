@@ -13,7 +13,7 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.errors import UpstreamError
-from app.dependencies.auth import CurrentUserId, DataClient
+from app.dependencies.auth import ActionLourde, CurrentUserId, DataClient
 from app.services.rpc_ecole import appeler, appeler_liste
 
 router = APIRouter(prefix="/classes", tags=["code-classe"])
@@ -107,7 +107,7 @@ def _rpc_liste(client: DataClient, nom: str, parametres: dict[str, Any]) -> list
 # ---------------------------------------------------------------- Côté élève
 
 
-@router.post("/code/apercu", response_model=ApercuClasse, summary="Voir la classe d'un code avant de demander")
+@router.post("/code/apercu", dependencies=[ActionLourde], response_model=ApercuClasse, summary="Voir la classe d'un code avant de demander")
 def apercu(donnees: CodeSaisi, client: DataClient, current_user_id: CurrentUserId) -> ApercuClasse:
     lignes = _rpc_liste(client, "apercu_code_classe", {"p_code": donnees.code})
     if len(lignes) != 1:
@@ -117,6 +117,7 @@ def apercu(donnees: CodeSaisi, client: DataClient, current_user_id: CurrentUserI
 
 @router.post(
     "/demandes",
+    dependencies=[ActionLourde],
     response_model=DemandeCreee,
     status_code=status.HTTP_201_CREATED,
     summary="Demander à entrer dans une classe avec son code",

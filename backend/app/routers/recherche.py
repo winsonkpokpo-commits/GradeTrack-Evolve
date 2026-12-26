@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.core.errors import AppError, UpstreamError
 from app.db.rest_client import SupabaseRestClient
-from app.dependencies.auth import CurrentUserId, DataClient
+from app.dependencies.auth import ActionLourde, CurrentUserId, DataClient
 from app.routers.generation import ClientIaDep, _rendre, _reserver
 from app.schemas.recherche import (
     ArticleRead,
@@ -80,7 +80,7 @@ def lister_themes(client: DataClient, current_user_id: CurrentUserId) -> list[Th
     return [ThemeRead.model_validate(t) for t in themes() if niveau is None or niveau in t["niveaux"]]
 
 
-@router.get("/article", response_model=ArticleRead, summary="Lire un article sans quitter GradeTrack")
+@router.get("/article", dependencies=[ActionLourde], response_model=ArticleRead, summary="Lire un article sans quitter GradeTrack")
 def lire(current_user_id: CurrentUserId, url: str = Query(max_length=2000)) -> ArticleRead:
     article = lire_article(url)
     if article is None:

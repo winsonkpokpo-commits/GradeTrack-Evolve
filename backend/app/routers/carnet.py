@@ -13,7 +13,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Response, Uploa
 
 from app.core.errors import UpstreamError
 from app.db.rest_client import SupabaseRestClient
-from app.dependencies.auth import CurrentUserId, DataClient
+from app.dependencies.auth import ActionLourde, CurrentUserId, DataClient
 from app.schemas.carnet import (
     CarnetCreate,
     CarnetDetailRead,
@@ -242,6 +242,7 @@ def add_source_texte(
 
 @router.post(
     "/{carnet_id}/sources/lien",
+    dependencies=[ActionLourde],
     response_model=SourceRead,
     status_code=status.HTTP_201_CREATED,
     summary="Ajouter un lien, avec une note facultative",
@@ -321,6 +322,7 @@ async def lire_texte_pdf(fichier: UploadFile) -> str:
 
 @router.post(
     "/{carnet_id}/sources/pdf",
+    dependencies=[ActionLourde],
     response_model=SourceRead,
     status_code=status.HTTP_201_CREATED,
     summary="Ajouter un PDF (seul son texte est conservé)",

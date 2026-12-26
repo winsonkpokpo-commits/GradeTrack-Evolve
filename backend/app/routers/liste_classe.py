@@ -9,7 +9,7 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.errors import UpstreamError
-from app.dependencies.auth import CurrentUserId, DataClient
+from app.dependencies.auth import ActionLourde, CurrentUserId, DataClient
 from app.services.rpc_ecole import appeler, appeler_liste
 
 router = APIRouter(prefix="/classes/{classe_id}/liste", tags=["liste-classe"])
@@ -75,7 +75,7 @@ def lire(classe_id: UUID, client: DataClient, current_user_id: CurrentUserId) ->
     return ListeRead(peut_gerer=peut_gerer, lignes=[LigneListe.model_validate(l) for l in lignes])
 
 
-@router.post("", response_model=ImportRead, summary="Ajouter des élèves à la liste")
+@router.post("", dependencies=[ActionLourde], response_model=ImportRead, summary="Ajouter des élèves à la liste")
 def importer(
     classe_id: UUID, donnees: ImportCreate, client: DataClient, current_user_id: CurrentUserId
 ) -> ImportRead:

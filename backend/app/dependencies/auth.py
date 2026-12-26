@@ -14,6 +14,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import Settings, get_settings
 from app.core.errors import UnauthorizedError, UpstreamError
+from app.core.limite import GENERALE, JETONS_INCONNUS, LOURDE
 from app.core.jeton import ClesPubliques, utilisateur_du_jeton
 from app.db.rest_client import SupabaseRestClient, lire_cles_publiques
 
@@ -50,9 +51,12 @@ def get_current_user_id(
     except UpstreamError:
         utilisateur = None
     if utilisateur is not None:
+        GENERALE.consommer(utilisateur)
         return utilisateur
+    JETONS_INCONNUS.consommer("tous")
     client = SupabaseRestClient(settings.supabase_url, settings.supabase_anon_key, access_token)
     user = client.get_authenticated_user()
+    GENERALE.consommer(str(user["id"]))
     return str(user["id"])
 
 
@@ -66,3 +70,11 @@ def get_data_client(
 
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
 DataClient = Annotated[SupabaseRestClient, Depends(get_data_client)]
+
+
+def limiter_action_lourde(current_user_id: CurrentUserId) -> None:
+    """À poser sur une route coûteuse, en plus de la limite générale."""
+    LOURDE.consommer(current_user_id)
+
+
+ActionLourde = Depends(limiter_action_lourde)

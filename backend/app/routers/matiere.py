@@ -11,7 +11,7 @@ router = APIRouter(prefix="/matieres", tags=["matieres"])
 
 
 @router.get("", response_model=list[MatiereRead], summary="Lister les matières disponibles")
-def list_matieres(client: DataClient) -> list[MatiereRead]:
+def list_matieres(client: DataClient, current_user_id: CurrentUserId) -> list[MatiereRead]:
     """Renvoie les matières visibles par l'utilisateur, triées par nom."""
     lignes = client.select_many(
         "matiere",

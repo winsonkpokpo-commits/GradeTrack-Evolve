@@ -55,7 +55,8 @@ async function requete(chemin: string, init?: RequestInit): Promise<Response> {
         detail?: string;
       };
       if (corps.error?.message) {
-        message = `${corps.error.message} (${corps.error.code ?? "erreur"})`;
+        // La phrase suffit : le code technique n'aide pas la personne qui attend.
+        message = response.status === 429 ? corps.error.message : `${corps.error.message} (${corps.error.code ?? "erreur"})`;
       } else if (typeof corps.detail === "string") {
         message = corps.detail;
       }

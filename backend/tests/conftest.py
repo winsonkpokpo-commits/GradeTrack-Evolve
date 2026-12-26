@@ -15,8 +15,16 @@ from fastapi.testclient import TestClient
 # Rend le paquet ``app`` importable quand pytest est lancé depuis la racine.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.core.limite import GENERALE, JETONS_INCONNUS, LOURDE  # noqa: E402
 from app.dependencies.auth import get_current_user_id, get_data_client  # noqa: E402
 from app.main import create_app  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _limites_neuves() -> None:
+    for limite in (GENERALE, LOURDE, JETONS_INCONNUS):
+        limite.vider()
+
 
 # --------------------------------------------------------------------- Données
 

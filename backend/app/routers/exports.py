@@ -9,7 +9,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.errors import UpstreamError
-from app.dependencies.auth import CurrentUserId, DataClient
+from app.dependencies.auth import ActionLourde, CurrentUserId, DataClient
 from app.services.classeur import TYPE_MIME, creer_classeur
 from app.services.rpc_ecole import appeler, appeler_liste
 
@@ -75,7 +75,7 @@ def disponibles(classe_id: UUID, client: DataClient, current_user_id: CurrentUse
 
 
 # POST : chaque appel laisse une trace.
-@router.post("/classes/{classe_id}/exports", response_class=Response, summary="Télécharger un fichier Excel")
+@router.post("/classes/{classe_id}/exports", dependencies=[ActionLourde], response_class=Response, summary="Télécharger un fichier Excel")
 def telecharger(
     classe_id: UUID, demande: ExportDemande, client: DataClient, current_user_id: CurrentUserId
 ) -> Response:

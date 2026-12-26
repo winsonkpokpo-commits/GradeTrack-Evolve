@@ -377,4 +377,5 @@ export const MOTIFS_EN: Dictionnaire = {
   "Cette séance est déjà envoyée : elle ne change plus.": "This session has already been sent: it no longer changes.",
   "Aucune question à reprendre : la classe a compris ce quiz.": "No question to go over: the class understood this quiz.",
   "Eureka n'a rien proposé d'exploitable. Réessayez dans un instant.": "Eureka did not suggest anything usable. Try again in a moment.",
+  "Trop de demandes en peu de temps. Attendez quelques secondes, puis réessayez.": "Too many requests in a short time. Wait a few seconds, then try again.",
 };
