@@ -7,6 +7,7 @@ import { ProgressionDashboard } from "@/components/dashboard/progression-dashboa
 import { RecommandationsPanel } from "@/components/dashboard/recommandations-panel";
 import { RevisionsDuJourCard } from "@/components/revision/review-session";
 import { MesExercices } from "@/components/school/mes-exercices";
+import { MesRattrapages } from "@/components/school/mes-rattrapages";
 import { MesQuiz } from "@/components/school/mes-quiz";
 import { MonCahier } from "@/components/school/mon-cahier";
 import { TeacherInvitationClaim } from "@/components/school/teacher-invitation-claim";
@@ -37,6 +38,7 @@ export function AccueilEleve({ prenom }: { prenom?: string }) {
         <div className="flex flex-col gap-4 empty:hidden lg:flex-row lg:items-start">
           <div className="min-w-0 space-y-4 empty:hidden lg:flex-[3]">
             <MonCahier />
+            <MesRattrapages />
             <MesExercices />
             <MesQuiz />
           </div>

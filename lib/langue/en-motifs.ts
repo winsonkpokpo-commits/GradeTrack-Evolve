@@ -368,4 +368,11 @@ export const MOTIFS_EN: Dictionnaire = {
   "Cet exercice est déjà envoyé : il ne change plus.": "This exercise has already been sent: it no longer changes.",
   "Bilan invalide. Actualisez la page.": "Invalid answer. Refresh the page.",
   "Eureka n'a pas réussi les trois niveaux. Réessayez avec un cours plus complet.": "Eureka could not write the three levels. Try again with a more complete lesson.",
+  "Seul le professeur de cette matière prépare le rattrapage.": "Only the teacher of this subject prepares the catch-up session.",
+  "Vous avez utilisé vos {0} demandes du jour à Eureka. Elles reviennent demain.": "You have used your {0} Eureka requests for today. They come back tomorrow.",
+  "Cette séance n'existe plus. Actualisez la page.": "This session no longer exists. Refresh the page.",
+  "Séance incomplète : chaque étape a un rappel, un exemple et une question avec des choix différents.": "Incomplete session: each step has a reminder, an example and a question with different choices.",
+  "Cette séance est déjà envoyée : elle ne change plus.": "This session has already been sent: it no longer changes.",
+  "Aucune question à reprendre : la classe a compris ce quiz.": "No question to go over: the class understood this quiz.",
+  "Eureka n'a rien proposé d'exploitable. Réessayez dans un instant.": "Eureka did not suggest anything usable. Try again in a moment.",
 };

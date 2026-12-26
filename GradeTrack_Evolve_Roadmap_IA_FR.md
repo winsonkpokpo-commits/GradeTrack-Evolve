@@ -74,7 +74,7 @@ La première règle qui correspond s’applique, pour chaque carnet :
 ## Étape 5 : l’enseignant
 
 - Fait (`0063`) : le même exercice en trois niveaux, relu et validé avant l’envoi.
-- Une séance de rattrapage préparée sur les questions les plus ratées au quiz de classe.
+- Fait (`0065`) : une séance de rattrapage préparée sur les questions les plus ratées au quiz de classe.
 
 ## Étape 6 : les parents et la direction
 

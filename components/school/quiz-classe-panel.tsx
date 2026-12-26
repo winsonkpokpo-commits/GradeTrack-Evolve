@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, PenLine, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 
 import { PastilleMatiere, styleMatiere } from "@/components/school/pastille-matiere";
+import { RattrapagePanel } from "@/components/school/rattrapage-panel";
 import { TexteEnLigne } from "@/components/ui/texte-riche";
 import { fetchCahier, type Cahier } from "@/lib/api/cahier";
 import {
@@ -167,6 +168,7 @@ export function QuizClassePanel({ classeId }: { classeId: string }) {
       <section className={`${carte} flex flex-col gap-5`}>
         {retour}
         <Resultat quiz={resultat} />
+        {resultat.publie_le ? <RattrapagePanel classeId={classeId} key={resultat.id} quiz={resultat} /> : null}
         <div className="flex flex-wrap gap-2">
           <button className={secondaire} onClick={() => setResultat(null)} type="button">
             {t("Retour aux quiz")}

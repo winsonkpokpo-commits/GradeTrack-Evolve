@@ -293,7 +293,7 @@ describe("ProfessorWorkspace", () => {
     render(<ProfessorWorkspace demande={{ classeId: "c2", onglet: "eleves" }} isAdmin />);
     const choix = await screen.findByLabelText("Classe affichée");
     expect(choix).toHaveValue("c2");
-    expect(choix).toHaveFocus();
+    await waitFor(() => expect(choix).toHaveFocus());
     expect(screen.getByRole("tab", { name: "Élèves" })).toHaveAttribute("aria-selected", "true");
   });
 
