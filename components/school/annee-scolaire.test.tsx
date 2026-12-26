@@ -72,7 +72,7 @@ describe("AnneeScolairePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Vérifier avant de confirmer" }));
 
     const titre = await screen.findByRole("heading", { name: "Clore 2026-2027 et ouvrir 2027-2028 ?" });
-    expect(titre).toHaveFocus();
+    await waitFor(() => expect(titre).toHaveFocus());
     expect(within(titre.parentElement!).getByText("5e A 2027-2028 : 1 élève")).toBeInTheDocument();
     expect(api.passerAnnee).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Clore 2026-2027 et ouvrir 2027-2028" }));

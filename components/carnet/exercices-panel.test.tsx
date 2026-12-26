@@ -98,7 +98,8 @@ describe("ExercicesPanel", () => {
     fireEvent.change(await screen.findByLabelText("Texte de la page 1"), { target: { value: "I = 2 A" } });
     cliquer("Corriger ma réponse");
     const titre = await screen.findByRole("heading", { name: "1 sur 2 juste" });
-    expect(document.activeElement).toBe(titre);
+    // Le focus arrive juste après l’affichage.
+    await waitFor(() => expect(document.activeElement).toBe(titre));
     expect(corrigerExercice).toHaveBeenCalledWith("e1", "I = 2 A");
     expect(screen.getByText("Bonne méthode.")).toBeTruthy();
     expect(screen.getByText("Pas de réponse")).toBeTruthy();
